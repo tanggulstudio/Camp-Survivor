@@ -10,7 +10,7 @@ function chapterTag(d){const c=chapterOf(d||S.day);return L3((c+1)+'장','Ch.'+(
     setTimeout(()=>{if(!S)return;try{phaseTitle(C[1]+' '+L3('제'+(c+1)+'장','Chapter '+(c+1),'第'+(c+1)+'章'),C[0],true);}catch(_){}sfx('achieve');
       toast(L3('새 장이 시작됐어요! 이번 아침엔 강화를 하나 더 골라요. 적이 한층 강해져요','A new chapter begins! Pick one extra upgrade this morning. Enemies grow tougher','新的一章开始了！这个早晨多选一个强化。敌人变得更强'),4600);},2200);}};}
 {const _pa=pickAug;pickAug=function(id){_pa(id);if(S&&S.dc&&S.dc.extraAug>0){S.dc.extraAug--;setTimeout(()=>{if(S&&running)openAug();},500);}};}
-window.addEventListener('load',()=>{{const _h=hud;hud=function(){_h();if(S&&S.dc){const dy=$('day');if(dy)dy.textContent=L3('라운드 ','Round ','第')+S.day+(LANG==='zh'?'回合':'')+' · '+chapterTag();}};}
+window.addEventListener('load',()=>{{const _h=hud;hud=function(){_h();if(S&&S.dc){const dy=$('day');if(dy)dy.innerHTML=L3('라운드 ','Round ','第')+S.day+(LANG==='zh'?'回合':'')+'<small class="chap"> · '+chapterTag()+'</small>';}};}
   {const _b=buildSave;buildSave=function(){const o=_b();if(S.dc&&o.dfn)o.dfn.extraAug=S.dc.extraAug||0;return o;};}});
 
 /* ---------- minimap: lords, totems, thieves, orbs ---------- */
