@@ -1,12 +1,18 @@
 ## Main — the Defense run: map, campfire, hero, raiders, rounds, economy and HUD.
-## Keys: N call night · = / + night 2× · F2 language (ko → en → zh) · F1 five test goblins · R restart after a loss.
-## Pad: left stick / D-pad left-right move, D-pad up calls the night (web ui.js button 12).
+## Keys: R T C V skills · K class panel · N call night · = / + night 2× · F2 language (ko → en → zh)
+## · F1 five test goblins · R restart after a loss.
+## Pad: left stick / D-pad left-right move, D-pad up calls the night, X · Y · LB · R3 skills (web ui.js buttons 2 3 4 11).
 ## Command line (after --):
 ##   --shot=<png> [--frames=N]  scripted walk, screenshot, quit
 ##   --touch / --fold / --ui-scale=<f>  touch tests (see touch_ui.gd)
 ##   --rounds=N --shotdir=<dir>  autopilot: plays N rounds at 3× (calls each night early, walks to the nearest foe),
 ##                               saves screenshots along the way and prints a line per phase
 ##   --core-hp=N  start the campfire at N HP (to see the game-over screen)
+##   --class=<id>  skip the pick screen with this class (tests pick warrior on their own)
+##   --tier=2|3 --lvl=N  start promoted / levelled (to try later skills)
+##   --panel  open the class panel after a moment (screenshot test)
+##   --pick  keep the pick screen in a --shot test
+##   --econ  in --rounds: on day 2, hand out gold / stones / souls and try upgrade, fuse, bless and promotion
 ##   --lang=ko|en|zh
 extends Node2D
 
@@ -21,6 +27,8 @@ const START_STONES := 2
 @onready var fx: Fx = $Fx
 @onready var cam: Camera2D = $Camera
 @onready var hud: Hud = $HUD
+@onready var cls: ClassSys = $Cls
+@onready var allies: Allies = $Allies
 
 var director: RoundDirector
 var touch_ui: TouchUI
@@ -28,6 +36,9 @@ var gold := START_GOLD
 var estone := START_STONES
 var soul := 0
 var kills := 0
+var tokens := 0                 # tower tokens from the bestiary (spent in stage 5)
+var codex := {}                 # kills per monster
+var codex_r := {}               # bestiary rank per monster (each +5 % damage)
 var fast := false
 var _cam_pos := Vector2.INF
 var _over_t := -1.0
@@ -44,6 +55,13 @@ var _shotdir := ""
 var _auto_t := 0.0
 var _shots_taken := {}
 var _core_hp := 0.0
+var _class_arg := ""
+var _tier_arg := 1
+var _lvl_arg := 1
+var _panel_test := false
+var _pick_test := false
+var _econ_test := false
+var _fight_t := 0.0
 
 
 func _ready() -> void:
@@ -56,6 +74,8 @@ func _ready() -> void:
 	player.world = world
 	player.position = Vector2((WorldMap.CX + 0.5) * WorldMap.T, (WorldMap.CY + 2.5) * WorldMap.T)
 	shots.game = self
+	cls.game = self
+	allies.game = self
 	director = RoundDirector.new()
 	director.game = self
 	add_child(director)
@@ -63,15 +83,49 @@ func _ready() -> void:
 	hud.game = self
 	touch_ui = TouchUI.new()
 	hud.add_child(touch_ui)
-	# skill slots arrive in stage 3; for now a press is only logged
-	touch_ui.skill_pressed.connect(func(slot): print("[touch] skill button ", TouchUI.KEYS[slot]))
+	touch_ui.skill_pressed.connect(func(slot): cls.cast(slot))
+	touch_ui.cooldown = func(slot): return cls.cd_frac(slot)
+	touch_ui.locked = func(slot): return not cls.skill_open(slot)
+	touch_ui.blocked = func(): return menu_open()
+	hud.raise_menus()
 	get_viewport().size_changed.connect(_fit_zoom)
 	_fit_zoom()
+	if _class_arg == "" and not _pick_test and (_shot != "" or _rounds > 0):
+		_class_arg = "warrior"
+	if _class_arg != "":
+		_start(_class_arg)
+	else:
+		hud.open_pick()
+
+
+## After the pick screen (classes.js dStartNew): class, start gold and stones, then round 1 begins.
+func _start(c: String) -> void:
+	cls.pick(c)
+	gold = START_GOLD
+	estone = START_STONES
+	soul = 0
+	for k in range(1, _lvl_arg):
+		player.gain_xp(Rules.xp_need(player.lvl))
+	for k in range(1, _tier_arg):
+		cls.tier += 1
+		player.tier = cls.tier
+	player.hp = player.pmax()
 	director.begin()
+	toast_later(cls.cname() + " · " + str(cls.C().get("d", "")), 4.6, 5.2)
 	if _core_hp > 0.0:
 		core.hp = _core_hp
 	if _shot != "":
 		_spawn_test(6)
+	if _panel_test:
+		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
+
+
+func pick_class(c: String) -> void:
+	_start(c)
+
+
+func menu_open() -> bool:
+	return hud.menu_open()
 
 
 func _parse_args() -> void:
@@ -92,6 +146,18 @@ func _parse_args() -> void:
 			_shotdir = a.trim_prefix("--shotdir=")
 		elif a.begins_with("--core-hp="):
 			_core_hp = float(a.trim_prefix("--core-hp="))
+		elif a.begins_with("--class="):
+			_class_arg = a.trim_prefix("--class=")
+		elif a.begins_with("--tier="):
+			_tier_arg = int(a.trim_prefix("--tier="))
+		elif a.begins_with("--lvl="):
+			_lvl_arg = int(a.trim_prefix("--lvl="))
+		elif a == "--econ":
+			_econ_test = true
+		elif a == "--pick":
+			_pick_test = true
+		elif a == "--panel":
+			_panel_test = true
 		elif a.begins_with("--lang="):
 			Data.set_lang(a.trim_prefix("--lang="))
 	if _shot != "" and _frames <= 0:
@@ -112,18 +178,21 @@ func _fit_zoom() -> void:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, Rules.MAX_DT)
-	if _rounds > 0:
+	if _rounds > 0 and not menu_open():
 		_autopilot(dt)
-	if director.phase != "over":
+	if director.phase != "over" and not menu_open() and cls.cls != "":
 		director.tick(dt)
 		core.step(dt, director.phase, director.day)
 		player.step(dt, director.phase)
+		cls.tick(dt)
+		allies.step(dt)
 		shots.step(dt)
 		for e in enemies.get_children():
 			if e is Enemy and not e.dead:
 				e.step(dt)
 		_separate()
-	fx.step(dt)
+	if not menu_open():
+		fx.step(dt)
 	_follow(dt)
 	if _over_t > 0.0:
 		_over_t -= dt
@@ -164,6 +233,21 @@ func _follow(dt: float) -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
+		if ev.keycode == KEY_F2:
+			var i := Data.LANGS.find(Data.lang)
+			Data.set_lang(Data.LANGS[(i + 1) % Data.LANGS.size()])
+			return
+		if hud.pick_open():
+			return
+		match ev.keycode:
+			KEY_K:
+				hud.toggle_panel()
+				return
+			KEY_ESCAPE:
+				hud.close_panel()
+				return
+		if menu_open():
+			return
 		match ev.keycode:
 			KEY_N:
 				director.start_night()
@@ -172,14 +256,30 @@ func _unhandled_input(ev: InputEvent) -> void:
 			KEY_R:
 				if director.phase == "over":
 					restart()
+				else:
+					cls.cast(0)
+			KEY_T:
+				cls.cast(1)
+			KEY_C:
+				cls.cast(2)
+			KEY_V:
+				cls.cast(3)
 			KEY_F1:
 				_spawn_test(5)
-			KEY_F2:
-				var i := Data.LANGS.find(Data.lang)
-				Data.set_lang(Data.LANGS[(i + 1) % Data.LANGS.size()])
 	elif ev is InputEventJoypadButton and ev.pressed:
-		if ev.button_index == JOY_BUTTON_DPAD_UP:
-			director.start_night()
+		if hud.pick_open() or menu_open():
+			return
+		match ev.button_index:
+			JOY_BUTTON_DPAD_UP:
+				director.start_night()
+			JOY_BUTTON_X:
+				cls.cast(0)
+			JOY_BUTTON_Y:
+				cls.cast(1)
+			JOY_BUTTON_LEFT_SHOULDER:
+				cls.cast(2)
+			JOY_BUTTON_RIGHT_STICK:
+				cls.cast(3)
 
 
 # ---------- economy ----------
@@ -189,6 +289,38 @@ func add_gold(n: int, at: Vector2) -> void:
 		return
 	gold += n
 	fx.float_text(at, "+%dG" % n, Color("#ffd23a"))
+
+
+func live_enemies() -> Array:
+	return enemies.get_children().filter(func(e): return e is Enemy and not e.dead)
+
+
+## Every hero (and hero-projectile) hit runs the class passives (net.js onPlayerHit + classes.js wrapper).
+func player_hit(e: Enemy, dm: float) -> void:
+	cls.on_hit(e, dm)
+
+
+## Bestiary: +5 % damage per rank against a monster (combat.js codexMul).
+func codex_mul(t: String) -> float:
+	return 1.0 + codex_r.get(t, 0) * 0.05
+
+
+## combat.js codexKill: 25 / 100 / 300 kills of a kind rank up the bestiary (30G, then tower tokens).
+func _codex_kill(t: String) -> int:
+	var n: int = codex.get(t, 0) + 1
+	codex[t] = n
+	var r: int = codex_r.get(t, 0)
+	if r >= 3 or n < ClassSys.CODEX_M[r]:
+		return 0
+	codex_r[t] = r + 1
+	var g := 30 if r == 0 else 0
+	var tk := 0 if r == 0 else 1 if r == 1 else 3
+	tokens += tk
+	var rw := Data.L3("금화 %d" % g, "Gold %d" % g, "金币 %d" % g) if g > 0 else Data.L3("탑 증표 %d" % tk, "Tower tokens %d" % tk, "塔之证 %d" % tk)
+	toast(Data.L3("도감 · %s %d마리! 이 몬스터에게 주는 피해 +%d%% · 보상 %s" % [Names.enemy(t), ClassSys.CODEX_M[r], (r + 1) * 5, rw],
+		"Bestiary · %d %s! +%d%% damage to them · Reward %s" % [ClassSys.CODEX_M[r], Names.enemy(t), (r + 1) * 5, rw],
+		"图鉴 · %s %d只！对其伤害 +%d%% · 奖励 %s" % [Names.enemy(t), ClassSys.CODEX_M[r], (r + 1) * 5, rw]), 3.2)
+	return g
 
 
 ## Fog nights give +30 % XP (net.js gainXp).
@@ -220,8 +352,10 @@ func alive_raiders() -> int:
 ## net.js killEnemy + the Defense drop rules (materials become gold) + classes.js stones and souls.
 func _on_enemy_died(e: Enemy) -> void:
 	var day := director.day
+	var g0 := gold
 	add_gold(Rules.kill_gold(Data.kill_gold(e.t), day), e.position + Vector2(10, -26))
 	kills += 1
+	gold += _codex_kill(e.t)
 	player.gain_xp(float(e.st.get("xp", 1)) * xp_mul())
 	var drops: Array = []
 	match e.t:
@@ -253,19 +387,10 @@ func _on_enemy_died(e: Enemy) -> void:
 			"You defeated the awakened %s! (#%d)" % [nm, director.awak_k],
 			"击败了觉醒的%s！（第%d次）" % [nm, director.awak_k]), 4.2)
 	add_gold(g, e.position + Vector2(0, -40))
-	# classes.js: bosses give souls and upgrade stones, others sometimes a stone
-	if e.awak:
-		soul += 2
-		estone += 5
-		fx.float_text(e.position + Vector2(0, -44), "+2 " + Data.L3("보스의 혼", "Boss Soul", "首领之魂"), Color("#c9a6ff"))
-	elif e.night_boss:
-		soul += 1
-		estone += 3
-		fx.float_text(e.position + Vector2(0, -44), "+1 " + Data.L3("보스의 혼", "Boss Soul", "首领之魂"), Color("#c9a6ff"))
-	elif randf() < (0.6 if e.elite else 0.03):
-		estone += 1
-		fx.float_text(e.position + Vector2(0, -34), "+1 " + Data.L3("강화석", "Upgrade Stone", "强化石"), Color("#9fe8ff"))
+	# classes.js: kill-gold passives, boss souls and upgrade stones, quest counters, the beast piece
+	cls.on_kill(e, gold - g0)
 	e.queue_free()
+
 
 
 ## Test goblins in a ring a few tiles from the hero.
@@ -362,6 +487,17 @@ func _autopilot(dt: float) -> void:
 				tgt = e.position
 	var v := tgt - player.position
 	Controls.touch_vec = v.normalized() if v.length() > 20.0 else Vector2.ZERO
+	# use every open skill when a monster is close
+	if best < 5.0 * WorldMap.T:
+		for i in 4:
+			cls.cast(i)
+		if d.phase == "night" and alive_raiders() >= 1:
+			_fight_t += dt
+			if _fight_t > 0.25:
+				_snap("r%d_fight" % d.day)
+	if _econ_test and d.day == 2 and d.phase == "day" and not _shots_taken.has("econ"):
+		_shots_taken["econ"] = true
+		_econ()
 	if d.day > _rounds or (d.phase == "over" and _over_t <= 0.0 and _shots_taken.has("game_over")):
 		_snap("end")
 		print("[round] done day=%d gold=%d kills=%d core=%d errors=%d" % [d.day, gold, kills, core.hp, Data.errors.size()])
@@ -369,6 +505,28 @@ func _autopilot(dt: float) -> void:
 		Engine.time_scale = 1.0
 		await get_tree().create_timer(0.3).timeout
 		get_tree().quit()
+
+
+## Economy check: upgrade to +5, fuse, bless, earn the promotion token and promote twice.
+func _econ() -> void:
+	gold += 5000
+	estone += 60
+	soul += 10
+	for k in 5:
+		cls.enhance()
+	var w0 := cls.wid
+	cls.fuse()
+	cls.do_bless()
+	while player.lvl < 20:
+		player.gain_xp(Rules.xp_need(player.lvl))
+	var t0 := cls.tier
+	for t in [2, 3]:
+		cls.tok[cls.tok_key(t)] = true
+		cls.promote()
+	print("[econ] class=%s tier %d->%d weapon %s->%s +%d atk=%.1f pmax=%d bless=%d gold=%d stones=%d souls=%d skills=%s" % [cls.cls, t0, cls.tier,
+		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
+		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
+	_snap("econ")
 
 
 func _snap(tag: String) -> void:

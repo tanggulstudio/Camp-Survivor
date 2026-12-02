@@ -1,7 +1,8 @@
 ## TouchUI — phone controls, following the web Defense build (input.js pointer handlers, art.js joystick, .abil buttons).
 ## - Press anywhere and drag past 14 px: a joystick appears where the finger first touched (ring 56 px, knob 20 px);
 ##   lifting that finger stops the hero. Only one finger steers at a time, like the web.
-## - Four round skill buttons (R·T·C·V) sit bottom-right. They only light up for now; stage 3 wires them to skills.
+## - Four round skill buttons (R·T·C·V) sit bottom-right and cast the class skills; a dark sweep shows the cooldown,
+##   locked slots are dimmed.
 ## - Every finger is tracked by its index, so you can steer and press buttons together.
 ## - Hidden on PC; the first touch shows it, a real mouse click hides it again.
 ## Sizes are in logical (CSS-like) pixels; main.gd sets the window's content scale to the screen's pixel ratio.
@@ -27,6 +28,21 @@ var _ptrs := {}            # touch index -> {p0, moved, btn}
 var _joy_id := -1
 var _joy_base := Vector2.ZERO
 var _held := {}            # button slot -> touch index
+var cooldown: Callable     # slot -> 0..1 of the cooldown left
+var locked: Callable       # slot -> true while the skill is not learned yet
+var blocked: Callable      # true while a menu (pick screen, class panel) takes the touches
+
+
+func _process(_dt: float) -> void:
+	if blocked.is_valid() and blocked.call():
+		if not _ptrs.is_empty():
+			_reset()
+		if self_modulate.a > 0.0:
+			self_modulate.a = 0.0
+		return
+	self_modulate.a = 1.0
+	if visible:
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -45,7 +61,12 @@ func _fit() -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	if blocked.is_valid() and blocked.call():
+		if ev is InputEventScreenTouch:
+			Controls.set_touch_mode(true)
+		return
 	if ev is InputEventScreenTouch:
+
 		Controls.set_touch_mode(true)
 		if ev.pressed:
 			_press(ev.index, ev.position)
@@ -125,8 +146,16 @@ func _draw() -> void:
 		var on := _held.has(i)
 		draw_circle(c, BTN / 2.0, PANEL.lightened(0.25) if on else PANEL)
 		draw_arc(c, BTN / 2.0, 0.0, TAU, 40, Color(EDGE, 0.9) if on else EDGE, 1.5, true)
+		var off: bool = locked.is_valid() and locked.call(i)
+		var cdf: float = cooldown.call(i) if cooldown.is_valid() else 0.0
+		if cdf > 0.0:
+			var pts := PackedVector2Array([c])
+			for k in 25:
+				pts.append(c + Vector2.from_angle(-PI / 2.0 + TAU * cdf * k / 24.0) * (BTN / 2.0 - 1.0))
+			draw_colored_polygon(pts, Color(0, 0, 0, 0.55))
 		var s := font.get_string_size(KEYS[i], HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
-		draw_string(font, c + Vector2(-s.x / 2.0, 6.0), KEYS[i], HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color(INK, 0.85))
+		draw_string(font, c + Vector2(-s.x / 2.0, 6.0), KEYS[i], HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color(INK, 0.3 if off else 0.85))
+
 	if _joy_id >= 0:
 		draw_arc(_joy_base, JOY_R, 0.0, TAU, 48, Color(INK, 0.5), 2.0, true)
 		draw_circle(_joy_base + Controls.touch_vec * JOY_R, KNOB_R, Color(INK, 0.75))

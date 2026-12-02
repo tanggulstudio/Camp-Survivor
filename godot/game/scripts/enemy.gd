@@ -22,6 +22,9 @@ var face := 0.0
 var angry := 0.0
 var poison := 0.0
 var slow := 0.0
+var stun := 0.0
+var bleed_t := 0.0             # throwing-star bleed (net.js arrowHit 'star')
+var bleed_d := 0.0             # bleed damage per second
 var dead := false
 var elite := false
 var night_boss := false
@@ -48,10 +51,11 @@ func set_max(v: float) -> void:
 	hp = v
 
 
-## Damage from the hero, allies or the fire (net.js hitEnemyRaw).
+## Damage from the hero, allies or the fire (net.js hitEnemyRaw), raised by the bestiary rank (+5 % each).
 func hit(d: float) -> void:
 	if dead:
 		return
+	d *= game.codex_mul(t)
 	hp -= d
 	hurt_t = 0.12
 	game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
@@ -84,8 +88,20 @@ func step(dt: float) -> void:
 		hit_dot(6.0 * dt)
 		if dead:
 			return
+	if bleed_t > 0.0:
+		bleed_t -= dt
+		hit_dot(bleed_d * dt)
+		if dead:
+			return
+		if bleed_t <= 0.0:
+			bleed_d = 0.0
+	if stun > 0.0:
+		stun -= dt
+		queue_redraw()
+		return
 	if slow > 0.0:
 		slow -= dt
+
 	var slow_f := 0.6 if slow > 0.0 else 1.0
 	if angry > 0.0:
 		angry -= dt

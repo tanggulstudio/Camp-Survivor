@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world_map.gd" id="2"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/shots.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/class_sys.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/allies.gd" id="9"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -17,7 +19,13 @@ script = ExtResource("2")
 [node name="Campfire" type="Node2D" parent="."]
 script = ExtResource("3")
 
+[node name="Cls" type="Node2D" parent="."]
+script = ExtResource("8")
+
 [node name="Enemies" type="Node2D" parent="."]
+
+[node name="Allies" type="Node2D" parent="."]
+script = ExtResource("9")
 
 [node name="Player" type="Node2D" parent="."]
 script = ExtResource("4")

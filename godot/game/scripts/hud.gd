@@ -1,6 +1,8 @@
 ## Hud — the on-screen card, toasts, round banner, buttons and the game-over screen.
 ## Web: index.html .hud cards, #toast (one message at a time, queued), phaseTitle banner, btnNight / btnFast,
 ## the "bonfire went out" screen. Everything is laid out from the current screen size, so folding a phone re-fits it.
+## Stage 3 adds the class pick screen, the class panel (K / Class button) and, on PC, a skill bar (R T C V)
+## with cooldowns; on phones the round touch buttons show the same.
 class_name Hud
 extends CanvasLayer
 
@@ -21,6 +23,10 @@ var banner_sub: Label
 var over: Control
 var over_text: Label
 var restart_btn: Button
+var cls_btn: Button
+var skillbar: Control
+var pick: PickScreen
+var panel: ClassPanel
 
 var _toasts: Array = []        # [text, seconds]
 var _toast_t := 0.0
@@ -46,7 +52,19 @@ func _ready() -> void:
 	night_btn.pressed.connect(func(): game.director.start_night())
 	fast_btn = _button()
 	fast_btn.pressed.connect(func(): game.toggle_fast())
+	cls_btn = _button()
+	cls_btn.pressed.connect(toggle_panel)
+	skillbar = Control.new()
+	skillbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skillbar.draw.connect(_draw_skills)
+	add_child(skillbar)
 	_build_over()
+	panel = ClassPanel.new()
+	add_child(panel)
+	pick = PickScreen.new()
+	pick.visible = false
+	pick.picked.connect(func(c): game.pick_class(c))
+	add_child(pick)
 	get_viewport().size_changed.connect(_fit)
 	Data.lang_changed.connect(func(_l): refresh())
 	_fit()
@@ -107,10 +125,10 @@ func _build_over() -> void:
 func _fit() -> void:
 	var s := get_viewport().get_visible_rect().size
 	card.position = Vector2(16, 10)
-	card.size = Vector2(minf(330.0, s.x * 0.56), 150)
+	card.size = Vector2(minf(330.0, s.x * 0.56), 168)
 	hint.position = Vector2(0, s.y - 58)
 	hint.size = Vector2(s.x, 24)
-	toast_lbl.position = Vector2(maxf(16.0, (s.x - 520.0) / 2.0), 176)
+	toast_lbl.position = Vector2(maxf(16.0, (s.x - 520.0) / 2.0), 190)
 	toast_lbl.size = Vector2(minf(520.0, s.x - 32.0), 60)
 	banner_title.position = Vector2(0, s.y * 0.30)
 	banner_title.size = Vector2(s.x, 50)
@@ -186,17 +204,56 @@ func show_over(text: String) -> void:
 	restart_btn.grab_focus()
 
 
+## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
+func raise_menus() -> void:
+	for n in [over, panel, pick]:
+		move_child(n, get_child_count() - 1)
+
+
+func open_pick() -> void:
+	pick.open()
+
+
+func pick_open() -> bool:
+	return pick.visible
+
+
+## While the pick screen or the class panel is up the game stands still (web S.menu).
+func menu_open() -> bool:
+	return pick.visible or panel.visible
+
+
+func open_panel() -> void:
+	if game.cls.cls == "" or game.director.phase == "over" or pick.visible:
+		return
+	panel.game = game
+	panel.open()
+
+
+func close_panel() -> void:
+	panel.close()
+
+
+func toggle_panel() -> void:
+	if panel.visible:
+		close_panel()
+	else:
+		open_panel()
+
+
 func refresh() -> void:
 	if game == null or game.director == null:
 		return
 	var d: RoundDirector = game.director
 	var s := get_viewport().get_visible_rect().size
 	var right := s.x - 16.0
-	night_btn.visible = d.phase == "day"
+	night_btn.visible = d.phase == "day" and game.cls.cls != ""
 	night_btn.text = Data.L3("밤 부르기 (N)", "Call night (N)", "呼唤夜晚 (N)")
 	fast_btn.text = ">> 2×" if game.fast else "> 1×"
+	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
+	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
 	var y := 70.0
-	for b in [night_btn, fast_btn]:
+	for b in [night_btn, fast_btn, cls_btn]:
 		if not b.visible:
 			continue
 		b.size = Vector2.ZERO
@@ -208,10 +265,31 @@ func refresh() -> void:
 			"Press and drag anywhere to move · Attacks the nearest foe on its own",
 			"按住屏幕拖动来移动 · 自动攻击最近的敌人")
 	else:
-		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적을 자동으로 공격해요 · N 밤 부르기 · = 밤 2배속 · F2 언어",
-			"Move with WASD, arrow keys or a pad · Attacks the nearest foe on its own · N call night · = night 2× · F2 language",
-			"用WASD、方向键或手柄移动 · 自动攻击最近的敌人 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
+			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · K class · N call night · = night 2× · F2 language",
+			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
+	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
+	skillbar.size = Vector2(4 * 132.0, 44)
+	skillbar.queue_redraw()
 	card.queue_redraw()
+
+
+## PC skill bar: key, skill name and a dark sweep for the cooldown; locked slots say how they open.
+func _draw_skills() -> void:
+	var cs: ClassSys = game.cls
+	var f := ThemeDB.fallback_font
+	for i in 4:
+		var r := Rect2(i * 132.0, 0, 124, 40)
+		var o := cs.skill_open(i)
+		skillbar.draw_rect(r, PANEL)
+		skillbar.draw_rect(r, Color(1, 0.82, 0.48, 0.45) if o else LINE, false, 1.0)
+		var cdf := cs.cd_frac(i)
+		if cdf > 0.0:
+			skillbar.draw_rect(Rect2(r.position, Vector2(r.size.x * cdf, r.size.y)), Color(0, 0, 0, 0.55))
+		skillbar.draw_string(f, r.position + Vector2(8, 26), ClassSys.KEYS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#ffd27a") if o else Color(DIM, 0.5))
+		var nm: String = cs.skill(cs.skill_id(i))["name"] if o else ["", "Lv 3", Data.L3("2차", "T2", "二转"), Data.L3("3차", "T3", "三转")][i]
+		skillbar.draw_string(f, r.position + Vector2(28, 25), nm, HORIZONTAL_ALIGNMENT_LEFT, 92, 12, INK if o else Color(DIM, 0.5))
 
 
 func _draw_card() -> void:
@@ -221,8 +299,10 @@ func _draw_card() -> void:
 	var f := ThemeDB.fallback_font
 	var w: float = card.size.x
 	var s := get_viewport().get_visible_rect().size
-	card.draw_rect(Rect2(0, 0, w, 150), PANEL)
-	card.draw_rect(Rect2(0, 0, w, 150), LINE, false, 1.0)
+	if game.cls.cls == "":
+		return
+	card.draw_rect(Rect2(0, 0, w, 168), PANEL)
+	card.draw_rect(Rect2(0, 0, w, 168), LINE, false, 1.0)
 	var ch := Rules.chapter_of(d.day)
 	var title := Data.L3("라운드 %d" % d.day, "Round %d" % d.day, "第%d回合" % d.day)
 	card.draw_string(f, Vector2(10, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
@@ -255,12 +335,15 @@ func _draw_card() -> void:
 		_bar(Vector2(70, y - 4), w - 160, r[1], r[3])
 		card.draw_string(f, Vector2(w - 84, y + 4), r[2], HORIZONTAL_ALIGNMENT_LEFT, 76, 12, INK)
 		y += 20.0
+	var cs: ClassSys = game.cls
+	card.draw_string(f, Vector2(10, 144), cs.cname() + " " + cs.tier_tag(), HORIZONTAL_ALIGNMENT_LEFT, w - 16, 13, cs.col().lightened(0.25))
 	if d.phase == "day":
 		var pl := Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + d.plan_line()
-		card.draw_string(f, Vector2(10, 144), pl, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, Color("#ffb27a"))
-	# top-right: gold, stones, kills
-	var res := "%s %d   %s %d   %s %d" % [Data.L3("금화", "Gold", "金币"), game.gold,
-		Data.L3("강화석", "Stones", "强化石"), game.estone, Data.L3("처치", "Kills", "击杀"), game.kills]
+		card.draw_string(f, Vector2(10, 162), pl, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, Color("#ffb27a"))
+	# top-right: gold, stones, souls, kills
+	var res := "%s %d   %s %d   %s %d   %s %d" % [Data.L3("금화", "Gold", "金币"), game.gold,
+		Data.L3("강화석", "Stones", "强化石"), game.estone, Data.L3("혼", "Souls", "魂"), game.soul, Data.L3("처치", "Kills", "击杀"), game.kills]
+
 	var rw := f.get_string_size(res, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var rx := s.x - 16 - rw - card.position.x
 	card.draw_rect(Rect2(rx - 10, 0, rw + 20, 34), PANEL)

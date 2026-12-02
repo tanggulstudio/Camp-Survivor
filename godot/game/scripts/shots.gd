@@ -1,12 +1,17 @@
 ## Shots — projectiles drawn in one node (update.js arrows / earrows).
 ## Enemy arrows fly at a point (300 px/s) and hurt the hero only if they are still within 18 px of it.
 ## Campfire bolts home in on a monster (430 px/s), hit it and set it burning for 3 s (net.js arrowHit 'pfire').
+## Hero, ally and turret projectiles home in too (430 px/s unless they carry their own speed) and land as in
+## net.js arrowHit: parrow / arrow hit one foe, pbolt bursts 1.3 tiles, star bleeds, boom bounces,
+## blast explodes 1.7 tiles. Thrown fire bombs (fireball) arc to a point and burst 1.8 tiles (combat.js fireBlast).
 class_name Shots
 extends Node2D
 
 var game: Node
 var _earrows: Array[Dictionary] = []
 var _bolts: Array[Dictionary] = []
+var _pa: Array[Dictionary] = []        # hero / ally / turret projectiles
+var _bombs: Array[Dictionary] = []
 
 
 func enemy_arrow(from: Vector2, to: Vector2, kind: String, dmg: float) -> void:
@@ -17,15 +22,30 @@ func fire_bolt(from: Vector2, e: Enemy, dmg: float) -> void:
 	_bolts.append({"p": from, "e": e, "dmg": dmg})
 
 
+## kind: parrow · arrow · pbolt · star · boom · blast. extra: {sp, left} for star / boom.
+func shoot(from: Vector2, e: Enemy, dmg: float, kind: String, extra := {}) -> void:
+	if e == null:
+		return
+	var a := {"p": from, "e": e, "dmg": dmg, "kind": kind, "hit": []}
+	a.merge(extra)
+	_pa.append(a)
+
+
+func fire_bomb(from: Vector2, to: Vector2) -> void:
+	_bombs.append({"s": from, "to": to, "t": 0.0, "dur": maxf(0.18, from.distance_to(to) / 620.0)})
+
+
 func clear() -> void:
 	_earrows.clear()
 	_bolts.clear()
+	_pa.clear()
+	_bombs.clear()
 
 
 func step(dt: float) -> void:
 	var keep: Array[Dictionary] = []
 	for a in _bolts:
-		var e: Enemy = a["e"]
+		var e = a["e"]
 		if not is_instance_valid(e) or e.dead:
 			continue
 		var dv: Vector2 = e.position - a["p"]
@@ -53,15 +73,124 @@ func step(dt: float) -> void:
 		a["p"] += dv / d * 300.0 * dt
 		keep2.append(a)
 	_earrows = keep2
+	var keep3: Array[Dictionary] = []
+	for a in _pa:
+		var e = a["e"]
+		if not is_instance_valid(e) or e.dead:
+			continue
+		var dv: Vector2 = e.position - a["p"]
+		var d := dv.length()
+		if d < 10.0:
+			if _land(a):
+				keep3.append(a)
+			continue
+		a["p"] += dv / d * float(a.get("sp", 430.0)) * dt
+		keep3.append(a)
+	_pa = keep3
+	var keep4: Array[Dictionary] = []
+	for b in _bombs:
+		b["t"] += dt
+		if b["t"] >= b["dur"]:
+			_fire_blast(b["to"])
+		else:
+			keep4.append(b)
+	_bombs = keep4
 	queue_redraw()
 
 
+## net.js arrowHit. Returns true when a boomerang flies on to its next target.
+func _land(a: Dictionary) -> bool:
+	var e: Enemy = a["e"]
+	var dm: float = a["dmg"]
+	var T := WorldMap.T
+	match a["kind"]:
+		"blast":
+			var at := e.position
+			for o in game.live_enemies():
+				if o.position.distance_to(at) < 1.7 * T:
+					o.hit(dm)
+			game.fx.ring(at, 1.7 * T, Color("#9fe8ff"), 0.35)
+		"pbolt":
+			var at := e.position
+			var R := 1.3 * T
+			for o in game.live_enemies():
+				if o.position.distance_to(at) < R + o.r:
+					o.hit(dm)
+					game.player_hit(o, dm)
+			game.fx.ring(at, R, Color("#c9a6ff"), 0.3)
+		"star":
+			e.hit(dm)
+			game.player_hit(e, dm)
+			if not e.dead:
+				e.bleed_t = 4.0
+				e.bleed_d = minf(e.bleed_d + dm * 0.25, dm * 0.9)
+		"boom":
+			e.hit(dm)
+			game.player_hit(e, dm)
+			a["hit"].append(e)
+			a["left"] -= 1
+			if a["left"] > 0:
+				var nx: Enemy = null
+				var nd := 3.4 * T
+				for o in game.live_enemies():
+					if a["hit"].has(o):
+						continue
+					var d: float = o.position.distance_to(e.position)
+					if d < nd:
+						nd = d
+						nx = o
+				if nx:
+					a["e"] = nx
+					a["dmg"] *= 0.85
+					return true
+		_:
+			e.hit(dm)
+			if a["kind"] == "parrow":
+				game.player_hit(e, dm)
+	return false
+
+
+func _fire_blast(at: Vector2) -> void:
+	var R := 1.8 * WorldMap.T
+	var dm: float = game.player.attack_power() * 3.0
+	for e in game.live_enemies():
+		if e.position.distance_to(at) < R + e.r:
+			e.hit(dm)
+			e.poison = maxf(e.poison, 4.0)
+	game.fx.ring(at, R, Color("#ff8a3a"), 0.4)
+
+
 func _draw() -> void:
+	var now := Time.get_ticks_msec()
 	for a in _bolts:
-		var e: Enemy = a["e"]
+		var e = a["e"]
 		var dir: Vector2 = (e.position - a["p"]).normalized() if is_instance_valid(e) else Vector2.RIGHT
 		draw_line(a["p"] - dir * 10.0, a["p"], Color(1.0, 0.6, 0.2, 0.6), 4.0)
 		draw_circle(a["p"], 3.5, Color("#ffd27a"))
 	for a in _earrows:
 		var dir: Vector2 = (a["to"] - a["p"]).normalized()
 		draw_line(a["p"] - dir * 9.0, a["p"], Color("#d8c8a0"), 2.0)
+	for a in _pa:
+		var e = a["e"]
+		var dir: Vector2 = (e.position - a["p"]).normalized() if is_instance_valid(e) else Vector2.RIGHT
+		var p: Vector2 = a["p"]
+		match a["kind"]:
+			"pbolt":
+				draw_circle(p, 5.0, Color("#c9a6ff"))
+				draw_circle(p, 2.5, Color.WHITE)
+			"star":
+				for k in 4:
+					draw_line(p, p + Vector2.from_angle(now / 60.0 + k * PI / 2.0) * 5.0, Color("#d8dce8"), 2.0)
+			"boom":
+				draw_arc(p, 6.0, now / 50.0, now / 50.0 + 2.4, 8, Color("#c89a5a"), 3.0)
+			"blast":
+				draw_circle(p, 5.0, Color("#3a3a44"))
+				draw_circle(p, 2.0, Color("#ffb04a"))
+			_:
+				draw_line(p - dir * 11.0, p, Color("#f0e6c8"), 2.0)
+				draw_line(p - dir * 11.0, p - dir * 8.0, Color("#c8f0a0"), 3.0)
+	for b in _bombs:
+		var k: float = b["t"] / b["dur"]
+		var p: Vector2 = (b["s"] as Vector2).lerp(b["to"], k) + Vector2(0, -sin(k * PI) * 40.0)
+		draw_circle(p, 6.0, Color("#ff8a3a"))
+		draw_circle(p, 3.2, Color("#ffe08a"))

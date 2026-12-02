@@ -1,7 +1,7 @@
 ## Player — movement, auto-attack, damage, death and levels, following update.js (player block),
 ## combat.js (playerAttack) and net.js (hurtPlayer, gainXp).
-## Until stage 3 gives a class, the hero swings the web build's fallback weapon (sword) and wears the
-## warrior tier-1 picture. Drawing follows classes.js clsSpriteDraw; without a picture it falls back to shapes.
+## The class (class_sys.gd) sets the weapon line, the stat multipliers and the picture: drawing follows
+## classes.js clsSpriteDraw (forms and tier auras from drawPlayer); without a picture it falls back to shapes.
 class_name Player
 extends Node2D
 
@@ -14,7 +14,7 @@ var dmg := Rules.P_DMG        # p.dmg (grows +2 per level)
 var spd := Rules.P_SPD
 var lvl := 1
 var xp := 0.0
-var weapon_cls := "sword"     # set from the class weapon line in stage 3
+
 var cd := 0.0
 var atk_t := 0.0              # swing animation timer
 var face := PI / 2.0
@@ -53,8 +53,19 @@ func step(dt: float, phase: String) -> void:
 	queue_redraw()
 
 
+## pMax: (base + weapon HP) × class passives / forms.
 func pmax() -> float:
-	return max_hp
+	var v := roundf(max_hp + game.cls.weapon_hp())
+	return roundf(v * game.cls.max_mul())
+
+
+## pSpd and pDef with the class wrappers.
+func pspd() -> float:
+	return spd * game.cls.spd_mul()
+
+
+func pdef() -> float:
+	return game.cls.def_add()
 
 
 func _move(dt: float) -> void:
@@ -63,8 +74,9 @@ func _move(dt: float) -> void:
 	if not moving:
 		return
 	face = m.angle()
-	var nx := position.x + m.x * spd * dt
-	var ny := position.y + m.y * spd * dt
+	var s := pspd()
+	var nx := position.x + m.x * s * dt
+	var ny := position.y + m.y * s * dt
 	# slide along walls: try each axis on its own, like the web build
 	if not world.hits(nx, position.y, Rules.P_RADIUS):
 		position.x = nx
@@ -85,31 +97,90 @@ func _auto_attack(dt: float) -> void:
 		if d < td and (d > Rules.LOS_FREE_TILES * WorldMap.T or _los_clear(position, e.position)):
 			td = d
 			target = e
-	if target and td < Rules.attack_range_tiles(weapon_cls) * WorldMap.T and cd <= 0.0:
-		_attack(target)
+	var wc: String = game.cls.weapon_cls()
+	if target and td < Rules.attack_range_tiles(wc) * WorldMap.T and cd <= 0.0:
+		_attack(target, wc)
+		game.cls.after_attack(target, wc)
 
 
-func _attack(e: Enemy) -> void:
+## combat.js playerAttack, by the class weapon's kind.
+func _attack(e: Enemy, wc: String) -> void:
 	face = (e.position - position).angle()
-	# sword (the web fallback): hit the target, 0.42 s cooldown, 0.18 s swing
-	var d := attack_power()
-	e.hit(d)
+	var T := WorldMap.T
+	var from := position + Vector2(0, -6)
+	match wc:
+		"bow":
+			game.shots.shoot(from, e, attack_power(), "parrow")
+			cd = 0.6
+			atk_t = 0.12
+		"book":
+			game.shots.shoot(position + Vector2(0, -8), e, attack_power() * 0.7, "pbolt")
+			cd = 0.8
+			atk_t = 0.15
+		"staff":
+			game.shots.shoot(position + Vector2(0, -8), e, attack_power(), "pbolt")
+			cd = 0.85
+			atk_t = 0.15
+		"star":
+			game.shots.shoot(from, e, attack_power(), "star", {"sp": 560.0})
+			cd = 0.45
+			atk_t = 0.1
+		"boom":
+			game.shots.shoot(from, e, attack_power(), "boom", {"left": 3, "sp": 380.0})
+			cd = 1.1
+			atk_t = 0.15
+		"lance":
+			var d := attack_power()
+			var dir := Vector2.from_angle(face)
+			var len := 2.6 * T
+			for o in game.live_enemies():
+				var dv: Vector2 = o.position - position
+				var al := dv.dot(dir)
+				if al > 0.0 and al < len + o.r and absf(dv.cross(dir)) < 0.6 * T + o.r:
+					o.hit(d)
+					game.player_hit(o, d)
+			game.fx.thrust(position, face, len, 0.18)
+			cd = 0.6
+			atk_t = 0.18
+		"hammer":
+			var d := attack_power() * 1.2
+			var c := e.position
+			var R := 1.3 * T
+			for o in game.live_enemies():
+				var dd: float = o.position.distance_to(c)
+				if dd < R + o.r:
+					o.hit(d)
+					game.player_hit(o, d)
+					o.stun = maxf(o.stun, 0.8)
+					if dd > 1.0:
+						o.position += (o.position - c) / dd * 16.0
+			game.fx.ring(c, R, Color("#e8d8b0"), 0.3)
+			cd = 1.0
+			atk_t = 0.22
+		_:
+			var d := attack_power()
+			e.hit(d)
+			game.player_hit(e, d)
+			cd = 0.42
+			atk_t = 0.18
+			game.fx.slash(position, face, 22, 0.16)
 	e.angry = 5.0
-	cd = Rules.attack_cooldown(weapon_cls)
-	atk_t = 0.18
 
 
-## pAtk() without gear, buffs or class bonuses (those arrive with stages 3 and 5).
+## pAtk: (base + class weapon) × class multipliers (tier, passives, greed / fury, buffs, forms, skill power).
 func attack_power() -> float:
-	return dmg
+	return (dmg + game.cls.weapon_atk()) * game.cls.atk_mul()
 
 
 ## net.js hurtPlayer. Defense has no wood or stone to lose, so falling only costs time.
 func hurt(d: float) -> void:
 	if dead > 0.0:
 		return
+	hurt_t = 0.14
+	d *= game.cls.hurt_mul()
+	d *= 100.0 / (100.0 + pdef() * 8.0)
 	hp -= d
-	hurt_t = 0.15
+
 	game.fx.float_text(position + Vector2(0, -18), "-" + str(roundi(d)), Color("#ff9a8a"))
 	if hp <= 0.0:
 		hp = 0.0
@@ -162,9 +233,21 @@ func display_name() -> String:
 
 
 func _draw() -> void:
+	var cs: ClassSys = game.cls if game else null
+	if cs and cs.cls != "" and dead <= 0.0:
+		# promoted heroes stand on a ring of their class colour (classes.js drawPlayer)
+		if tier >= 2:
+			var a := 0.25 + 0.12 * sin(_now / 300.0)
+			draw_set_transform(Vector2(0, 11), 0.0, Vector2(16 + tier * 2, 6 + tier))
+			draw_arc(Vector2.ZERO, 1.0, 0, TAU, 32, Color(cs.col(), a), (3.0 if tier >= 3 else 2.0) / 7.0)
+			draw_set_transform(Vector2.ZERO)
+		if cs.in_form():
+			_draw_form(cs.form["k"])
+			return
 	var tex := ClassArt.tex(cls, tier)
 	if tex == null:
 		_draw_shapes()
+		_draw_buffs(cs)
 		return
 	# classes.js clsSpriteDraw: feet at the hero's position + 13, bob while walking, lean in on attack
 	var mv := moving and dead <= 0.0
@@ -191,6 +274,70 @@ func _draw() -> void:
 			var tw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			draw_string(f, Vector2(-tw / 2.0 + 1.0, y + 1.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
 			draw_string(f, Vector2(-tw / 2.0, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe6a8"))
+	_draw_buffs(cs)
+
+
+func _draw_buffs(cs: ClassSys) -> void:
+	if cs == null or dead > 0.0:
+		return
+	if cs.buf("rage") or cs.buf("rag"):
+		draw_circle(Vector2(0, -6), 18, Color(1.0, 0.23, 0.16, 0.3))
+	if cs.buf("guard"):
+		draw_arc(Vector2(0, -6), 17, 0, TAU, 32, Color(0.62, 0.85, 1.0, 0.35), 2.0)
+
+
+## classes.js dDrawForm: wolf, bear, dragon and the primal beast, drawn from ellipses.
+func _draw_form(k: String) -> void:
+	var b := sin(_now / 90.0) * 1.5 if moving else 0.0
+	var f := -1.0 if cos(face) < 0.0 else 1.0
+	var s := 1.3 if k == "primal" else 1.0
+	var E := func(x: float, y: float, rx: float, ry: float, c: Color) -> void:
+		draw_set_transform(Vector2(x * f, y) * s, 0.0, Vector2(rx, ry) * s)
+		draw_circle(Vector2.ZERO, 1.0, c)
+		draw_set_transform(Vector2.ZERO)
+	E.call(0, 12 / s, 13 if k == "wolf" else 17, 4.5, Color(0, 0, 0, 0.3))
+	match k:
+		"bear":
+			E.call(0, b, 15, 12, Color("#6a4a2a"))
+			E.call(10, -9 + b, 8, 7, Color("#7a5a34"))
+			E.call(6, -15 + b, 3, 3, Color("#6a4a2a"))
+			E.call(13, -15 + b, 3, 3, Color("#6a4a2a"))
+			E.call(16, -8 + b, 3, 2.4, Color("#3a2a1a"))
+			E.call(12, -10 + b, 1.1, 1.1, Color("#111111"))
+			for x in [-9, -3, 4, 10]:
+				E.call(x, 10, 3, 3.5, Color("#5a3a20"))
+		"wolf":
+			E.call(-2, b, 13, 7, Color("#8a8a92"))
+			E.call(11, -7 + b, 6, 5, Color("#9a9aa4"))
+			draw_colored_polygon(PackedVector2Array([Vector2(8 * f, -11 + b), Vector2(10 * f, -17 + b), Vector2(13 * f, -11 + b)]), Color("#9a9aa4"))
+			E.call(16, -6 + b, 3, 2, Color("#5a5a62"))
+			E.call(12, -8 + b, 1, 1, Color("#ffd23a"))
+			draw_line(Vector2(-14 * f, -2 + b), Vector2(-18 * f, -14), Color("#8a8a92"), 3.0)
+			for x in [-9, -4, 4, 9]:
+				E.call(x, 8, 2, 4, Color("#7a7a82"))
+		"primal":
+			E.call(-2, -1 + b, 14, 9, Color("#a8783a"))
+			E.call(-4, -6 + b, 9, 8, Color("#c89a4a"))
+			E.call(11, -8 + b, 7, 6, Color("#b8884a"))
+			E.call(17, -7 + b, 3, 2.2, Color("#4a2a10"))
+			E.call(13, -9 + b, 1.1, 1.1, Color("#ff4a2a"))
+			for x in [-9, -4, 4, 9]:
+				E.call(x, 8, 2.4, 4, Color("#8a5a2a"))
+		"dragon":
+			var w := sin(_now / 120.0) * 0.5
+			for sd in [-1.0, 1.0]:
+				var r: float = sd * 0.2 + w * sd * 0.4
+				draw_colored_polygon(PackedVector2Array([Vector2(0, -6).rotated(r) * Vector2(f, 1), Vector2(-18, -24).rotated(r) * Vector2(f, 1),
+					Vector2(-6, -8).rotated(r) * Vector2(f, 1)]), Color("#8a2a2a"))
+			E.call(0, b, 13, 9, Color("#c0392b"))
+			E.call(12, -10 + b, 7, 5.5, Color("#d04a3a"))
+			E.call(18, -9 + b, 3, 2, Color("#7a1a1a"))
+			E.call(13, -12 + b, 1.2, 1.2, Color("#ffd23a"))
+			draw_line(Vector2(-12 * f, 2 + b), Vector2(-24 * f, -2), Color("#c0392b"), 4.0)
+	var fr := hp / maxf(1.0, pmax())
+	draw_rect(Rect2(-14, -30, 28, 3), Color(0, 0, 0, 0.5))
+	draw_rect(Rect2(-14, -30, 28 * fr, 3), Color("#8ae07a"))
+
 
 
 ## Stage 1 placeholder shapes, used when the class picture cannot be read.

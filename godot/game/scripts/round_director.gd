@@ -267,12 +267,14 @@ func _spawn(q: Dictionary) -> void:
 		e.sz = 1.35
 		e.set_max(e.hp * 3.0)
 		e.m *= 1.4
+	game.cls.adjust_boss(e, day)
 
 
 func _dawn() -> void:
 	var r := day
+	game.cls.on_dawn(r, core_n)
 	var rew := Rules.round_reward(r)
-	var intr := Rules.interest(game.gold, r)
+	var intr := Rules.interest(game.gold, r, game.cls.interest_mul())
 	var es := Rules.dawn_stones(r)
 	game.gold += rew + intr
 	game.estone += es
@@ -285,6 +287,8 @@ func _dawn() -> void:
 	game.toast_later(Data.L3("라운드 %d 방어 성공! 보상 +%dG · 이자 +%dG · 강화석 +%d" % [r, rew, intr, es],
 		"Round %d cleared! Reward +%dG · Interest +%dG · Upgrade stones +%d" % [r, rew, intr, es],
 		"第%d回合防守成功！奖励 +%dG · 利息 +%dG · 强化石 +%d" % [r, rew, intr, es]), 0.3, 4.2)
+	game.cls.after_dawn()
+
 	if r == Rules.DWIN and not won:
 		won = true
 		game.banner_later(Data.L3("승리!", "VICTORY!", "胜利！"),
