@@ -1,6 +1,9 @@
 ## Main — stage 1 skeleton: map, campfire, hero, camera and a minimal HUD.
 ## Test keys: F1 spawns five goblins near the hero, F2 switches language (ko → en → zh).
 ## Command line (after --): --shot=<png> [--frames=N] runs a short scripted walk, saves a screenshot and quits.
+##   --touch: the scripted walk uses a fake finger (joystick) plus a second finger on skill button R.
+##   --fold: halfway through, the window turns from wide to tall (a foldable phone folding).
+##   --ui-scale=<f>: pretend the screen has this pixel ratio (phones are 2–3).
 extends Node2D
 
 const START_GOLD := 75          # classes.js applyClass (tuning.json start_gold)
@@ -21,6 +24,10 @@ var _cam_pos := Vector2.INF
 var _shot := ""
 var _frames := 0
 var _frame := 0
+var _touch_test := false
+var _fold_test := false
+var _ui_scale := 0.0
+var touch_ui: TouchUI
 
 
 func _ready() -> void:
@@ -29,10 +36,14 @@ func _ready() -> void:
 	player.position = Vector2((WorldMap.CX + 0.5) * WorldMap.T, (WorldMap.CY + 2.5) * WorldMap.T)
 	player.world = world
 	player.enemies = enemies
+	_parse_args()
+	touch_ui = TouchUI.new()
+	$HUD.add_child(touch_ui)
+	# skill slots arrive in stage 3; for now a press is only logged
+	touch_ui.skill_pressed.connect(func(slot): print("[touch] skill button ", TouchUI.KEYS[slot]))
 	get_viewport().size_changed.connect(_fit_zoom)
 	Data.lang_changed.connect(func(_l): _hud())
 	_fit_zoom()
-	_parse_args()
 	if _shot != "":
 		_spawn_test(6)
 
@@ -43,14 +54,27 @@ func _parse_args() -> void:
 			_shot = a.trim_prefix("--shot=")
 		elif a.begins_with("--frames="):
 			_frames = int(a.trim_prefix("--frames="))
+		elif a == "--fold":
+			_fold_test = true
+		elif a == "--touch":
+			_touch_test = true
+		elif a.begins_with("--ui-scale="):
+			_ui_scale = float(a.trim_prefix("--ui-scale="))
 		elif a.begins_with("--lang="):
 			Data.set_lang(a.trim_prefix("--lang="))
 	if _shot != "" and _frames <= 0:
 		_frames = 150
 
 
+## Work in logical pixels like the web build's CSS pixels: on a phone with pixel ratio 3 the whole
+## window is drawn ×3, then the camera zoom comes from the logical size (data.js resize).
+## Runs again on every size change, so folding / unfolding a phone re-fits the view.
 func _fit_zoom() -> void:
-	var z := Rules.view_zoom(get_viewport_rect().size)
+	var f := _ui_scale if _ui_scale > 0.0 else clampf(DisplayServer.screen_get_scale(), 1.0, 4.0)
+	var root := get_tree().root
+	if not is_equal_approx(root.content_scale_factor, f):
+		root.content_scale_factor = f
+	var z := Rules.view_zoom(get_viewport().get_visible_rect().size)
 	cam.zoom = Vector2(z, z)
 
 
@@ -106,6 +130,12 @@ func _hud() -> void:
 		Data.L3("체력", "HP", "生命"), ceili(player.hp), int(player.max_hp),
 		Data.L3("화톳불", "Campfire", "篝火"), ceili(core.hp), int(core.max_hp)]
 	hud_right.text = "%s %d\n%s %d" % [Data.L3("금화", "Gold", "金币"), gold, Data.L3("처치", "Kills", "击杀"), kills]
+	if Controls.touch_mode:
+		hud_hint.text = Data.L3(
+			"화면을 누르고 끌어서 이동 · 가까운 적을 자동으로 공격해요",
+			"Press and drag anywhere to move · Attacks the nearest foe on its own",
+			"按住屏幕拖动来移动 · 自动攻击最近的敌人")
+		return
 	hud_hint.text = Data.L3(
 		"WASD·방향키·패드로 이동 · 가까운 적을 자동으로 공격해요 · F1 시험용 고블린 · F2 언어",
 		"Move with WASD, arrow keys or a pad · Attacks the nearest foe on its own · F1 test goblins · F2 language",
@@ -115,7 +145,9 @@ func _hud() -> void:
 ## Screenshot run: walk right then up with the real input actions, then save and quit.
 func _scripted(_dt: float) -> void:
 	_frame += 1
-	if _frame == 1:
+	if _touch_test:
+		_scripted_touch()
+	elif _frame == 1:
 		print("[shot] start player=", player.position)
 		Input.action_press("move_right")
 	elif _frame == _frames / 3:
@@ -123,7 +155,7 @@ func _scripted(_dt: float) -> void:
 		Input.action_press("move_up")
 	elif _frame == _frames * 2 / 3:
 		Input.action_release("move_up")
-	elif _frame >= _frames:
+	if _frame >= _frames:
 		var path := _shot
 		_shot = ""
 		print("[shot] end player=%s kills=%d gold=%d core=%d enemies_left=%d errors=%d" % [
@@ -132,3 +164,35 @@ func _scripted(_dt: float) -> void:
 		get_viewport().get_texture().get_image().save_png(path)
 		print("[shot] saved ", path)
 		get_tree().quit()
+
+
+## Finger 0 drags right-up from the left middle of the screen; halfway, finger 1 holds skill button R.
+func _scripted_touch() -> void:
+	var start := get_viewport().get_visible_rect().size * Vector2(0.25, 0.5)
+	if _frame == 1:
+		print("[shot] start player=", player.position, " ui_scale=", get_tree().root.content_scale_factor,
+			" logical=", get_viewport().get_visible_rect().size)
+		_touch(0, start, true)
+	elif _frame < _frames:
+		var k := minf(1.0, _frame / 20.0)
+		_drag(0, start + Vector2(70, -30) * k)
+		if _fold_test and _frame == _frames / 3:
+			get_window().size = Vector2i(820, 1000)
+		if _frame == _frames / 2:
+			_touch(1, touch_ui.button_center(0), true)
+			print("[shot] joystick=", Controls.touch_vec, " touch_mode=", Controls.touch_mode)
+
+
+func _touch(id: int, pos: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = id
+	e.position = pos * get_tree().root.content_scale_factor   # devices report window pixels
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _drag(id: int, pos: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = id
+	e.position = pos * get_tree().root.content_scale_factor   # devices report window pixels
+	Input.parse_input_event(e)

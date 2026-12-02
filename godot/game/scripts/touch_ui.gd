@@ -1,0 +1,132 @@
+## TouchUI — phone controls, following the web Defense build (input.js pointer handlers, art.js joystick, .abil buttons).
+## - Press anywhere and drag past 14 px: a joystick appears where the finger first touched (ring 56 px, knob 20 px);
+##   lifting that finger stops the hero. Only one finger steers at a time, like the web.
+## - Four round skill buttons (R·T·C·V) sit bottom-right. They only light up for now; stage 3 wires them to skills.
+## - Every finger is tracked by its index, so you can steer and press buttons together.
+## - Hidden on PC; the first touch shows it, a real mouse click hides it again.
+## Sizes are in logical (CSS-like) pixels; main.gd sets the window's content scale to the screen's pixel ratio.
+## Positions come from the current size every frame, so folding or rotating a phone keeps everything in place.
+class_name TouchUI
+extends Control
+
+signal skill_pressed(slot: int)
+
+const START_DRAG := 14.0
+const JOY_R := 56.0
+const KNOB_R := 20.0
+const KEYS := ["R", "T", "C", "V"]
+const BTN := 52.0          # .ab 52×52
+const GAP := 8.0           # .abil gap
+const RIGHT := 16.0        # .abil right
+const BOTTOM := 98.0       # .abil bottom
+const INK := Color("#f0eedf")
+const PANEL := Color(14 / 255.0, 22 / 255.0, 16 / 255.0, 0.84)
+const EDGE := Color(1.0, 210 / 255.0, 122 / 255.0, 0.45)
+
+var _ptrs := {}            # touch index -> {p0, moved, btn}
+var _joy_id := -1
+var _joy_base := Vector2.ZERO
+var _held := {}            # button slot -> touch index
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = Controls.touch_mode
+	Controls.touch_mode_changed.connect(func(on): visible = on; queue_redraw())
+	# under a CanvasLayer anchors have no parent rect to follow, so size to the screen by hand
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	position = Vector2.ZERO
+	size = get_viewport().get_visible_rect().size
+	queue_redraw()
+
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch:
+		Controls.set_touch_mode(true)
+		if ev.pressed:
+			_press(ev.index, ev.position)
+		else:
+			_release(ev.index)
+	elif ev is InputEventScreenDrag:
+		_drag(ev.index, ev.position)
+	elif ev is InputEventMouseButton and ev.pressed and ev.device != InputEvent.DEVICE_ID_EMULATION:
+		Controls.set_touch_mode(false)
+		_reset()
+
+
+func _press(id: int, pos: Vector2) -> void:
+	var b := button_at(pos)
+	_ptrs[id] = {"p0": pos, "moved": false, "btn": b}
+	if b >= 0:
+		_held[b] = id
+		skill_pressed.emit(b)
+		get_viewport().set_input_as_handled()
+	queue_redraw()
+
+
+func _drag(id: int, pos: Vector2) -> void:
+	var p = _ptrs.get(id)
+	if p == null or p["btn"] >= 0:
+		return
+	var d: Vector2 = pos - p["p0"]
+	if not p["moved"] and d.length() > START_DRAG and _joy_id < 0:
+		p["moved"] = true
+		_joy_id = id
+		_joy_base = p["p0"]
+	if _joy_id == id:
+		var m := d.length()
+		Controls.touch_vec = d / m * minf(1.0, m / JOY_R) if m > 0.0 else Vector2.ZERO
+		queue_redraw()
+
+
+func _release(id: int) -> void:
+	var p = _ptrs.get(id)
+	_ptrs.erase(id)
+	if p != null and p["btn"] >= 0:
+		_held.erase(p["btn"])
+	if _joy_id == id:
+		_joy_id = -1
+		Controls.touch_vec = Vector2.ZERO
+	queue_redraw()
+
+
+func _reset() -> void:
+	_ptrs.clear()
+	_held.clear()
+	_joy_id = -1
+	Controls.touch_vec = Vector2.ZERO
+	queue_redraw()
+
+
+## Centre of skill button `slot` (0..3, left to right) for the current screen size.
+func button_center(slot: int) -> Vector2:
+	var right_edge := size.x - RIGHT
+	var x := right_edge - (KEYS.size() - slot) * BTN - (KEYS.size() - 1 - slot) * GAP + BTN / 2.0
+	return Vector2(x, size.y - BOTTOM - BTN / 2.0)
+
+
+func button_at(pos: Vector2) -> int:
+	if not visible:
+		return -1
+	for i in KEYS.size():
+		if pos.distance_to(button_center(i)) <= BTN / 2.0 + 4.0:
+			return i
+	return -1
+
+
+func _draw() -> void:
+	var font := get_theme_default_font()
+	for i in KEYS.size():
+		var c := button_center(i)
+		var on := _held.has(i)
+		draw_circle(c, BTN / 2.0, PANEL.lightened(0.25) if on else PANEL)
+		draw_arc(c, BTN / 2.0, 0.0, TAU, 40, Color(EDGE, 0.9) if on else EDGE, 1.5, true)
+		var s := font.get_string_size(KEYS[i], HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
+		draw_string(font, c + Vector2(-s.x / 2.0, 6.0), KEYS[i], HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color(INK, 0.85))
+	if _joy_id >= 0:
+		draw_arc(_joy_base, JOY_R, 0.0, TAU, 48, Color(INK, 0.5), 2.0, true)
+		draw_circle(_joy_base + Controls.touch_vec * JOY_R, KNOB_R, Color(INK, 0.75))
