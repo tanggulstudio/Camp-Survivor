@@ -1,0 +1,172 @@
+{
+ "warrior": [
+  [
+   "lord:boar",
+   1
+  ],
+  [
+   "boss",
+   3
+  ]
+ ],
+ "archer": [
+  [
+   "kill:wolf,snowwolf",
+   60
+  ],
+  [
+   "lord:wolf",
+   2
+  ]
+ ],
+ "engineer": [
+  [
+   "skill",
+   60
+  ],
+  [
+   "nocore",
+   5
+  ]
+ ],
+ "tamer": [
+  [
+   "kill:goblin",
+   150
+  ],
+  [
+   "summon",
+   60
+  ]
+ ],
+ "merchant": [
+  [
+   "gold",
+   800
+  ],
+  [
+   "gold",
+   3000
+  ]
+ ],
+ "berserker": [
+  [
+   "kills",
+   300
+  ],
+  [
+   "lord:any",
+   4
+  ]
+ ],
+ "shifter": [
+  [
+   "form",
+   15
+  ],
+  [
+   "lord:crystal",
+   2
+  ]
+ ],
+ "summoner": [
+  [
+   "summon",
+   40
+  ],
+  [
+   "floor",
+   15
+  ]
+ ],
+ "priest": [
+  [
+   "nocore",
+   3
+  ],
+  [
+   "lord:toad",
+   2
+  ]
+ ],
+ "frostmage": [
+  [
+   "lord:crystal",
+   1
+  ],
+  [
+   "skill",
+   150
+  ]
+ ],
+ "stormcaller": [
+  [
+   "skill",
+   80
+  ],
+  [
+   "lord:wolf",
+   2
+  ]
+ ],
+ "assassin": [
+  [
+   "crit",
+   150
+  ],
+  [
+   "boss",
+   3
+  ]
+ ],
+ "bard": [
+  [
+   "skill",
+   60
+  ],
+  [
+   "nocore",
+   6
+  ]
+ ],
+ "ember": [
+  [
+   "nocore",
+   2
+  ],
+  [
+   "lord:any",
+   5
+  ]
+ ],
+ "shadow": [
+  [
+   "kills",
+   600
+  ],
+  [
+   "crit",
+   300
+  ]
+ ],
+ "goldking": [
+  [
+   "gold",
+   1500
+  ],
+  [
+   "gold",
+   5000
+  ]
+ ],
+ "beast": [
+  [
+   "kill:wolf,snowwolf",
+   100
+  ],
+  [
+   "lord:wolf",
+   3
+  ]
+ ]
+}

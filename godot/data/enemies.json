@@ -1,0 +1,758 @@
+{
+ "ko": {
+  "goblin": {
+   "hp": 30,
+   "spd": 54,
+   "dmg": 6,
+   "bdmg": 8,
+   "cd": 1,
+   "r": 10,
+   "xp": 3,
+   "aggro": 3.5
+  },
+  "wolf": {
+   "hp": 22,
+   "spd": 88,
+   "dmg": 5,
+   "bdmg": 4,
+   "cd": 0.7,
+   "r": 9,
+   "xp": 3,
+   "aggro": 5
+  },
+  "boar": {
+   "hp": 65,
+   "spd": 46,
+   "dmg": 10,
+   "bdmg": 28,
+   "cd": 1.2,
+   "r": 13,
+   "xp": 6,
+   "aggro": 2.6
+  },
+  "archer": {
+   "hp": 26,
+   "spd": 50,
+   "dmg": 7,
+   "bdmg": 7,
+   "cd": 1.6,
+   "r": 10,
+   "xp": 5,
+   "aggro": 0
+  },
+  "burrower": {
+   "hp": 45,
+   "spd": 58,
+   "dmg": 8,
+   "bdmg": 20,
+   "cd": 1,
+   "r": 11,
+   "xp": 7,
+   "aggro": 0
+  },
+  "toad": {
+   "hp": 40,
+   "spd": 60,
+   "dmg": 7,
+   "bdmg": 6,
+   "cd": 0.9,
+   "r": 10,
+   "xp": 5,
+   "aggro": 4
+  },
+  "shard": {
+   "hp": 90,
+   "spd": 70,
+   "dmg": 14,
+   "bdmg": 10,
+   "cd": 1,
+   "r": 11,
+   "xp": 12,
+   "aggro": 6
+  },
+  "hydra": {
+   "hp": 1800,
+   "spd": 42,
+   "dmg": 18,
+   "bdmg": 30,
+   "cd": 1.2,
+   "r": 24,
+   "xp": 150,
+   "aggro": 0
+  },
+  "golem": {
+   "hp": 3500,
+   "spd": 34,
+   "dmg": 28,
+   "bdmg": 50,
+   "cd": 1.5,
+   "r": 26,
+   "xp": 300,
+   "aggro": 0
+  },
+  "abyss": {
+   "hp": 6000,
+   "spd": 62,
+   "dmg": 30,
+   "bdmg": 40,
+   "cd": 1,
+   "r": 22,
+   "xp": 600,
+   "aggro": 0
+  },
+  "imp": {
+   "hp": 140,
+   "spd": 66,
+   "dmg": 16,
+   "bdmg": 10,
+   "cd": 1.8,
+   "r": 11,
+   "xp": 22,
+   "aggro": 7
+  },
+  "magma": {
+   "hp": 260,
+   "spd": 38,
+   "dmg": 24,
+   "bdmg": 20,
+   "cd": 1.3,
+   "r": 14,
+   "xp": 30,
+   "aggro": 5
+  },
+  "yeti": {
+   "hp": 420,
+   "spd": 50,
+   "dmg": 30,
+   "bdmg": 26,
+   "cd": 1.4,
+   "r": 15,
+   "xp": 40,
+   "aggro": 6
+  },
+  "wisp": {
+   "hp": 200,
+   "spd": 70,
+   "dmg": 20,
+   "bdmg": 10,
+   "cd": 1.9,
+   "r": 10,
+   "xp": 32,
+   "aggro": 8
+  },
+  "frost": {
+   "hp": 16000,
+   "spd": 44,
+   "dmg": 44,
+   "bdmg": 80,
+   "cd": 1.3,
+   "r": 28,
+   "xp": 1600,
+   "aggro": 0
+  },
+  "flame": {
+   "hp": 9000,
+   "spd": 40,
+   "dmg": 34,
+   "bdmg": 60,
+   "cd": 1.4,
+   "r": 28,
+   "xp": 900,
+   "aggro": 0
+  },
+  "mimic": {
+   "hp": 120,
+   "spd": 72,
+   "dmg": 12,
+   "bdmg": 10,
+   "cd": 0.9,
+   "r": 13,
+   "xp": 15,
+   "aggro": 7
+  },
+  "chief": {
+   "hp": 650,
+   "spd": 40,
+   "dmg": 22,
+   "bdmg": 45,
+   "cd": 1.3,
+   "r": 22,
+   "xp": 60,
+   "aggro": 3.5
+  },
+  "bee": {
+   "hp": 18,
+   "spd": 96,
+   "dmg": 4,
+   "bdmg": 3,
+   "cd": 0.7,
+   "r": 7,
+   "xp": 3,
+   "aggro": 5
+  },
+  "leafkin": {
+   "hp": 36,
+   "spd": 60,
+   "dmg": 6,
+   "bdmg": 6,
+   "cd": 1,
+   "r": 10,
+   "xp": 4,
+   "aggro": 4
+  },
+  "sporebat": {
+   "hp": 55,
+   "spd": 86,
+   "dmg": 8,
+   "bdmg": 6,
+   "cd": 0.9,
+   "r": 9,
+   "xp": 6,
+   "aggro": 6
+  },
+  "scorp": {
+   "hp": 130,
+   "spd": 54,
+   "dmg": 16,
+   "bdmg": 14,
+   "cd": 1.1,
+   "r": 12,
+   "xp": 14,
+   "aggro": 5
+  },
+  "cinder": {
+   "hp": 150,
+   "spd": 64,
+   "dmg": 17,
+   "bdmg": 10,
+   "cd": 1.8,
+   "r": 10,
+   "xp": 24,
+   "aggro": 7
+  },
+  "snowwolf": {
+   "hp": 240,
+   "spd": 98,
+   "dmg": 22,
+   "bdmg": 14,
+   "cd": 0.8,
+   "r": 11,
+   "xp": 34,
+   "aggro": 7
+  },
+  "bat": {
+   "hp": 14,
+   "spd": 104,
+   "dmg": 4,
+   "bdmg": 4,
+   "cd": 0.8,
+   "r": 7,
+   "xp": 2,
+   "aggro": 0
+  }
+ },
+ "en": {
+  "goblin": {
+   "hp": 30,
+   "spd": 54,
+   "dmg": 6,
+   "bdmg": 8,
+   "cd": 1,
+   "r": 10,
+   "xp": 3,
+   "aggro": 3.5
+  },
+  "wolf": {
+   "hp": 22,
+   "spd": 88,
+   "dmg": 5,
+   "bdmg": 4,
+   "cd": 0.7,
+   "r": 9,
+   "xp": 3,
+   "aggro": 5
+  },
+  "boar": {
+   "hp": 65,
+   "spd": 46,
+   "dmg": 10,
+   "bdmg": 28,
+   "cd": 1.2,
+   "r": 13,
+   "xp": 6,
+   "aggro": 2.6
+  },
+  "archer": {
+   "hp": 26,
+   "spd": 50,
+   "dmg": 7,
+   "bdmg": 7,
+   "cd": 1.6,
+   "r": 10,
+   "xp": 5,
+   "aggro": 0
+  },
+  "burrower": {
+   "hp": 45,
+   "spd": 58,
+   "dmg": 8,
+   "bdmg": 20,
+   "cd": 1,
+   "r": 11,
+   "xp": 7,
+   "aggro": 0
+  },
+  "toad": {
+   "hp": 40,
+   "spd": 60,
+   "dmg": 7,
+   "bdmg": 6,
+   "cd": 0.9,
+   "r": 10,
+   "xp": 5,
+   "aggro": 4
+  },
+  "shard": {
+   "hp": 90,
+   "spd": 70,
+   "dmg": 14,
+   "bdmg": 10,
+   "cd": 1,
+   "r": 11,
+   "xp": 12,
+   "aggro": 6
+  },
+  "hydra": {
+   "hp": 1800,
+   "spd": 42,
+   "dmg": 18,
+   "bdmg": 30,
+   "cd": 1.2,
+   "r": 24,
+   "xp": 150,
+   "aggro": 0
+  },
+  "golem": {
+   "hp": 3500,
+   "spd": 34,
+   "dmg": 28,
+   "bdmg": 50,
+   "cd": 1.5,
+   "r": 26,
+   "xp": 300,
+   "aggro": 0
+  },
+  "abyss": {
+   "hp": 6000,
+   "spd": 62,
+   "dmg": 30,
+   "bdmg": 40,
+   "cd": 1,
+   "r": 22,
+   "xp": 600,
+   "aggro": 0
+  },
+  "imp": {
+   "hp": 140,
+   "spd": 66,
+   "dmg": 16,
+   "bdmg": 10,
+   "cd": 1.8,
+   "r": 11,
+   "xp": 22,
+   "aggro": 7
+  },
+  "magma": {
+   "hp": 260,
+   "spd": 38,
+   "dmg": 24,
+   "bdmg": 20,
+   "cd": 1.3,
+   "r": 14,
+   "xp": 30,
+   "aggro": 5
+  },
+  "yeti": {
+   "hp": 420,
+   "spd": 50,
+   "dmg": 30,
+   "bdmg": 26,
+   "cd": 1.4,
+   "r": 15,
+   "xp": 40,
+   "aggro": 6
+  },
+  "wisp": {
+   "hp": 200,
+   "spd": 70,
+   "dmg": 20,
+   "bdmg": 10,
+   "cd": 1.9,
+   "r": 10,
+   "xp": 32,
+   "aggro": 8
+  },
+  "frost": {
+   "hp": 16000,
+   "spd": 44,
+   "dmg": 44,
+   "bdmg": 80,
+   "cd": 1.3,
+   "r": 28,
+   "xp": 1600,
+   "aggro": 0
+  },
+  "flame": {
+   "hp": 9000,
+   "spd": 40,
+   "dmg": 34,
+   "bdmg": 60,
+   "cd": 1.4,
+   "r": 28,
+   "xp": 900,
+   "aggro": 0
+  },
+  "mimic": {
+   "hp": 120,
+   "spd": 72,
+   "dmg": 12,
+   "bdmg": 10,
+   "cd": 0.9,
+   "r": 13,
+   "xp": 15,
+   "aggro": 7
+  },
+  "chief": {
+   "hp": 650,
+   "spd": 40,
+   "dmg": 22,
+   "bdmg": 45,
+   "cd": 1.3,
+   "r": 22,
+   "xp": 60,
+   "aggro": 3.5
+  },
+  "bee": {
+   "hp": 18,
+   "spd": 96,
+   "dmg": 4,
+   "bdmg": 3,
+   "cd": 0.7,
+   "r": 7,
+   "xp": 3,
+   "aggro": 5
+  },
+  "leafkin": {
+   "hp": 36,
+   "spd": 60,
+   "dmg": 6,
+   "bdmg": 6,
+   "cd": 1,
+   "r": 10,
+   "xp": 4,
+   "aggro": 4
+  },
+  "sporebat": {
+   "hp": 55,
+   "spd": 86,
+   "dmg": 8,
+   "bdmg": 6,
+   "cd": 0.9,
+   "r": 9,
+   "xp": 6,
+   "aggro": 6
+  },
+  "scorp": {
+   "hp": 130,
+   "spd": 54,
+   "dmg": 16,
+   "bdmg": 14,
+   "cd": 1.1,
+   "r": 12,
+   "xp": 14,
+   "aggro": 5
+  },
+  "cinder": {
+   "hp": 150,
+   "spd": 64,
+   "dmg": 17,
+   "bdmg": 10,
+   "cd": 1.8,
+   "r": 10,
+   "xp": 24,
+   "aggro": 7
+  },
+  "snowwolf": {
+   "hp": 240,
+   "spd": 98,
+   "dmg": 22,
+   "bdmg": 14,
+   "cd": 0.8,
+   "r": 11,
+   "xp": 34,
+   "aggro": 7
+  },
+  "bat": {
+   "hp": 14,
+   "spd": 104,
+   "dmg": 4,
+   "bdmg": 4,
+   "cd": 0.8,
+   "r": 7,
+   "xp": 2,
+   "aggro": 0
+  }
+ },
+ "zh": {
+  "goblin": {
+   "hp": 30,
+   "spd": 54,
+   "dmg": 6,
+   "bdmg": 8,
+   "cd": 1,
+   "r": 10,
+   "xp": 3,
+   "aggro": 3.5
+  },
+  "wolf": {
+   "hp": 22,
+   "spd": 88,
+   "dmg": 5,
+   "bdmg": 4,
+   "cd": 0.7,
+   "r": 9,
+   "xp": 3,
+   "aggro": 5
+  },
+  "boar": {
+   "hp": 65,
+   "spd": 46,
+   "dmg": 10,
+   "bdmg": 28,
+   "cd": 1.2,
+   "r": 13,
+   "xp": 6,
+   "aggro": 2.6
+  },
+  "archer": {
+   "hp": 26,
+   "spd": 50,
+   "dmg": 7,
+   "bdmg": 7,
+   "cd": 1.6,
+   "r": 10,
+   "xp": 5,
+   "aggro": 0
+  },
+  "burrower": {
+   "hp": 45,
+   "spd": 58,
+   "dmg": 8,
+   "bdmg": 20,
+   "cd": 1,
+   "r": 11,
+   "xp": 7,
+   "aggro": 0
+  },
+  "toad": {
+   "hp": 40,
+   "spd": 60,
+   "dmg": 7,
+   "bdmg": 6,
+   "cd": 0.9,
+   "r": 10,
+   "xp": 5,
+   "aggro": 4
+  },
+  "shard": {
+   "hp": 90,
+   "spd": 70,
+   "dmg": 14,
+   "bdmg": 10,
+   "cd": 1,
+   "r": 11,
+   "xp": 12,
+   "aggro": 6
+  },
+  "hydra": {
+   "hp": 1800,
+   "spd": 42,
+   "dmg": 18,
+   "bdmg": 30,
+   "cd": 1.2,
+   "r": 24,
+   "xp": 150,
+   "aggro": 0
+  },
+  "golem": {
+   "hp": 3500,
+   "spd": 34,
+   "dmg": 28,
+   "bdmg": 50,
+   "cd": 1.5,
+   "r": 26,
+   "xp": 300,
+   "aggro": 0
+  },
+  "abyss": {
+   "hp": 6000,
+   "spd": 62,
+   "dmg": 30,
+   "bdmg": 40,
+   "cd": 1,
+   "r": 22,
+   "xp": 600,
+   "aggro": 0
+  },
+  "imp": {
+   "hp": 140,
+   "spd": 66,
+   "dmg": 16,
+   "bdmg": 10,
+   "cd": 1.8,
+   "r": 11,
+   "xp": 22,
+   "aggro": 7
+  },
+  "magma": {
+   "hp": 260,
+   "spd": 38,
+   "dmg": 24,
+   "bdmg": 20,
+   "cd": 1.3,
+   "r": 14,
+   "xp": 30,
+   "aggro": 5
+  },
+  "yeti": {
+   "hp": 420,
+   "spd": 50,
+   "dmg": 30,
+   "bdmg": 26,
+   "cd": 1.4,
+   "r": 15,
+   "xp": 40,
+   "aggro": 6
+  },
+  "wisp": {
+   "hp": 200,
+   "spd": 70,
+   "dmg": 20,
+   "bdmg": 10,
+   "cd": 1.9,
+   "r": 10,
+   "xp": 32,
+   "aggro": 8
+  },
+  "frost": {
+   "hp": 16000,
+   "spd": 44,
+   "dmg": 44,
+   "bdmg": 80,
+   "cd": 1.3,
+   "r": 28,
+   "xp": 1600,
+   "aggro": 0
+  },
+  "flame": {
+   "hp": 9000,
+   "spd": 40,
+   "dmg": 34,
+   "bdmg": 60,
+   "cd": 1.4,
+   "r": 28,
+   "xp": 900,
+   "aggro": 0
+  },
+  "mimic": {
+   "hp": 120,
+   "spd": 72,
+   "dmg": 12,
+   "bdmg": 10,
+   "cd": 0.9,
+   "r": 13,
+   "xp": 15,
+   "aggro": 7
+  },
+  "chief": {
+   "hp": 650,
+   "spd": 40,
+   "dmg": 22,
+   "bdmg": 45,
+   "cd": 1.3,
+   "r": 22,
+   "xp": 60,
+   "aggro": 3.5
+  },
+  "bee": {
+   "hp": 18,
+   "spd": 96,
+   "dmg": 4,
+   "bdmg": 3,
+   "cd": 0.7,
+   "r": 7,
+   "xp": 3,
+   "aggro": 5
+  },
+  "leafkin": {
+   "hp": 36,
+   "spd": 60,
+   "dmg": 6,
+   "bdmg": 6,
+   "cd": 1,
+   "r": 10,
+   "xp": 4,
+   "aggro": 4
+  },
+  "sporebat": {
+   "hp": 55,
+   "spd": 86,
+   "dmg": 8,
+   "bdmg": 6,
+   "cd": 0.9,
+   "r": 9,
+   "xp": 6,
+   "aggro": 6
+  },
+  "scorp": {
+   "hp": 130,
+   "spd": 54,
+   "dmg": 16,
+   "bdmg": 14,
+   "cd": 1.1,
+   "r": 12,
+   "xp": 14,
+   "aggro": 5
+  },
+  "cinder": {
+   "hp": 150,
+   "spd": 64,
+   "dmg": 17,
+   "bdmg": 10,
+   "cd": 1.8,
+   "r": 10,
+   "xp": 24,
+   "aggro": 7
+  },
+  "snowwolf": {
+   "hp": 240,
+   "spd": 98,
+   "dmg": 22,
+   "bdmg": 14,
+   "cd": 0.8,
+   "r": 11,
+   "xp": 34,
+   "aggro": 7
+  },
+  "bat": {
+   "hp": 14,
+   "spd": 104,
+   "dmg": 4,
+   "bdmg": 4,
+   "cd": 0.8,
+   "r": 7,
+   "xp": 2,
+   "aggro": 0
+  }
+ }
+}

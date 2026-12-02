@@ -1,0 +1,113 @@
+{
+ "ko": {
+  "swift": {
+   "ic": "💨",
+   "n": "질주하는 밤",
+   "d": "적 이동 속도 +35%"
+  },
+  "armored": {
+   "ic": "🛡️",
+   "n": "중갑의 밤",
+   "d": "적 체력 +60%, 대신 수 -25%"
+  },
+  "swarm": {
+   "ic": "🐜",
+   "n": "떼거리의 밤",
+   "d": "적 수 +60%, 대신 체력 -40%"
+  },
+  "split": {
+   "ic": "🧬",
+   "n": "분열의 밤",
+   "d": "쓰러진 적이 작은 고블린 2마리로 갈라져요"
+  },
+  "regen": {
+   "ic": "💚",
+   "n": "재생의 밤",
+   "d": "적이 초당 체력 3%를 회복해요. 한 번에 몰아치세요"
+  },
+  "elite": {
+   "ic": "⭐",
+   "n": "정예의 밤",
+   "d": "적 4마리 중 1마리가 정예예요"
+  },
+  "bats": {
+   "ic": "🦇",
+   "n": "박쥐 떼의 밤",
+   "d": "박쥐 떼가 사방에서 날아와요"
+  }
+ },
+ "en": {
+  "swift": {
+   "ic": "💨",
+   "n": "Swift Night",
+   "d": "Enemies move 35% faster"
+  },
+  "armored": {
+   "ic": "🛡️",
+   "n": "Armored Night",
+   "d": "Enemies +60% HP, 25% fewer"
+  },
+  "swarm": {
+   "ic": "🐜",
+   "n": "Swarm Night",
+   "d": "60% more enemies with −40% HP"
+  },
+  "split": {
+   "ic": "🧬",
+   "n": "Splitting Night",
+   "d": "Fallen foes split into 2 small goblins"
+  },
+  "regen": {
+   "ic": "💚",
+   "n": "Regenerating Night",
+   "d": "Enemies regenerate 3%/s. Burst them down"
+  },
+  "elite": {
+   "ic": "⭐",
+   "n": "Elite Night",
+   "d": "1 in 4 enemies is elite"
+  },
+  "bats": {
+   "ic": "🦇",
+   "n": "Bat Night",
+   "d": "Bat swarms fly in from everywhere"
+  }
+ },
+ "zh": {
+  "swift": {
+   "ic": "💨",
+   "n": "疾行之夜",
+   "d": "敌人移速+35%"
+  },
+  "armored": {
+   "ic": "🛡️",
+   "n": "重甲之夜",
+   "d": "敌人生命+60%，数量-25%"
+  },
+  "swarm": {
+   "ic": "🐜",
+   "n": "虫群之夜",
+   "d": "敌人数量+60%，生命-40%"
+  },
+  "split": {
+   "ic": "🧬",
+   "n": "分裂之夜",
+   "d": "倒下的敌人分裂成2只小哥布林"
+  },
+  "regen": {
+   "ic": "💚",
+   "n": "再生之夜",
+   "d": "敌人每秒回复3%生命。集中火力"
+  },
+  "elite": {
+   "ic": "⭐",
+   "n": "精英之夜",
+   "d": "每4个敌人中有1个精英"
+  },
+  "bats": {
+   "ic": "🦇",
+   "n": "蝙蝠之夜",
+   "d": "蝙蝠群从四面八方飞来"
+  }
+ }
+}

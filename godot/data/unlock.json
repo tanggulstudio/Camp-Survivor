@@ -1,0 +1,18 @@
+{
+ "tower": 1,
+ "wall": 1,
+ "door": 1,
+ "spike": 1,
+ "torch": 1,
+ "fire": 1,
+ "swall": 2,
+ "scarecrow": 3,
+ "ballista": 3,
+ "repairer": 4,
+ "iwall": 5,
+ "magic": 6,
+ "healfire": 6,
+ "catapult": 7,
+ "venom": 9,
+ "prism": 13
+}
