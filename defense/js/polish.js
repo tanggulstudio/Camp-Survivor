@@ -27,3 +27,10 @@ window.addEventListener('load',()=>{{const _mm=mapMarkers;mapMarkers=function(g,
     g.save();g.globalAlpha=out?.7:1;g.font=Math.round((out?9:11)*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ic,X,Y);g.restore();};
   for(const e of S.enemies){if(e.dead)continue;if(e.fb){const b=FBOSS.find(x=>x.id===e.fb);if(b)dot(e.x,e.y,b.ic,true);}else if(e.totem)dot(e.x,e.y,'🗿',true);else if(e.thief)dot(e.x,e.y,'💰',true);}
   if(S.dc.orbs)for(const o of S.dc.orbs)dot(o.x,o.y,ORB[o.k].ic,false);};}});
+
+/* ---------- tower token shop: no towers or production in Defense, so those two upgrades become ally and cooldown training ---------- */
+{const i1=TOKEN_SHOP.findIndex(o=>o.id==='tdmg'),i2=TOKEN_SHOP.findIndex(o=>o.id==='prod');
+  if(i1>=0)TOKEN_SHOP[i1]={id:'tally',n:L3('동료 훈련','Ally Drills','同伴训练'),d:L3('소환수·경비병 피해 +6%','Summons and guards +6% damage','召唤物与守卫伤害+6%'),base:4,step:3,max:15,a:()=>{S.dc.tsumm=(S.dc.tsumm||0)+.06;}};
+  if(i2>=0)TOKEN_SHOP[i2]={id:'tcdr',n:L3('집중 수련','Focus Training','专注修炼'),d:L3('재사용 대기 -2%','Cooldowns −2%','冷却-2%'),base:4,step:3,max:10,a:()=>{S.dc.tcdr=(S.dc.tcdr||0)+.02;}};}
+{const _pv2=pv;pv=function(k){let v=_pv2(k);if(S&&S.dc){if(k==='summ')v+=S.dc.tsumm||0;else if(k==='cdr')v+=S.dc.tcdr||0;}return v;};}
+window.addEventListener('load',()=>{const _b=buildSave;buildSave=function(){const o=_b();if(S.dc&&o.dfn){o.dfn.tsumm=S.dc.tsumm||0;o.dfn.tcdr=S.dc.tcdr||0;}return o;};});
