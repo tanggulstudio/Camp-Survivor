@@ -121,7 +121,7 @@ func pas_open(i: int) -> bool:
 func pv(k: String) -> float:
 	if cls == "":
 		return 0.0
-	var v: float = game.shops.gem_v(k)   # jeweler gems (classes.js pv)
+	var v: float = game.shops.gem_v(k) + game.tower.pv_add(k)   # jeweler gems (classes.js pv), tower drills (polish.js)
 	var list: Array = Data.get_table("passives").get(cls, [])
 	for i in list.size():
 		if list[i][0] == k and pas_open(i):

@@ -11,15 +11,16 @@ extends Node
 const AR := WorldMap.AR
 const AR_N := WorldMap.AR_N
 const POOL := [[1, ["goblin", "wolf", "boar"]], [3, ["archer"]], [6, ["toad", "boar"]], [10, ["shard"]], [15, ["imp", "magma"]], [22, ["mimic"]]]
-## TOKEN_SHOP: permanent upgrades for tower tokens. Turret, wall and production ones do nothing in Defense
-## (no buildings), exactly like the web build.
+## TOKEN_SHOP: permanent upgrades for tower tokens. Defense has no turrets or production, so (polish.js) those two
+## become Ally Drills (summons and guards +6 % damage) and Focus Training (cooldowns −2 %, up to 10). The wall one
+## still does nothing, like the web build.
 const TOKEN_SHOP := [
-	{"id": "tdmg", "base": 4, "step": 3, "max": 15},
+	{"id": "tally", "base": 4, "step": 3, "max": 15},
 	{"id": "wall", "base": 3, "step": 2, "max": 15},
 	{"id": "core", "base": 4, "step": 3, "max": 15},
 	{"id": "atk", "base": 3, "step": 2, "max": 20},
 	{"id": "hp", "base": 3, "step": 2, "max": 20},
-	{"id": "prod", "base": 4, "step": 3, "max": 10},
+	{"id": "tcdr", "base": 4, "step": 3, "max": 10},
 ]
 
 var game: Node
@@ -35,12 +36,12 @@ var summary := ""
 
 static func token_name(id: String) -> Array:
 	match id:
-		"tdmg": return [Data.L3("포탑 연마", "Turret Polish", "炮塔打磨"), Data.L3("모든 포탑 공격력 +6%", "All turrets +6% damage", "所有炮塔攻击+6%")]
+		"tally": return [Data.L3("동료 훈련", "Ally Drills", "同伴训练"), Data.L3("소환수·경비병 피해 +6%", "Summons and guards +6% damage", "召唤物与守卫伤害+6%")]
 		"wall": return [Data.L3("벽 보강", "Wall Reinforcement", "城墙加固"), Data.L3("새로 짓는 벽 체력 +8%", "New walls +8% HP", "新建城墙生命+8%")]
 		"core": return [Data.L3("화톳불 강화", "Stronger Campfire", "篝火强化"), Data.L3("화톳불 최대 체력 +120", "Campfire max HP +120", "篝火最大生命+120")]
 		"atk": return [Data.L3("전사의 수련", "Warrior's Training", "战士修炼"), Data.L3("내 공격력 +3", "ATK +3", "攻击+3")]
 		"hp": return [Data.L3("강인한 몸", "Tough Body", "强韧体魄"), Data.L3("내 최대 체력 +20", "Max HP +20", "最大生命+20")]
-		_: return [Data.L3("일꾼의 손", "Worker's Hands", "工人之手"), Data.L3("생산 건물 속도 +5%", "Production buildings +5% speed", "生产建筑速度+5%")]
+		_: return [Data.L3("집중 수련", "Focus Training", "专注修炼"), Data.L3("재사용 대기 -2%", "Cooldowns −2%", "冷却-2%")]
 
 
 func active() -> bool:
@@ -58,6 +59,15 @@ func starts() -> Array:
 		s.append(f)
 		f += 5
 	return s.slice(maxi(0, s.size() - 4))
+
+
+## polish.js pv wrapper: Ally Drills add to "summ", Focus Training to "cdr".
+func pv_add(k: String) -> float:
+	if k == "summ":
+		return 0.06 * tbuy.get("tally", 0)
+	if k == "cdr":
+		return 0.02 * tbuy.get("tcdr", 0)
+	return 0.0
 
 
 func token_cost(o: Dictionary) -> int:

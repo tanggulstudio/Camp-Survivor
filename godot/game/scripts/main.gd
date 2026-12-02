@@ -227,6 +227,14 @@ func _process(dt: float) -> void:
 				hud.shop.close()
 				_snap("tower_left")
 				print("[tower] left best=%d tokens=%d gold=%d stones=%d souls=%d bag=%s" % [tower.best, tokens, gold, estone, soul, gear.inv])
+				var s0 := [cls.summ(), cls.cdr()]
+				tower.buy_token(0)
+				tower.buy_token(5)
+				print("[tokens] tally=%d tcdr=%d summ %.2f->%.2f cdr %.2f->%.2f tokens left=%d" % [tower.tbuy.get("tally", 0), tower.tbuy.get("tcdr", 0),
+					s0[0], cls.summ(), s0[1], cls.cdr(), tokens])
+				hud.open_shop("tower")
+				await _snap("tower_shop_after")
+				hud.close_any()
 	if _rounds > 0 and not menu_open():
 		_autopilot(dt)
 	if director.phase != "over" and not menu_open() and cls.cls != "":
