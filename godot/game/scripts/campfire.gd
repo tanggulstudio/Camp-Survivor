@@ -49,7 +49,7 @@ func _shoot(day: int) -> void:
 	var near: Array = []
 	for e in game.enemies.get_children():
 		# the web never sets e.burrow on night burrowers, so digging ones are fair targets too
-		if e is Enemy and not e.dead and e.position.distance_to(position) < SHOOT_R * WorldMap.T:
+		if e is Enemy and not e.dead and not e.wild and e.position.distance_to(position) < SHOOT_R * WorldMap.T:
 			near.append(e)
 	if near.is_empty():
 		_shoot_t = 0.3

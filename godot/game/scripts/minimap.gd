@@ -1,0 +1,118 @@
+## Minimap — the top-right map of the 40 tiles around the hero (art.js drawMini, ui.js mapColor / mapMarkers,
+## polish.js markers, rounds.js planMini). The ground is painted once from the world map; on top: the fire,
+## monsters (forest monsters paler, the chief big and red), tonight's sides (triangles, gold on boss rounds),
+## the forest lords, totems and thieves (held at the edge when off the map), orbs, the hero's arrow and,
+## with 8 or fewer raiders left at night, pulsing dots for each of them (also held at the edge).
+class_name Minimap
+extends Control
+
+const V := 40                   # tiles across
+const GRASS := [Color8(54, 92, 54), Color8(44, 66, 48), Color8(106, 83, 64), Color8(58, 48, 46), Color8(200, 214, 222)]
+
+var game: Node
+var _tex: ImageTexture
+
+
+func build() -> void:
+	var w: WorldMap = game.world
+	var N := WorldMap.N
+	var img := Image.create(N, N, false, Image.FORMAT_RGB8)
+	for i in N * N:
+		var c: Color
+		if w.npc[i]:
+			c = Color8(255, 224, 138)
+		elif w.twall[i]:
+			c = Color8(96, 96, 108)
+		elif w.rock[i]:
+			c = Color8(140, 170, 185) if w.region[i] == 4 else Color8(90, 90, 90)
+		elif w.town[i]:
+			c = Color8(122, 112, 96)
+		elif w.road[i]:
+			c = Color8(130, 106, 74)
+		elif w.clear[i]:
+			c = Color8(74, 110, 60)
+		else:
+			c = GRASS[w.region[i]]
+		img.set_pixel(i % N, i / N, c)
+	_tex = ImageTexture.create_from_image(img)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func _process(_dt: float) -> void:
+	if visible:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if game == null or game.director == null:
+		return
+	if _tex == null:
+		build()
+	var px := size.x
+	var p: Player = game.player
+	var T := float(WorldMap.T)
+	var N := WorldMap.N
+	var sx := clampf(p.position.x / T - V / 2.0, 0.0, N - V)
+	var sy := clampf(p.position.y / T - V / 2.0, 0.0, N - V)
+	var k := px / V
+	var s := px / 120.0 * 0.9
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#0b120e"))
+	draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), Rect2(sx, sy, V, V))
+	var P := func(at: Vector2) -> Vector2: return Vector2((at.x / T - sx) * k, (at.y / T - sy) * k)
+	var inside := func(q: Vector2) -> bool: return q.x >= 0.0 and q.y >= 0.0 and q.x <= px and q.y <= px
+	var hold := func(q: Vector2, m: float) -> Vector2: return Vector2(clampf(q.x, m, px - m), clampf(q.y, m, px - m))
+	draw_circle(P.call(game.core.position), 3.2 * s, Color("#ffa047"))
+	for e in game.live_enemies():
+		if e.t == "burrower" and e.dig:
+			continue
+		var q: Vector2 = P.call(e.position)
+		if e.fb != "" or e.totem or e.thief:
+			var out: bool = not inside.call(q)
+			q = hold.call(q, 7.0 * s)
+			var a := 0.7 if out else 1.0
+			var col := Color("#ffd27a") if e.fb != "" else Color("#c8a0ff") if e.totem else Color("#ffd23a")
+			var r := (2.5 if out else 3.6) * s
+			if e.fb != "":
+				draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 1.4), q + Vector2(r * 1.4, 0), q + Vector2(0, r * 1.4), q + Vector2(-r * 1.4, 0)]), Color(col, a))
+				draw_polyline(PackedVector2Array([q + Vector2(0, -r * 1.4), q + Vector2(r * 1.4, 0), q + Vector2(0, r * 1.4), q + Vector2(-r * 1.4, 0), q + Vector2(0, -r * 1.4)]), Color(0, 0, 0, a), 1.0)
+			elif e.totem:
+				draw_rect(Rect2(q - Vector2(r, r), Vector2(r, r) * 2.0), Color(col, a))
+			else:
+				draw_circle(q, r, Color(col, a))
+				draw_arc(q, r, 0.0, TAU, 12, Color(0, 0, 0, a), 1.0)
+			continue
+		if not inside.call(q):
+			continue
+		var big: bool = e.t == "chief"
+		draw_circle(q, (3.5 if big else 1.6) * s, Color("#ff2a2a") if big else Color("#e08a6a") if e.wild else Color("#ff5a4a"))
+	for o in game.nights.orbs:
+		var q: Vector2 = P.call(o["p"])
+		if inside.call(q):
+			draw_circle(q, 3.2 * s, Color(Data.get_table("orbs")[o["k"]]["col"]))
+	var d: RoundDirector = game.director
+	for sm in d.side_summary():
+		var q: Vector2 = hold.call(P.call(game.world.side_pos(sm["sd"])), 5.0 * s)
+		var tri := PackedVector2Array([q + Vector2(0, -5) * s, q + Vector2(4.5, 4) * s, q + Vector2(-4.5, 4) * s])
+		draw_colored_polygon(tri, Color("#ffcf5a") if sm["boss"] else Color("#ff5a46"))
+		tri.append(tri[0])
+		draw_polyline(tri, Color("#2a1410"), 1.0)
+	var pa: Vector2 = P.call(p.position)
+	var f := p.face
+	var arrow := PackedVector2Array([Vector2(5, 0), Vector2(-3.5, -3.5), Vector2(-2, 0), Vector2(-3.5, 3.5)])
+	var pts := PackedVector2Array()
+	for v in arrow:
+		pts.append(pa + (v * s).rotated(f))
+	draw_colored_polygon(pts, Color.WHITE)
+	pts.append(pts[0])
+	draw_polyline(pts, Color.BLACK, 1.2 * s)
+	if d.phase == "night":
+		var rem: Array = game.live_enemies().filter(func(e): return not e.wild and not (e.t == "burrower" and e.dig))
+		if not rem.is_empty() and rem.size() <= 8:
+			var pu := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 200.0)
+			for e in rem:
+				var q: Vector2 = P.call(e.position)
+				var out: bool = not inside.call(q)
+				q = hold.call(q, 4.0)
+				draw_circle(q, 2.5 if out else 3.5, Color(1.0, 0.27, 0.24, pu))
+				draw_arc(q, 2.5 if out else 3.5, 0.0, TAU, 12, Color.WHITE, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.18), false, 1.0)

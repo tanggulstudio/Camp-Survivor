@@ -1,6 +1,7 @@
 ## WorldMap — the 400×400 Defense map (web: setWorld(400, seed) in ui.js, geometry in data.js / world.js).
 ## Five region rings, the rock rim past R5, the town square with its wall and four gates, the four roads,
-## the shop spots (solid, opened in stage 5) and the campfire cell. Trees, rocks, ponds and lord clearings come later.
+## the shop spots (solid, opened in stage 5) and the campfire cell, and the four forest lords' clearings with a path
+## to the nearest road (defense.js genMap). Trees, rocks and ponds come later; the clearings are kept free of them.
 ## Monsters follow a path field like the web (engine.js computeFlow): only road and town cells lead to the fire.
 class_name WorldMap
 extends Node2D
@@ -12,11 +13,11 @@ const CY := N >> 1
 const R := [56.0, 85.0, 115.0, 147.0, 181.0]   # R1..R5 for n>=400
 const TOWN_R := 7
 
-enum Tile { FOREST, SWAMP, CANYON, VOLCANO, FROST, ROCK, ROAD, TOWN, WALL }
+enum Tile { FOREST, SWAMP, CANYON, VOLCANO, FROST, ROCK, ROAD, TOWN, WALL, CLEAR }
 ## Placeholder ground colours, one per tile above (no art yet).
 const TILE_COL := [
 	Color("#2f4a2c"), Color("#2c4640"), Color("#47405a"), Color("#4a2e26"), Color("#5a6a78"),
-	Color("#1a1d1c"), Color("#6b5636"), Color("#5c5a44"), Color("#7a6a58"),
+	Color("#1a1d1c"), Color("#6b5636"), Color("#5c5a44"), Color("#7a6a58"), Color("#4a5e36"),
 ]
 ## Shops around the fire (world.js NPCS: dx, dy). Their cells block movement and paths.
 const NPCS := [["shop", -4, -4], ["smith", 4, -4], ["gem", -4, 4], ["inn", 4, 4], ["tower", -2, -5], ["altar", 2, -5]]
@@ -32,6 +33,7 @@ var road := PackedByteArray()
 var town := PackedByteArray()
 var twall := PackedByteArray()    # fixed town wall (data.js twall): blocks the hero, paths go round to the gates
 var npc := PackedByteArray()
+var clear := PackedByteArray()    # lord clearings and their paths: never filled with trees or rocks
 var dist := PackedFloat32Array()  # path distance to the fire (INF = no path)
 var road_d := PackedFloat32Array() # steps from the nearest path cell (for monsters off the road)
 var layer: TileMapLayer
@@ -47,6 +49,7 @@ func generate(s: int) -> void:
 	town.resize(N * N); town.fill(0)
 	twall.resize(N * N); twall.fill(0)
 	npc.resize(N * N); npc.fill(0)
+	clear.resize(N * N); clear.fill(0)
 	layer = TileMapLayer.new()
 	layer.name = "Ground"
 	layer.tile_set = _make_tileset()
@@ -78,7 +81,34 @@ func generate(s: int) -> void:
 		var i: int = (CY + n[2]) * N + CX + n[1]
 		npc[i] = 1
 		solid[i] = 1
+	for clock in [11, 1, 5, 7]:
+		_carve_lord(lord_cell(clock))
 	compute_flow()
+
+
+## Fixed lords sit 24 tiles out at a clock position (defense.js fbCell: round(24 × RS / 2.15)).
+static func lord_cell(clock: int) -> Vector2i:
+	var a := clock / 12.0 * TAU
+	var D := roundi(24.0 * (R[0] / 26.0) / 2.15)
+	return Vector2i(roundi(CX + sin(a) * D), roundi(CY - cos(a) * D))
+
+
+## A round clearing (x² + y² ≤ 18) and a 3-wide path along its row to the centre column (defense.js genMap).
+func _carve_lord(b: Vector2i) -> void:
+	var clr := func(x: int, y: int) -> void:
+		if x < 1 or y < 1 or x >= N - 1 or y >= N - 1:
+			return
+		var i := idx(x, y)
+		clear[i] = 1
+		if not road[i] and not town[i] and not rock[i]:
+			layer.set_cell(Vector2i(x, y), 0, Vector2i(Tile.CLEAR, 0))
+	for y in range(-4, 5):
+		for x in range(-4, 5):
+			if x * x + y * y <= 18:
+				clr.call(b.x + x, b.y + y)
+	for x in range(mini(CX, b.x), maxi(CX, b.x) + 1):
+		for w in range(-1, 2):
+			clr.call(x, b.y + w)
 
 
 func ci() -> int:

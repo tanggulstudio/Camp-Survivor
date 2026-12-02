@@ -1,5 +1,5 @@
 ## Main — the Defense run: map, campfire, hero, raiders, rounds, economy and HUD.
-## Keys: R T C V skills · K class panel · N call night · = / + night 2× · F2 language (ko → en → zh)
+## Keys: R T C V skills · K class panel · N call night · = / + night 2× · 1 2 3 pick an upgrade · F2 language (ko → en → zh)
 ## · F1 five test goblins · R restart after a loss.
 ## Pad: left stick / D-pad left-right move, D-pad up calls the night, X · Y · LB · R3 skills (web ui.js buttons 2 3 4 11).
 ## Command line (after --):
@@ -12,7 +12,9 @@
 ##   --tier=2|3 --lvl=N  start promoted / levelled (to try later skills)
 ##   --panel  open the class panel after a moment (screenshot test)
 ##   --pick  keep the pick screen in a --shot test
+##   --aug  open the morning upgrade pick after a moment (screenshot test)
 ##   --econ  in --rounds: on day 2, hand out gold / stones / souls and try upgrade, fuse, bless and promotion
+##   --hunt=N  in --rounds: on day N, go and beat the nearest forest lord before calling the night
 ##   --lang=ko|en|zh
 extends Node2D
 
@@ -29,6 +31,8 @@ const START_STONES := 2
 @onready var hud: Hud = $HUD
 @onready var cls: ClassSys = $Cls
 @onready var allies: Allies = $Allies
+@onready var nights: Nights = $Nights
+@onready var lords: Lords = $Lords
 
 var director: RoundDirector
 var touch_ui: TouchUI
@@ -37,6 +41,8 @@ var estone := START_STONES
 var soul := 0
 var kills := 0
 var tokens := 0                 # tower tokens from the bestiary (spent in stage 5)
+var tickets := 0                # tower tickets from bosses and lords (stage 5 tower)
+var phit := false               # true while the hero's own attack or skill lands (nights.js PHIT)
 var codex := {}                 # kills per monster
 var codex_r := {}               # bestiary rank per monster (each +5 % damage)
 var fast := false
@@ -60,8 +66,11 @@ var _tier_arg := 1
 var _lvl_arg := 1
 var _panel_test := false
 var _pick_test := false
+var _aug_test := false
 var _econ_test := false
 var _fight_t := 0.0
+var _hunt_day := 0
+var _auto_aug_t := 0.0
 
 
 func _ready() -> void:
@@ -76,6 +85,8 @@ func _ready() -> void:
 	shots.game = self
 	cls.game = self
 	allies.game = self
+	nights.game = self
+	lords.game = self
 	director = RoundDirector.new()
 	director.game = self
 	add_child(director)
@@ -116,6 +127,8 @@ func _start(c: String) -> void:
 		core.hp = _core_hp
 	if _shot != "":
 		_spawn_test(6)
+	if _aug_test:
+		get_tree().create_timer(1.0).timeout.connect(func(): nights.open_aug())
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 
@@ -152,8 +165,12 @@ func _parse_args() -> void:
 			_tier_arg = int(a.trim_prefix("--tier="))
 		elif a.begins_with("--lvl="):
 			_lvl_arg = int(a.trim_prefix("--lvl="))
+		elif a.begins_with("--hunt="):
+			_hunt_day = int(a.substr(7))
 		elif a == "--econ":
 			_econ_test = true
+		elif a == "--aug":
+			_aug_test = true
 		elif a == "--pick":
 			_pick_test = true
 		elif a == "--panel":
@@ -178,6 +195,12 @@ func _fit_zoom() -> void:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, Rules.MAX_DT)
+	if _rounds > 0 and hud.aug_open():
+		_snap("r%d_aug" % director.day)
+		_auto_aug_t += dt
+		if _auto_aug_t > 0.4:
+			_auto_aug_t = 0.0
+			hud.pick_aug_slot(0)
 	if _rounds > 0 and not menu_open():
 		_autopilot(dt)
 	if director.phase != "over" and not menu_open() and cls.cls != "":
@@ -185,6 +208,8 @@ func _process(dt: float) -> void:
 		core.step(dt, director.phase, director.day)
 		player.step(dt, director.phase)
 		cls.tick(dt)
+		nights.tick(dt)
+		lords.tick(dt)
 		allies.step(dt)
 		shots.step(dt)
 		for e in enemies.get_children():
@@ -238,6 +263,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			Data.set_lang(Data.LANGS[(i + 1) % Data.LANGS.size()])
 			return
 		if hud.pick_open():
+			return
+		if hud.aug_open():
+			if ev.keycode >= KEY_1 and ev.keycode <= KEY_3:
+				hud.pick_aug_slot(ev.keycode - KEY_1)
 			return
 		match ev.keycode:
 			KEY_K:
@@ -336,6 +365,30 @@ func spawn_enemy(t: String, side: int) -> Enemy:
 	e.position = world.cell_center(world.spawn_cell(side))
 	if Rules.SPAWN_HP.has(t):
 		e.set_max(e.hp * Rules.SPAWN_HP[t])
+	nights.on_make(e)
+	e.died.connect(_on_enemy_died)
+	enemies.add_child(e)
+	return e
+
+
+## engine.js makeEnemy at a point (totem goblins, split goblins): a raider like any other.
+func make_enemy(t: String, at: Vector2) -> Enemy:
+	var e := Enemy.new()
+	e.setup(t, director.day, self)
+	e.position = at
+	nights.on_make(e)
+	e.died.connect(_on_enemy_died)
+	enemies.add_child(e)
+	return e
+
+
+## combat.js makeWild: lives at home and never raids the fire (lords, totems).
+func make_wild(t: String, at: Vector2) -> Enemy:
+	var e := Enemy.new()
+	e.setup(t, director.day, self)
+	e.position = at
+	e.wild = true
+	e.home = at
 	e.died.connect(_on_enemy_died)
 	enemies.add_child(e)
 	return e
@@ -344,7 +397,7 @@ func spawn_enemy(t: String, side: int) -> Enemy:
 func alive_raiders() -> int:
 	var n := 0
 	for e in enemies.get_children():
-		if e is Enemy and not e.dead:
+		if e is Enemy and not e.dead and not e.wild:
 			n += 1
 	return n
 
@@ -389,6 +442,13 @@ func _on_enemy_died(e: Enemy) -> void:
 	add_gold(g, e.position + Vector2(0, -40))
 	# classes.js: kill-gold passives, boss souls and upgrade stones, quest counters, the beast piece
 	cls.on_kill(e, gold - g0)
+	lords.on_kill(e)
+	nights.on_kill(e)
+	# classes.js giveTicket: lords and raid bosses 1, awakened bosses 2
+	if e.fb != "" or (e.night_boss and not e.wild) or e.awak:
+		var n := 2 if e.awak else 1
+		tickets += n
+		fx.float_text(e.position + Vector2(0, -50), "+%d " % n + Data.L3("탑 입장권", "Tower Ticket", "塔入场券"), Color("#e8c070"))
 	e.queue_free()
 
 
@@ -467,7 +527,9 @@ func _autopilot(dt: float) -> void:
 	if d.phase == "day":
 		if d.day == 2 and d.t > 1.5:
 			_snap("r2_day_preview")
-		if d.t > 2.0:
+		# wait for the morning upgrade pick (it opens 1.4 real seconds after dawn)
+		if d.t > 6.0 and not (d.day == _hunt_day and d.t < 90.0 and _hunt_target() != null):
+			_spend()
 			_snap("r%d_day" % d.day)
 			d.start_night()
 			_auto_t = 0.0
@@ -479,12 +541,40 @@ func _autopilot(dt: float) -> void:
 	var tgt := core.position + Vector2(0, 2.5 * WorldMap.T)
 	var best := INF
 	for e in enemies.get_children():
-		# guard the fire: only go after monsters within 8 tiles of it
-		if e is Enemy and not e.dead and e.position.distance_to(core.position) < 8.0 * WorldMap.T:
+		# guard the fire: only go after monsters within 8 tiles of it, plus totems and thieves (the hero's jobs)
+		if e is Enemy and not e.dead and (e.position.distance_to(core.position) < 8.0 * WorldMap.T or e.totem or e.thief):
 			var dd: float = player.position.distance_to(e.position)
 			if dd < best:
 				best = dd
 				tgt = e.position
+	var lord := _hunt_target() if d.phase == "day" and d.day == _hunt_day else null
+	if lord:
+		tgt = lord.position
+		best = player.position.distance_to(tgt)
+		if best < 4.0 * WorldMap.T:
+			_snap("lord_fight")
+	# leave or enter the walled square through the gate facing the target
+	var T := float(WorldMap.T)
+	var pc := (player.position - core.position) / T
+	var tc := (tgt - core.position) / T
+	var p_in := maxf(absf(pc.x), absf(pc.y)) < 7.5
+	var t_in := maxf(absf(tc.x), absf(tc.y)) < 7.5
+	if p_in != t_in:
+		var o := tc if p_in else pc
+		var g := Vector2(signf(o.x) * 9.0, 0) if absf(o.x) > absf(o.y) else Vector2(0, signf(o.y) * 9.0)
+		var gate := core.position + g * T
+		var ins := core.position + g * T * (5.0 / 9.0)
+		var cur := pc if p_in else tc
+		# go along the axis to the gate first, then through it
+		var lined := absf(cur.x - g.x / 9.0 * absf(cur.x)) < 0.6 if g.y == 0 else absf(cur.x) < 0.6
+		if g.y != 0:
+			lined = absf(pc.x) < 0.6
+		else:
+			lined = absf(pc.y) < 0.6
+		if not lined:
+			tgt = ins if p_in else gate
+		elif p_in:
+			tgt = gate if player.position.distance_to(gate) > 20.0 else tgt
 	var v := tgt - player.position
 	Controls.touch_vec = v.normalized() if v.length() > 20.0 else Vector2.ZERO
 	# use every open skill when a monster is close
@@ -505,6 +595,27 @@ func _autopilot(dt: float) -> void:
 		Engine.time_scale = 1.0
 		await get_tree().create_timer(0.3).timeout
 		get_tree().quit()
+
+
+## Spend like a player would each morning: upgrade and fuse the class weapon, promote when ready.
+func _spend() -> void:
+	for k in 25:
+		if cls.can_fuse():
+			cls.fuse()
+		elif cls.can_enhance():
+			cls.enhance()
+		else:
+			break
+	if cls.can_promote(cls.cls):
+		cls.promote()
+
+
+func _hunt_target() -> Enemy:
+	var best: Enemy = null
+	for e in live_enemies():
+		if e.fb != "" and (best == null or e.position.distance_to(player.position) < best.position.distance_to(player.position)):
+			best = e
+	return best
 
 
 ## Economy check: upgrade to +5, fuse, bless, earn the promotion token and promote twice.

@@ -3,6 +3,7 @@
 ## the "bonfire went out" screen. Everything is laid out from the current screen size, so folding a phone re-fits it.
 ## Stage 3 adds the class pick screen, the class panel (K / Class button) and, on PC, a skill bar (R T C V)
 ## with cooldowns; on phones the round touch buttons show the same.
+## Stage 4 adds the morning upgrade pick, tonight's rule next to the phase line and the minimap (top right).
 class_name Hud
 extends CanvasLayer
 
@@ -27,6 +28,8 @@ var cls_btn: Button
 var skillbar: Control
 var pick: PickScreen
 var panel: ClassPanel
+var aug: AugScreen
+var minimap: Minimap
 
 var _toasts: Array = []        # [text, seconds]
 var _toast_t := 0.0
@@ -61,6 +64,13 @@ func _ready() -> void:
 	_build_over()
 	panel = ClassPanel.new()
 	add_child(panel)
+	minimap = Minimap.new()
+	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(minimap)
+	aug = AugScreen.new()
+	aug.visible = false
+	aug.picked.connect(func(id): game.nights.pick_aug(id))
+	add_child(aug)
 	pick = PickScreen.new()
 	pick.visible = false
 	pick.picked.connect(func(c): game.pick_class(c))
@@ -206,7 +216,7 @@ func show_over(text: String) -> void:
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, panel, pick]:
+	for n in [over, aug, panel, pick]:
 		move_child(n, get_child_count() - 1)
 
 
@@ -220,7 +230,24 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return pick.visible or panel.visible
+	return pick.visible or panel.visible or aug.visible
+
+
+func aug_open() -> bool:
+	return aug.visible
+
+
+func open_aug(offer: Array, head: String) -> void:
+	panel.close()
+	aug.open(offer, head)
+
+
+func close_aug() -> void:
+	aug.visible = false
+
+
+func pick_aug_slot(i: int) -> void:
+	aug.pick_slot(i)
 
 
 func open_panel() -> void:
@@ -252,7 +279,12 @@ func refresh() -> void:
 	fast_btn.text = ">> 2×" if game.fast else "> 1×"
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
-	var y := 70.0
+	minimap.game = game
+	minimap.visible = game.cls.cls != ""
+	var mm := 120.0 if s.x >= 700.0 else 96.0
+	minimap.size = Vector2(mm, mm)
+	minimap.position = Vector2(right - mm, 44)
+	var y := 44.0 + mm + 10.0
 	for b in [night_btn, fast_btn, cls_btn]:
 		if not b.visible:
 			continue
@@ -322,7 +354,9 @@ func _draw_card() -> void:
 		bar = Color("#8a6fd8")
 	else:
 		ph = Data.L3("화톳불이 꺼졌다", "The bonfire went out", "篝火熄灭了")
-	card.draw_string(f, Vector2(10, 50), ph, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, DIM)
+	if game.nights.aff != "" and d.phase != "over":
+		ph += " · " + Hud.clean(game.nights.aff_name())
+	card.draw_string(f, Vector2(10, 50), ph, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 13, Color("#ffb27a") if game.nights.aff != "" else DIM)
 	_bar(Vector2(10, 56), w - 20, frac, bar)
 	var rows := [
 		[Data.L3("체력", "HP", "生命"), p.hp / p.pmax(), "%d / %d" % [ceili(p.hp), int(p.pmax())], Color("#e0573f")],
@@ -371,6 +405,9 @@ func _edge_marker(d: RoundDirector) -> void:
 		var lim := Vector2(s.x / 2.0 - m.x, s.y / 2.0 - 90.0)
 		var k := minf(lim.x / maxf(1.0, absf(dir.x)), lim.y / maxf(1.0, absf(dir.y)))
 		var at := c + dir * minf(1.0, k) - card.position
+		# keep it off the round card in the top-left corner
+		if at.x < card.size.x + 30.0 and at.y < card.size.y + 24.0:
+			at.y = card.size.y + 24.0
 		var a := dir.angle()
 		var col := Color("#ff6a4a") if sm["boss"] else Color("#ffb27a")
 		var tip := at + Vector2.from_angle(a) * 14.0

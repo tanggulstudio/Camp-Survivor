@@ -100,6 +100,14 @@ func step(dt: float) -> void:
 
 ## net.js arrowHit. Returns true when a boomerang flies on to its next target.
 func _land(a: Dictionary) -> bool:
+	# nights.js: the hero's own arrows, bolts, stars and boomerangs count as the hero's hits
+	game.phit = a["kind"] in ["parrow", "pbolt", "star", "boom"]
+	var r := _land2(a)
+	game.phit = false
+	return r
+
+
+func _land2(a: Dictionary) -> bool:
 	var e: Enemy = a["e"]
 	var dm: float = a["dmg"]
 	var T := WorldMap.T

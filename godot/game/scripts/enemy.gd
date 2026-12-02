@@ -2,6 +2,8 @@
 ## Stats come from data/enemies.json. Kinds with their own moves: bat (flies straight), burrower (digs to the fire),
 ## archer (shoots from 4.5 tiles). Everyone else follows the path field to the campfire, hits the hero when
 ## touching, hits the fire when next to it, and chases the hero inside its aggro range (+4 tiles while angry).
+## Wild monsters (forest lords, summoning totems) keep to their home instead (combat.js wildAI).
+## Gold thieves and totems take only 10 % from anything but the hero's own hits (nights.js PHIT).
 class_name Enemy
 extends Node2D
 
@@ -30,6 +32,19 @@ var elite := false
 var night_boss := false
 var awak := false
 var dig := true                # burrower still underground
+var wild := false              # stays near home (hx, hy), never raids the fire
+var home := Vector2.ZERO
+var _wp := Vector2.INF         # wander point
+var _wt := 0.0
+var thief := false             # night task: runs for the fire and steals gold
+var totem := false             # night task: summons goblins until broken
+var small := false             # split goblin (Splitting Night)
+var fb := ""                   # forest lord id (boar / wolf / toad / crystal)
+var fb_lv := 1
+var fb_t := 0.0                # seconds to the next slam
+var slam := {}                 # {p, t} while a slam is coming down
+var sum_t := 0.0
+var sum_n := 0
 
 
 ## engine.js makeEnemy + the Defense HP growth.
@@ -56,6 +71,8 @@ func hit(d: float) -> void:
 	if dead:
 		return
 	d *= game.codex_mul(t)
+	if (thief or totem) and not game.phit:
+		d *= 0.1
 	hp -= d
 	hurt_t = 0.12
 	game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
@@ -103,6 +120,9 @@ func step(dt: float) -> void:
 		slow -= dt
 
 	var slow_f := 0.6 if slow > 0.0 else 1.0
+	if wild:
+		_wild_ai(dt, slow_f)
+		return
 	if angry > 0.0:
 		angry -= dt
 	var dmg := float(st.get("dmg", 5))
@@ -196,6 +216,45 @@ func step(dt: float) -> void:
 			position.y = ny
 
 
+## combat.js wildAI (melee kinds): chase the hero inside the aggro range while it stays within 11 tiles of
+## home, else wander within 3 tiles of home at 45 % speed, picking a new spot every 2–5 s.
+func _wild_ai(dt: float, slow_f: float) -> void:
+	var p: Player = game.player
+	var T := WorldMap.T
+	var dp := 1e9 if p.dead > 0.0 else position.distance_to(p.position)
+	if dp < float(st.get("aggro", 0)) * T and p.position.distance_to(home) < 11.0 * T:
+		face = (p.position - position).angle()
+		if dp < r * sz + 16.0:
+			if cd <= 0.0:
+				p.hurt(float(st.get("dmg", 5)) * m)
+				cd = float(st.get("cd", 1))
+			return
+		_move_to(p.position, spd * slow_f, dt)
+		return
+	_wt -= dt
+	if _wt <= 0.0 or _wp == Vector2.INF:
+		_wt = 2.0 + randf() * 3.0
+		_wp = home + Vector2.from_angle(randf() * TAU) * randf() * 3.0 * T
+	_move_to(_wp, spd * 0.45 * slow_f, dt)
+
+
+## combat.js moveE: step toward a point, sliding along anything solid.
+func _move_to(tg: Vector2, sp: float, dt: float) -> void:
+	var w: WorldMap = game.world
+	var dv := tg - position
+	var d := dv.length()
+	if d < 1.0 or sp <= 0.0:
+		return
+	var stp := minf(sp * dt, d)
+	var nx := position.x + dv.x / d * stp
+	var ny := position.y + dv.y / d * stp
+	if not w.blocked_hard(Vector2(nx, position.y)):
+		position.x = nx
+	if not w.blocked_hard(Vector2(position.x, ny)):
+		position.y = ny
+	face = dv.angle()
+
+
 ## Next cell toward the fire along the path field; off the network, head for the nearest path cell.
 func _flow_target(w: WorldMap, kp: Vector2) -> Vector2:
 	var cx := floori(position.x / WorldMap.T)
@@ -264,7 +323,48 @@ func _draw() -> void:
 	draw_circle(e + Vector2(3, -2), 1.8, Color("#ffe08a"))
 	if poison > 0.0:
 		draw_arc(Vector2.ZERO, rad + 1.5, 0.0, TAU, 16, Color(1.0, 0.55, 0.2, 0.7), 1.5)
+	if thief or totem or fb != "":
+		_draw_tag(rad)
+		return
 	if hp < max_hp:
 		var w := maxf(22.0, rad * 2.2)
 		draw_rect(Rect2(-w / 2, -rad - 8, w, 3), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(-w / 2, -rad - 8, w * maxf(0.0, hp / max_hp), 3), Color("#e0573f"))
+
+
+## Name tags over thieves, totems (with a purple HP bar) and forest lords (name, level, red HP bar, slam line)
+## (nights.js nightDraw, classes.js fbDrawLabels).
+func _draw_tag(rad: float) -> void:
+	var f := ThemeDB.fallback_font
+	var txt: String
+	var col: Color
+	var y: float
+	var bw: float
+	var bc: Color
+	if fb != "":
+		txt = Nights.lord_name(fb) + " Lv %d" % fb_lv
+		col = Color("#ffd27a")
+		y = -rad - 22.0
+		bw = 48.0
+		bc = Color("#ff6a4a")
+	elif thief:
+		txt = Data.L3("도둑", "Thief", "小偷")
+		col = Color("#ffd23a")
+		y = -rad - 16.0
+	else:
+		txt = Data.L3("토템", "Totem", "图腾")
+		col = Color("#c8a0ff")
+		y = -rad - 16.0
+		bw = 36.0
+		bc = Color("#c8a0ff")
+	var sz2 := 12 if fb != "" else 11
+	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz2).x
+	draw_string(f, Vector2(-tw / 2 + 1, y + 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz2, Color(0, 0, 0, 0.6))
+	draw_string(f, Vector2(-tw / 2, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz2, col)
+	if bw > 0.0:
+		var by := y + (4.0 if fb != "" else 3.0)
+		var bh := 4.0 if fb != "" else 3.0
+		draw_rect(Rect2(-bw / 2, by, bw, bh), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(-bw / 2, by, bw * maxf(0.0, hp / max_hp), bh), bc)
+	if not slam.is_empty():
+		draw_line(Vector2.ZERO, slam["p"] - position, Color(1.0, 0.42, 0.29, 0.6), 2.0)

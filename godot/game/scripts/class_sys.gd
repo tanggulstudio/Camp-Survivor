@@ -126,7 +126,13 @@ func pv(k: String) -> float:
 	for i in list.size():
 		if list[i][0] == k and pas_open(i):
 			v += float(list[i][1][tier - 1])
-	return v
+	# nights.js: round upgrades add to the same stats (multi-attack starts at 2 targets)
+	var a: float = game.nights.aug_v(k)
+	if a == 0.0:
+		return v
+	if k == "multi":
+		return (v if v != 0.0 else 1.0) + a
+	return v + a
 
 
 func pas_text(i: int) -> String:
@@ -210,6 +216,7 @@ func atk_mul() -> float:
 	if buf("rag"): v *= 2.0
 	if buf("roar"): v *= 1.2
 	if buf("gold"): v *= 1.5
+	if buf("orb"): v *= 1.4
 	if in_form("wolf"): v *= 1.4
 	elif in_form("bear"): v *= 1.2
 	elif in_form("dragon"): v *= 1.8
@@ -439,7 +446,9 @@ func cast(n: int) -> void:
 	skm = 1.0 + 0.3 * (tier - 1)
 	stt["skill"] += 1
 	acd[sk] = float(skill(sk)["cd"]) * (1.0 - cdr()) * (1.0 - 0.1 * (tier - 1))
+	game.phit = true
 	var left = _cast(sk, p)
+	game.phit = false
 	if left != null:
 		acd[sk] = left
 	skm = 1.0

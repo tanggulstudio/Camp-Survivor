@@ -1,0 +1,310 @@
+## Nights — what makes each night different, following defense/js/nights.js and polish.js:
+## 1) a pick-1-of-3 upgrade every morning (two in the first morning of a new chapter, every 10 rounds),
+## 2) a rule for most nights from round 3 (not boss rounds), told in the morning and shown on the HUD,
+## 3) jobs only the hero can do: gold thieves (round 4+), summoning totems (even rounds 6+) and power orbs.
+## Thieves and totems take 10 % from allies, the fire and zones (see Enemy.hit and Main.phit).
+class_name Nights
+extends Node2D
+
+const RULES := ["swift", "armored", "swarm", "split", "regen", "elite", "bats"]
+
+var game: Node
+var aug := {}                 # upgrade id -> times taken
+var irate := 0.0              # extra interest rate (Compound Interest)
+var extra_aug := 0            # chapter mornings: one more pick
+var mods_enemy := 1.0         # Devil's Deal: +10 % monsters each
+var wall_hp := 1.0            # Reinforced Walls / Venom Spikes: kept like the web, no walls or traps to use them yet
+var spike := 1.0
+var guards := 0               # permanent guards (Reinforcement)
+var aff := ""                 # tonight's rule
+var orbs: Array[Dictionary] = []
+var orb_t := 6.0
+var offer: Array = []         # the three upgrades on screen
+
+
+static func lord_name(id: String) -> String:
+	for b in Data.get_table("lords"):
+		if b["id"] == id:
+			return b["n"]
+	return id
+
+
+# ---------- 1. round upgrades ----------
+
+func augs() -> Array:
+	return Data.get_table("augments")
+
+
+func aug_n(id: String) -> int:
+	return aug.get(id, 0)
+
+
+## nights.js augV: what the upgrades add to a passive (Glass Blade: +30 % attack, −15 % max HP).
+func aug_v(k: String) -> float:
+	var v := 0.0
+	for a in augs():
+		if a.get("pk", "") == k and aug.has(a["id"]):
+			v += float(a["v"]) * aug[a["id"]]
+	if k == "atk":
+		v += 0.3 * aug_n("glass")
+	if k == "hp":
+		v -= 0.15 * aug_n("glass")
+	return v
+
+
+## Three different upgrades from those not at their cap (and Wandering Soul only from round 8).
+func open_aug() -> void:
+	if game.director.phase != "day" or game.cls.cls == "":
+		return
+	var pool: Array = augs().filter(func(a): return (not a.has("max") or aug_n(a["id"]) < int(a["max"])) and (not a.has("min") or game.director.day >= int(a["min"])))
+	offer = []
+	while offer.size() < 3 and not pool.is_empty():
+		offer.append(pool.pop_at(randi() % pool.size()))
+	var r: int = game.director.day - 1
+	game.hud.open_aug(offer, Data.L3("라운드 %d 돌파! 강화를 하나 고르세요" % r, "Round %d cleared! Pick an upgrade" % r, "第%d回合通过！选择一个强化" % r))
+
+
+func pick_aug(id: String) -> void:
+	var a := {}
+	for o in offer:
+		if o["id"] == id:
+			a = o
+	if a.is_empty():
+		return
+	offer = []
+	aug[id] = aug_n(id) + 1
+	match id:
+		"wall": wall_hp *= 1.4
+		"spike": spike *= 1.6
+		"guard": guards += 1
+		"irate": irate += 0.02
+		"stones": game.estone += 5
+		"soul": game.soul += 1
+		"core":
+			game.core.max_hp = roundf(game.core.max_hp * 1.2)
+			game.core.hp = game.core.max_hp
+		"ticket": game.tickets += 1
+		"deal":
+			game.gold += 150 + game.director.day * 5
+			mods_enemy *= 1.1
+	game.hud.close_aug()
+	game.fx.ring(game.player.position, 40.0, Color("#ffd27a"), 0.5)
+	game.toast(a["n"] + " · " + a["d"], 2.6)
+	var p: Player = game.player
+	p.hp = minf(p.hp, p.pmax())
+	# polish.js: a new chapter's morning gives one more pick
+	if extra_aug > 0:
+		extra_aug -= 1
+		game.get_tree().create_timer(0.5, false, false, true).timeout.connect(open_aug)
+
+
+# ---------- 2. tonight's rule ----------
+
+func aff_name() -> String:
+	return Data.get_table("nightRules")[aff]["n"] if aff != "" else ""
+
+
+func aff_desc() -> String:
+	return Data.get_table("nightRules")[aff]["d"] if aff != "" else ""
+
+
+## setupDay: roll tonight's rule (round 3+, not boss rounds) and the chapter's extra upgrade.
+func on_setup_day(d: int) -> void:
+	aff = ""
+	if d >= 3 and d % 5 != 0:
+		aff = RULES[randi() % RULES.size()]
+		_later(1.5, func():
+			if aff != "" and game.director.phase == "day":
+				game.toast(Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + aff_name() + " — " + aff_desc(), 4.6))
+	if d > 1 and d % 10 == 1 and d <= 91:
+		extra_aug += 1
+		_later(2.2, func():
+			game.toast(Data.L3("새 장이 시작됐어요! 이번 아침엔 강화를 하나 더 골라요. 적이 한층 강해져요",
+				"A new chapter begins! Pick one extra upgrade this morning. Enemies grow tougher",
+				"新的一章开始了！这个早晨多选一个强化。敌人变得更强"), 4.6))
+
+
+## startNight: the rule reshapes the queue (after the boss, awakened boss and night event were added).
+func on_start_night(q: Array[Dictionary]) -> Array[Dictionary]:
+	match aff:
+		"armored":
+			var out: Array[Dictionary] = []
+			for i in q.size():
+				if q[i].get("boss", false) or q[i].get("awak", false) or i % 4 != 3:
+					out.append(q[i])
+			q = out
+		"swarm":
+			var plain: Array[Dictionary] = []
+			for s in q:
+				if not s.get("boss", false) and not s.get("awak", false):
+					plain.append(s)
+			for i in plain.size():
+				if i % 5 < 3:
+					q.append({"t": plain[i]["t"], "at": plain[i]["at"] + 0.4, "side": plain[i]["side"]})
+		"elite":
+			for s in q:
+				if not s.get("boss", false) and not s.get("awak", false) and randf() < 0.25:
+					s["el"] = true
+		"bats":
+			var n := roundi(q.size() * 0.5)
+			var win: float = q[q.size() - 1]["at"] if not q.is_empty() else 20.0
+			for k in n:
+				q.append({"t": "bat", "at": randf() * win, "side": randi() % 4})
+	q.sort_custom(func(a, b): return a["at"] < b["at"])
+	if aff != "":
+		var a := aff
+		_later(0.9, func():
+			if game.director.phase == "night":
+				game.toast(Data.get_table("nightRules")[a]["n"] + " — " + Data.get_table("nightRules")[a]["d"], 3.2))
+	_night_tasks()
+	return q
+
+
+## makeEnemy at night (not wild): Swift +35 % speed, Armored +60 % HP, Swarm −40 % HP.
+func on_make(e: Enemy) -> void:
+	if e.wild or game.director.phase != "night":
+		return
+	match aff:
+		"swift": e.spd *= 1.35
+		"armored": e.set_max(e.max_hp * 1.6)
+		"swarm": e.set_max(e.max_hp * 0.6)
+
+
+## killEnemy: Splitting Night makes two small goblins; a caught thief pays out.
+func on_kill(e: Enemy) -> void:
+	if e.wild:
+		return
+	if aff == "split" and game.director.phase == "night" and not e.small and not e.night_boss and not e.awak and not e.thief:
+		for k in 2:
+			var s: Enemy = game.make_enemy("goblin", e.position + Vector2(8.0 if k else -8.0, 0))
+			s.small = true
+			s.sz = 0.7
+			s.set_max(s.max_hp * 0.35)
+	if e.thief:
+		var g: int = 25 + game.director.day * 3
+		game.gold += g
+		game.estone += 1
+		game.fx.float_text(e.position + Vector2(0, -30), Data.L3("도둑 처치! +", "Thief caught! +", "抓住小偷！+") + "%dG" % g, Color("#ffd23a"))
+
+
+# ---------- 3. jobs only the hero can do ----------
+
+func _night_tasks() -> void:
+	var r: int = game.director.day
+	orb_t = 6.0
+	orbs.clear()
+	if r >= 4 and r % 5 != 0:
+		for k in 1 + r / 15:
+			_later(6.0 + k * 9.0, _thief)
+	if r >= 6 and r % 2 == 0 and r % 5 != 0:
+		var w: WorldMap = game.world
+		for k in (2 if r >= 30 else 1):
+			var a := randf() * TAU
+			var D := 9.0 + randf() * 3.0
+			var c := w.free_cell_near(w.idx(roundi(WorldMap.CX + cos(a) * D), roundi(WorldMap.CY + sin(a) * D)))
+			var e: Enemy = game.make_wild("shard", w.cell_center(c))
+			e.totem = true
+			e.spd = 0.0
+			e.sz = 1.4
+			e.set_max(80.0 * (1.0 + r * 0.3))
+			e.sum_t = 4.0
+		_later(2.5, func():
+			if game.director.phase == "night":
+				game.toast(Data.L3("🗿 숲에 소환 토템이 솟았어요! 부수기 전까지 고블린을 계속 불러요",
+					"🗿 A summoning totem rose in the forest! It keeps calling goblins until destroyed",
+					"🗿 森林里出现了召唤图腾！不摧毁就会不断召唤哥布林"), 3.8))
+
+
+func _thief() -> void:
+	if game.director.phase != "night":
+		return
+	var sides: Array[int] = game.director.sides
+	var e: Enemy = game.spawn_enemy("goblin", sides[randi() % sides.size()])
+	e.thief = true
+	e.spd *= 1.7
+	e.sz = 1.1
+	game.toast(Data.L3("💰 금화 도둑이 나타났어요! 동료 공격은 거의 안 통해요. 직접 잡으세요",
+		"💰 A gold thief appeared! Allies barely hurt it. Catch it yourself",
+		"💰 金币小偷出现了！同伴几乎打不动，亲自抓住它"), 3.4)
+
+
+## nights.js nightTick: totems summon, thieves steal at the fire, Regenerating Night heals, orbs come and go.
+func tick(dt: float) -> void:
+	game.allies.keep("guard", "merc", guards)
+	if game.director.phase != "night":
+		orbs.clear()
+		for e in game.live_enemies():
+			if e.totem:
+				e.dead = true
+				e.queue_free()
+		queue_redraw()
+		return
+	var T := WorldMap.T
+	var kp: Vector2 = game.core.position
+	for e in game.live_enemies():
+		if e.totem:
+			e.sum_t -= dt
+			if e.sum_t <= 0.0 and e.sum_n < 24:
+				e.sum_t = 4.5
+				e.sum_n += 1
+				game.make_enemy("goblin", e.position + Vector2(0, 10))
+				game.fx.ring(e.position, 18.0, Color("#a070e0"), 0.3)
+		elif e.thief:
+			if e.position.distance_to(kp) < 2.4 * T:
+				var g: int = mini(game.gold, roundi(game.gold * 0.08) + 10)
+				game.gold -= g
+				e.dead = true
+				e.queue_free()
+				game.toast(Data.L3("💸 도둑이 금화 %dG를 훔쳐 달아났어요!" % g, "💸 The thief ran off with %dG!" % g, "💸 小偷偷走了%dG！" % g), 3.2)
+				continue
+		if aff == "regen" and not e.wild and e.hp < e.max_hp:
+			e.hp = minf(e.max_hp, e.hp + e.max_hp * 0.03 * dt)
+	orb_t -= dt
+	if orb_t <= 0.0:
+		orb_t = 11.0 + randf() * 5.0
+		var w: WorldMap = game.world
+		var a := randf() * TAU
+		var D := 5.0 + randf() * 5.0
+		var c := w.free_cell_near(w.idx(roundi(WorldMap.CX + cos(a) * D), roundi(WorldMap.CY + sin(a) * D)))
+		orbs.append({"k": ["power", "heal", "gold"][randi() % 3], "p": w.cell_center(c), "t": 10.0})
+	var p: Player = game.player
+	for o in orbs:
+		o["t"] -= dt
+		if p.dead <= 0.0 and p.position.distance_to(o["p"]) < 1.1 * T:
+			o["t"] = -1.0
+			var O: Dictionary = Data.get_table("orbs")[o["k"]]
+			game.fx.ring(o["p"], 26.0, Color(O["col"]), 0.4)
+			match o["k"]:
+				"power":
+					game.cls.bf["orb"] = 8.0
+					game.toast(O["ic"] + " " + O["n"] + Data.L3(" · 8초 동안 공격력 +40%", " · +40% ATK for 8s", " · 8秒内攻击+40%"), 2.0)
+				"heal":
+					p.hp = minf(p.pmax(), p.hp + p.pmax() * 0.4)
+					var core: Campfire = game.core
+					var h := core.max_hp * 0.05
+					core.hp = minf(core.max_hp, core.hp + h)
+					game.fx.float_text(core.position + Vector2(0, -30), "+%d" % roundi(h), Color("#a8ff9a"))
+				_:
+					var g: int = 15 + game.director.day * 2
+					game.gold += g
+					game.fx.float_text(p.position + Vector2(0, -40), "+%dG" % g, Color("#ffd23a"))
+	orbs.assign(orbs.filter(func(o): return o["t"] > 0.0))
+	queue_redraw()
+
+
+## Orbs bob and fade out in their last 2 seconds (nights.js nightDraw).
+func _draw() -> void:
+	var now := Time.get_ticks_msec()
+	for o in orbs:
+		var b := sin(now / 200.0) * 3.0
+		var c := Color(Data.get_table("orbs")[o["k"]]["col"])
+		var al := minf(1.0, o["t"] / 2.0)
+		var at: Vector2 = o["p"] + Vector2(0, b)
+		draw_circle(at, 14.0, Color(c, al * 0.35))
+		draw_circle(at, 7.0, Color(c, al))
+		draw_circle(at + Vector2(-2, -2), 2.0, Color(1, 1, 1, al))
+
+
+## setTimeout: real seconds, also while the game runs at 2×.
+func _later(t: float, f: Callable) -> void:
+	game.get_tree().create_timer(t, false, false, true).timeout.connect(f)

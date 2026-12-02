@@ -99,8 +99,10 @@ func _auto_attack(dt: float) -> void:
 			target = e
 	var wc: String = game.cls.weapon_cls()
 	if target and td < Rules.attack_range_tiles(wc) * WorldMap.T and cd <= 0.0:
+		game.phit = true
 		_attack(target, wc)
 		game.cls.after_attack(target, wc)
+		game.phit = false
 
 
 ## combat.js playerAttack, by the class weapon's kind.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world_map.gd" id="2"]
@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/class_sys.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/allies.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/nights.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/lords.gd" id="11"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -21,6 +23,12 @@ script = ExtResource("3")
 
 [node name="Cls" type="Node2D" parent="."]
 script = ExtResource("8")
+
+[node name="Nights" type="Node2D" parent="."]
+script = ExtResource("10")
+
+[node name="Lords" type="Node" parent="."]
+script = ExtResource("11")
 
 [node name="Enemies" type="Node2D" parent="."]
 

@@ -2,6 +2,7 @@
 ## defense.js (setupDay, dayLen, rollFoe, startNight / dawn wrappers), engine.js (startNight, dawn),
 ## rounds.js (planNight, sideSummary) and update.js (day / night ticks).
 ## Solo play: one random side per round. Every 5th round brings the Goblin Chief, from round 10 an awakened boss.
+## Nights (nights.gd) adds tonight's rule to the queue and the upgrade pick after each dawn.
 class_name RoundDirector
 extends Node
 
@@ -33,6 +34,9 @@ var boss_warn := false
 var awak_k := 0
 var core_n := 0.0             # campfire HP when the night began
 var won := false
+var _str_t := 0.0             # stragglers: seconds with ≤ 6 raiders left
+var _str_pull := 0.0
+var _str_msg := 0
 
 
 static func L(a: Array) -> String:
@@ -71,13 +75,14 @@ func _setup_day() -> void:
 		var c := Rules.chapter_of(day)
 		var ch: Array = Data.get_table("chapters")[c]
 		game.banner_later(Data.L3("제%d장" % (c + 1), "Chapter %d" % (c + 1), "第%d章" % (c + 1)), ch[0], true, 2.2)
+	game.nights.on_setup_day(day)
 	_plan_night()
 	phase_changed.emit(phase)
 
 
 func _plan_night() -> void:
 	var howl := day % 7 == 0
-	var n := Rules.night_count(day, blood)
+	var n := Rules.night_count(day, blood, 1.0, game.nights.mods_enemy)
 	var q: Array[String] = []
 	for k in n:
 		q.append(Rules.roll_foe(day, howl))
@@ -147,7 +152,7 @@ func start_night() -> void:
 	night_t = 0.0
 	var d := day
 	var howl := d % 7 == 0
-	var n := Rules.night_count(d, blood)
+	var n := Rules.night_count(d, blood, 1.0, game.nights.mods_enemy)
 	var q := _plan_queue(n)
 	var win := Rules.spawn_window(n)
 	spawn_q.clear()
@@ -184,6 +189,10 @@ func start_night() -> void:
 	if night_ev != "":
 		var ev: Array = NIGHTEV[night_ev]
 		game.toast_later(L(ev[0]) + " · " + L(ev[1]), 1.8, 3.8)
+	_str_t = 0.0
+	_str_pull = 0.0
+	_str_msg = 0
+	spawn_q = game.nights.on_start_night(spawn_q)
 	var sub := Data.L3("보스의 밤", "Boss night", "首领之夜") if d % 5 == 0 else L(NIGHTEV[night_ev][0]) if night_ev != "" else plan_line()
 	game.banner(Data.L3("라운드 %d" % d, "Round %d" % d, "第%d回合" % d), sub, d % 5 == 0)
 	# Defense: calling the night early pays 0.6 G per second left (not on round 1)
@@ -248,6 +257,51 @@ func tick(dt: float) -> void:
 			_spawn(spawn_q.pop_front())
 		if spawn_q.is_empty() and game.alive_raiders() == 0 and night_t > 15.0:
 			_dawn()
+			return
+		if spawn_q.is_empty() and night_t > 15.0:
+			_stragglers(dt)
+		if night_t > 100.0:
+			for e in game.live_enemies():
+				if not e.wild:
+					game.fx.ring(e.position, 14.0, Color("#ffa047"), 0.3)
+					e.dead = true
+					e.queue_free()
+			spawn_q.clear()
+			game.toast(Data.L3("해가 뜨자 남은 괴물들이 연기처럼 사라졌어", "As the sun rose, the remaining monsters vanished like smoke", "太阳升起，剩下的怪物像烟一样消失了"), 3.0)
+
+
+## update.js: with ≤ 6 raiders left, say where they are after 6 s; after 14 s pull the far ones
+## (over 12 tiles out) to 10–12 tiles from the fire every 5 s.
+func _stragglers(dt: float) -> void:
+	var rem: Array = game.live_enemies().filter(func(e): return not e.wild)
+	if rem.is_empty() or rem.size() > 6:
+		_str_t = 0.0
+		return
+	_str_t += dt
+	_str_pull -= dt
+	if _str_t > 6.0 and _str_msg == 0:
+		_str_msg = 1
+		game.toast(Data.L3("남은 괴물 %d마리! 화면 가장자리 빨간 화살표랑 지도의 빨간 점 쪽에 있어요. 조금 있으면 불빛을 보고 몰려올 거예요" % rem.size(),
+			"%d monsters left! Follow the red arrows at the screen edge and the red dots on the map. Soon they'll come for the light" % rem.size(),
+			"还剩%d只怪物！跟着屏幕边缘的红色箭头和地图上的红点找。它们很快会被火光吸引过来" % rem.size()), 3.8)
+	if _str_t > 14.0 and _str_pull <= 0.0:
+		_str_pull = 5.0
+		var kp: Vector2 = game.core.position
+		var w: WorldMap = game.world
+		var n := 0
+		for e in rem:
+			if e.position.distance_to(kp) > 12.0 * WorldMap.T:
+				var a := randf() * TAU
+				var D := 10.0 + randf() * 2.0
+				var c := w.free_cell_near(w.idx(roundi(WorldMap.CX + cos(a) * D), roundi(WorldMap.CY + sin(a) * D)))
+				game.fx.ring(e.position, 16.0, Color(0.6, 0.6, 0.6), 0.3)
+				e.position = w.cell_center(c)
+				e.angry = 5.0
+				game.fx.ring(e.position, 16.0, Color("#ff5a4a"), 0.3)
+				n += 1
+		if n > 0 and _str_msg < 2:
+			_str_msg = 2
+			game.toast(Data.L3("숨어 있던 괴물들이 모닥불 불빛을 보고 캠프 앞으로 몰려왔어요!", "Hidden monsters saw the campfire light and rushed to the camp!", "躲藏的怪物看到篝火的光，冲到了营地前！"), 3.0)
 
 
 func _spawn(q: Dictionary) -> void:
@@ -272,6 +326,7 @@ func _spawn(q: Dictionary) -> void:
 
 func _dawn() -> void:
 	var r := day
+	var g0: int = game.gold
 	game.cls.on_dawn(r, core_n)
 	var rew := Rules.round_reward(r)
 	var intr := Rules.interest(game.gold, r, game.cls.interest_mul())
@@ -288,6 +343,13 @@ func _dawn() -> void:
 		"Round %d cleared! Reward +%dG · Interest +%dG · Upgrade stones +%d" % [r, rew, intr, es],
 		"第%d回合防守成功！奖励 +%dG · 利息 +%dG · 强化石 +%d" % [r, rew, intr, es]), 0.3, 4.2)
 	game.cls.after_dawn()
+	# nights.js: Compound Interest pays on the gold held before the dawn, then the upgrade pick
+	var extra := roundi(g0 * game.nights.irate)
+	if extra > 0:
+		game.gold += extra
+	game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
+		if phase == "day":
+			game.nights.open_aug())
 
 	if r == Rules.DWIN and not won:
 		won = true
