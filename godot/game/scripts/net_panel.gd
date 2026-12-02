@@ -1,5 +1,7 @@
 ## NetPanel — the "Play together" window (J): your name, open a room or join one by address, who is in,
 ## and leave. The web build cannot open game connections, so there it only says so.
+## With Steam running there are two more buttons: a friends-only Steam room, and inviting friends to it from the
+## Steam overlay (friends then join from the invite or "Join game"; no address needed).
 ## Nothing typed here is saved; the name is sent only to the other players in the room.
 class_name NetPanel
 extends PanelContainer
@@ -11,6 +13,8 @@ var _addr: LineEdit
 var _host: Button
 var _join: Button
 var _leave: Button
+var _steam_host: Button
+var _invite: Button
 var _close: Button
 var _status: Label
 var _title: Label
@@ -55,6 +59,10 @@ func _ready() -> void:
 	_agree.add_theme_font_size_override("font_size", 12)
 	_agree.toggled.connect(func(_on): refresh())
 	v.add_child(_agree)
+	_steam_host = _btn(v)
+	_steam_host.pressed.connect(func():
+		game.net.host_steam()
+		refresh())
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	v.add_child(h)
@@ -66,6 +74,8 @@ func _ready() -> void:
 	_join.pressed.connect(func():
 		game.net.join(_addr.text, _name.text)
 		refresh())
+	_invite = _btn(v)
+	_invite.pressed.connect(func(): SteamLink.invite_overlay())
 	_leave = _btn(v)
 	_leave.pressed.connect(func():
 		game.net.leave()
@@ -118,11 +128,22 @@ func refresh() -> void:
 	_host.visible = ok and not on
 	_join.visible = ok and not on
 	_agree.visible = ok and not on
-	_agree.text = Data.L3("(필수) 방을 열거나 참가하면 내 이름과 이 PC의 네트워크 주소(IP)가 같은 방 사람의 게임에 직접 전달돼요. 외부 서버를 거치지 않고, 아무 데도 저장하지 않으며, 나가면 연결이 끊겨요. 이 내용에 동의합니다",
-		"(Required) Opening or joining a room sends your name and this PC's network address (IP) straight to the games of the people in the room. No outside server, nothing is stored, and leaving ends the connection. I agree",
-		"（必选）开房或加入后，我的名字和本机网络地址（IP）会直接发送给同房间玩家的游戏。不经过外部服务器，不做任何保存，离开即断开。我同意")
+	var steam := Net.steam_ready()
+	_steam_host.visible = ok and not on and steam
+	_steam_host.text = Data.L3("Steam 친구와 방 열기", "Open a room for Steam friends", "为Steam好友开房")
+	_invite.visible = n.is_host() and n.via_steam
+	_invite.text = Data.L3("Steam 친구 초대", "Invite Steam friends", "邀请Steam好友")
+	if steam:
+		_agree.text = Data.L3("(필수) Steam 방은 내 Steam 이름이 Steam(Valve) 중계를 거쳐 같은 방 사람에게 전달되고, 주소로 여는 방은 내 이름과 이 PC의 네트워크 주소(IP)가 같은 방 사람의 게임에 직접 전달돼요. 이 게임은 아무 데도 저장하지 않으며, 나가면 연결이 끊겨요. 이 내용에 동의합니다",
+			"(Required) In a Steam room your Steam name reaches the people in the room through Steam's (Valve's) relay; in a room opened by address your name and this PC's network address (IP) go straight to their games. This game stores none of it, and leaving ends the connection. I agree",
+			"（必选）Steam房间会通过Steam（Valve）中继把我的Steam名字发送给同房间玩家；用地址开的房间会把我的名字和本机网络地址（IP）直接发送给他们的游戏。本游戏不做任何保存，离开即断开。我同意")
+	else:
+		_agree.text = Data.L3("(필수) 방을 열거나 참가하면 내 이름과 이 PC의 네트워크 주소(IP)가 같은 방 사람의 게임에 직접 전달돼요. 외부 서버를 거치지 않고, 아무 데도 저장하지 않으며, 나가면 연결이 끊겨요. 이 내용에 동의합니다",
+			"(Required) Opening or joining a room sends your name and this PC's network address (IP) straight to the games of the people in the room. No outside server, nothing is stored, and leaving ends the connection. I agree",
+			"（必选）开房或加入后，我的名字和本机网络地址（IP）会直接发送给同房间玩家的游戏。不经过外部服务器，不做任何保存，离开即断开。我同意")
 	_host.disabled = not _agree.button_pressed
 	_join.disabled = not _agree.button_pressed
+	_steam_host.disabled = not _agree.button_pressed
 	_leave.visible = ok and on
 	var st := ""
 	if not ok:

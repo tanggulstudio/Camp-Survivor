@@ -26,6 +26,12 @@ func _init() -> void:
 	print("stopped at %.1f tiles east (R5 %.1f, map edge %d)" % [tiles, WorldMap.R[4], WorldMap.N / 2])
 	if tiles < 150 or tiles > 200: fails += 1; print("FAIL rim")
 	print("regions near centre/east:", w.region[WorldMap.CY * WorldMap.N + WorldMap.CX], " ", w.region[WorldMap.CY * WorldMap.N + WorldMap.CX + 100])
+	# first-run language from the system locale: Korean, Chinese (any script), everything else English
+	var DataScript: GDScript = load("res://autoload/data.gd")
+	for c in [["ko_KR", "ko"], ["ko", "ko"], ["zh_CN", "zh"], ["zh_TW", "zh"], ["zh-Hant-HK", "zh"], ["en_US", "en"], ["ja_JP", "en"], ["fr", "en"], ["", "en"]]:
+		var got: String = DataScript.lang_for(c[0])
+		print("locale %s -> %s" % [c[0], got])
+		if got != c[1]: fails += 1; print("FAIL locale ", c[0])
 	print("RESULT ", "OK" if fails == 0 else "FAIL %d" % fails)
 	w.free()
 	quit(fails)

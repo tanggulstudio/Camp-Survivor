@@ -86,6 +86,21 @@ func _setup_day() -> void:
 	phase_changed.emit(phase)
 
 
+## A friend came or went during the day: tonight comes from as many sides as there are players, keeping the sides
+## already shown (defense.js setupDay). At night nothing changes until the next round's setupDay.
+func sync_sides() -> void:
+	if phase != "day" or game.net.is_client():
+		return
+	var n: int = game.net.players()
+	while sides.size() > maxi(1, n):
+		sides.pop_back()
+	var pool := [0, 1, 2, 3].filter(func(x): return not sides.has(x))
+	while sides.size() < n and not pool.is_empty():
+		sides.append(pool.pop_at(randi() % pool.size()))
+	print("[net] sides now %s for %d players (day %d)" % [sides, n, day])
+	game.net.send_all({"sides": sides})
+
+
 func _plan_night() -> void:
 	var howl := day % 7 == 0
 	var n := Rules.night_count(day, blood, 1.0, game.nights.mods_enemy)
@@ -275,6 +290,8 @@ func client_dawn(r: int, held: bool) -> void:
 		game.gold += extra
 	if day > 1 and day % 10 == 1 and day <= 91:
 		game.nights.extra_aug += 1
+	game.ach.coop_dawns += 1
+	game.save_hero()
 	game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
 		if phase == "day" and game.net.is_client():
 			game.nights.open_aug())
@@ -416,6 +433,8 @@ func _dawn() -> void:
 		"第%d回合防守成功！奖励 +%dG · 利息 +%dG · 强化石 +%d" % [r, rew, intr, es]), 0.3, 4.2)
 	game.cls.after_dawn()
 	game.net.on_dawn(r, game.core.hp >= core_n - 0.5)
+	if game.net.active() and game.net.players() > 1:
+		game.ach.coop_dawns += 1
 	# nights.js: Compound Interest pays on the gold held before the dawn, then the upgrade pick
 	var extra := roundi(g0 * game.nights.irate)
 	if extra > 0:

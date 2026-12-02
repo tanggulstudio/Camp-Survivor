@@ -4,7 +4,7 @@
 ## Pad: left stick / D-pad left-right move, D-pad up calls the night, X · Y · LB · R3 skills (web ui.js buttons 2 3 4 11).
 ## Command line (after --):
 ##   --shot=<png> [--frames=N]  scripted walk, screenshot, quit
-##   --touch / --fold / --ui-scale=<f>  touch tests (see touch_ui.gd)
+##   --touch / --fold[=WxH] / --ui-scale=<f>  touch tests (see touch_ui.gd); --fold resizes the window a third of the way in
 ##   --rounds=N --shotdir=<dir>  autopilot: plays N rounds at 3× (calls each night early, walks to the nearest foe),
 ##                               saves screenshots along the way and prints a line per phase
 ##   --core-hp=N  start the campfire at N HP (to see the game-over screen)
@@ -17,6 +17,11 @@
 ##   --hunt=N  in --rounds: on day N, go and beat the nearest forest lord before calling the night
 ##   --lang=ko|en|zh
 ##   --host / --join=<address> [--name=<name>]  multiplayer: open a room, or join one (stage 7, see net.gd)
+##   --wait=N  in --rounds as host: call the first night only once N players are in (or after 60 s)
+##   --hold=S  in --rounds: keep each day S seconds before calling the night (default 6)
+##   --wipe-test  print the saved files, press "Delete my data" twice, print what is left, quit
+##   --steam-test  with Steam running: init, a Steam Cloud round trip, an achievement, a lobby and the Steam peer
+##   --opts-test  press F2 three times, F11 and Alt+Enter as real keys; print title, window mode and the saved file
 ##   --fx-test  in --rounds: print the stage-6 effect counters (sounds, shakes, hit-stops, darkness) each phase
 ## Effects (stage 6): M sound on / off · O enhanced graphics (glow, colour, vignette) · U screen shake on / off.
 extends Node2D
@@ -54,10 +59,17 @@ var _hstop := 0                 # hit-stop: the game stands still until this tic
 var _post_night := 0.0
 var _slow := 0.0
 ## Settings kept on the device (the web keeps cs-audio-v1 / csd-gfx / cs-set-v1 in localStorage; the web export
-## of this port keeps this file in the browser's IndexedDB under /userfs). Only these three switches.
-const SETTINGS := "user://settings.cfg"
+## of this port keeps this file in the browser's IndexedDB under /userfs): sound, graphics, shake, language,
+## full screen. Every saved file is listed in Store.
+var full := false               # full screen (F11 / Alt+Enter, PC)
+var _lang_arg := false          # --lang= on the command line wins over the saved language
+var _hero_t := 10.0             # a friend's hero is saved every 10 s (HeroSave)
+var _wipe_test := false
+var _opts_test := false
+var _steam_test := false
 
 var director: RoundDirector
+var ach := Achievements.new()   # Steam achievements (stage 8)
 var touch_ui: TouchUI
 var gold := START_GOLD
 var estone := START_STONES
@@ -78,6 +90,7 @@ var _frames := 0
 var _frame := 0
 var _touch_test := false
 var _fold_test := false
+var _fold_to := Vector2i(820, 1000)   # --fold=WxH: the window size after "unfolding"
 var _ui_scale := 0.0
 var _rounds := 0
 var _shotdir := ""
@@ -104,6 +117,8 @@ var _host_arg := false
 var _join_arg := ""
 var _name_arg := ""
 var _client_kill := false       # on_client_kill: the world-side parts belong to the host
+var _wait_n := 0
+var _hold := 6.0
 
 
 func _ready() -> void:
@@ -200,6 +215,16 @@ func _start(c: String) -> void:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
 		_stage5()
+	if _wipe_test:
+		_wipe_check()
+	# started from a Steam friend's "Join game" (+connect_lobby): straight into their camp after the pick
+	var lobby := SteamLink.take_pending_lobby()
+	if lobby != 0:
+		net.join_steam(lobby)
+	if _opts_test:
+		_opts_check()
+	if _steam_test:
+		_steam_check()
 
 
 func pick_class(c: String) -> void:
@@ -216,7 +241,10 @@ func _parse_args() -> void:
 			_shot = a.trim_prefix("--shot=")
 		elif a.begins_with("--frames="):
 			_frames = int(a.trim_prefix("--frames="))
-		elif a == "--fold":
+		elif a.begins_with("--fold"):
+			if a.begins_with("--fold="):
+				var wh := a.trim_prefix("--fold=").split("x")
+				_fold_to = Vector2i(int(wh[0]), int(wh[1]))
 			_fold_test = true
 		elif a == "--touch":
 			_touch_test = true
@@ -246,6 +274,10 @@ func _parse_args() -> void:
 			_join_arg = a.trim_prefix("--join=")
 		elif a.begins_with("--name="):
 			_name_arg = a.trim_prefix("--name=")
+		elif a.begins_with("--wait="):
+			_wait_n = int(a.trim_prefix("--wait="))
+		elif a.begins_with("--hold="):
+			_hold = float(a.trim_prefix("--hold="))
 
 		elif a.begins_with("--s5"):
 			_s5_test = true
@@ -261,6 +293,13 @@ func _parse_args() -> void:
 			_panel_test = true
 		elif a.begins_with("--lang="):
 			Data.set_lang(a.trim_prefix("--lang="))
+			_lang_arg = true
+		elif a == "--wipe-test":
+			_wipe_test = true
+		elif a == "--opts-test":
+			_opts_test = true
+		elif a == "--steam-test":
+			_steam_test = true
 	if _shot != "" and _frames <= 0:
 		_frames = 150
 
@@ -338,9 +377,15 @@ func _process(dt: float) -> void:
 			_separate()
 	if net.active():
 		net.tick(dt)
+		if net.is_client():
+			_hero_t -= dt
+			if _hero_t <= 0.0:
+				_hero_t = 10.0
+				HeroSave.save(self)
 	if not menu_open() and not stopped:
 		fx.step(dt)
 	lights.step(dt)
+	ach.tick(self, dt)
 	_post_step(dt)
 	if build.open:
 		build.aim = world.cell_of(get_global_mouse_position()) if build.mouse_aim and not Controls.touch_mode else build.front_cell()
@@ -432,14 +477,23 @@ func set_gfx(on: bool) -> void:
 	post.visible = on
 
 
+## First run: the language comes from the system (Data._detect_lang: Korean, Chinese, otherwise English);
+## after that, the one picked in Settings or with F2.
 func _load_settings() -> void:
-	var c := ConfigFile.new()
-	if c.load(SETTINGS) != OK:
+	var c := Store.load_cfg(Store.SETTINGS)
+	if c == null:
+		_title()
 		return
 	sfx.on = bool(c.get_value("fx", "sound", true))
 	gfx_on = bool(c.get_value("fx", "gfx", true))
 	shake_on = bool(c.get_value("fx", "shake", true))
 	post.visible = gfx_on
+	var l := str(c.get_value("ui", "lang", ""))
+	if l != "" and not _lang_arg:
+		Data.set_lang(l)
+	if bool(c.get_value("ui", "full", false)) and _shot == "" and _rounds == 0:
+		set_full(true, false)
+	_title()
 
 
 func _save_settings() -> void:
@@ -447,18 +501,77 @@ func _save_settings() -> void:
 	c.set_value("fx", "sound", sfx.on)
 	c.set_value("fx", "gfx", gfx_on)
 	c.set_value("fx", "shake", shake_on)
-	c.save(SETTINGS)
+	c.set_value("ui", "lang", Data.lang)
+	c.set_value("ui", "full", full)
+	Store.save_cfg(Store.SETTINGS, c)
 
 
-## Settings box "Clear my settings" (after an in-page confirmation): deletes the file, back to the defaults.
-func clear_settings() -> void:
-	if FileAccess.file_exists(SETTINGS):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
+## The window title in the current language.
+func _title() -> void:
+	get_window().title = Data.L3("캠프 서바이버: 디펜스", "Camp Survivor: Defense", "营地幸存者：防御")
+
+
+## Settings → language (and F2): ko → en → zh, kept for next time.
+func next_lang() -> void:
+	var i := Data.LANGS.find(Data.lang)
+	Data.set_lang(Data.LANGS[(i + 1) % Data.LANGS.size()])
+	_title()
+	_save_settings()
+	toast(Data.L3("언어: 한국어", "Language: English", "语言：中文"), 1.4)
+
+
+## F11 / Alt+Enter / Settings: full screen on PC (phones and the web page are full screen already).
+func set_full(on: bool, save := true) -> void:
+	if not can_full():
+		return
+	full = on
+	get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
+	if save:
+		_save_settings()
+		hud.refresh()
+
+
+static func can_full() -> bool:
+	return not OS.has_feature("web") and not OS.has_feature("mobile")
+
+
+## Settings box "Delete my data" (after an in-box confirmation): every file the game saved on this device
+## (settings, your hero for joining camps) and its Steam Cloud copies, then back to the defaults.
+func clear_data() -> void:
+	var n := Store.wipe_all()
 	sfx.on = true
 	shake_on = true
 	set_gfx(true)
-	toast(Data.L3("이 기기에 저장된 설정을 지웠어요", "Settings saved on this device were deleted", "已删除保存在本设备上的设置"), 2.4)
+	if full:
+		set_full(false, false)
+	toast(Data.L3("이 기기에 저장된 내 데이터를 모두 지웠어요 (파일 %d개)" % n, "All your data saved on this device was deleted (%d files)" % n,
+		"已删除保存在本设备上的全部数据（%d个文件）" % n), 2.8)
 	hud.refresh()
+
+
+## Net: we are in a friend's camp now. A hero saved from an earlier visit comes back (dmp.js clientClass);
+## otherwise the one just picked is kept and saved from here on.
+func on_joined_camp() -> void:
+	if HeroSave.exists() and HeroSave.load_into(self):
+		allies.keep("guard", "merc", nights.guards)
+		print("[hero] restored ", HeroSave.summary(self))
+		toast(cls.cname() + " " + cls.tier_tag() + " Lv%d" % player.lvl + Data.L3(" — 지난번 캐릭터로 이어서 함께 싸워요!",
+			" — carrying on with your saved hero!", " — 继续使用上次的角色一起战斗！"), 3.6)
+		hud.refresh()
+	else:
+		print("[hero] new ", HeroSave.summary(self))
+	HeroSave.save(self)
+
+
+## A friend's hero is written down at once after anything big (dawn rewards, an upgrade card).
+func save_hero() -> void:
+	if net.is_client():
+		HeroSave.save(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and net != null:
+		save_hero()
 
 
 func toggle_opt(k: String) -> void:
@@ -481,8 +594,10 @@ func toggle_opt(k: String) -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		if ev.keycode == KEY_F2:
-			var i := Data.LANGS.find(Data.lang)
-			Data.set_lang(Data.LANGS[(i + 1) % Data.LANGS.size()])
+			next_lang()
+			return
+		if ev.keycode == KEY_F11 or ((ev.keycode == KEY_ENTER or ev.keycode == KEY_KP_ENTER) and ev.alt_pressed):
+			set_full(not full)
 			return
 		if ev.keycode == KEY_J and not (get_viewport().gui_get_focus_owner() is LineEdit):
 			hud.toggle_net()
@@ -900,7 +1015,7 @@ func _autopilot(dt: float) -> void:
 		# wait for the morning upgrade pick (it opens 1.4 real seconds after dawn)
 		if tower.active():
 			pass
-		elif d.t > 6.0 and not (d.day == _hunt_day and d.t < 90.0 and _hunt_target() != null):
+		elif d.t > _hold and not (d.day == _hunt_day and d.t < 90.0 and _hunt_target() != null) 				and not (d.day == 1 and _wait_n > 0 and net.players() < _wait_n and d.t < 180.0):
 			_spend()
 			_snap("r%d_day" % d.day)
 			d.start_night()
@@ -992,9 +1107,12 @@ func _autopilot(dt: float) -> void:
 	if d.day > _rounds or (d.phase == "over" and _over_t <= 0.0 and _shots_taken.has("game_over")):
 		_snap("end")
 		print("[round] done day=%d gold=%d kills=%d core=%d errors=%d" % [d.day, gold, kills, core.hp, Data.errors.size()])
+		print("[ach] %s" % [SteamLink.got])
 		if net.active() or _join_arg != "" or _host_arg:
 			print("[net] role=%s players=%s hits_in=%d kills_out=%d kills_in=%d snaps=%d lvl=%d aug=%s stones=%d" % [net.role, net.names(),
 				net.hits_in, net.kills_out, net.kills_in, net.snaps, player.lvl, nights.aug, estone])
+			print("[net] slam_hits_on_friends=%d slam_fx_seen=%d other_lights=%d hero=%s saved=%s" % [lords.slam_hits, net.slam_fx,
+				lights.others_lit_max, HeroSave.summary(self), HeroSave.exists()])
 		_rounds = 0
 		Engine.time_scale = 1.0
 		await get_tree().create_timer(0.3).timeout
@@ -1194,6 +1312,101 @@ func _stage5() -> void:
 	_rounds = _rounds0
 
 
+## "Delete my data" check: save settings and a co-op hero, press the button twice (ask, then delete) and list
+## what is left under user://.
+func _wipe_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	_save_settings()
+	HeroSave.save(self)
+	var files := func() -> String:
+		return "files=%d settings=%s hero=%s" % [Store.count_files(), Store.has(Store.SETTINGS), HeroSave.exists()]
+	print("[wipe] dir=%s before %s" % [ProjectSettings.globalize_path("user://"), files.call()])
+	hud.toggle_opts()
+	var b: Button = hud._opt["clear"]
+	b.pressed.emit()
+	print("[wipe] first press: %s | button=%s" % [files.call(), b.text])
+	await _snap("wipe_ask")
+	b.pressed.emit()
+	print("[wipe] second press: %s | wiped=%d" % [files.call(), Store.wiped])
+	await _snap("wipe_done")
+	get_tree().quit()
+
+
+## Steam check (needs the Steam client; App ID 480 until the real one): what SteamLink can do from here.
+func _steam_check() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var st := SteamLink
+	print("[steamtest] on=%s why_off=%s user=%s id=%d peer_class=%s" % [st.on, st.why_off, st.persona, st.my_id, st.has_peer()])
+	if not st.on:
+		get_tree().quit()
+		return
+	var data := ("csd cloud test " + Time.get_datetime_string_from_system()).to_utf8_buffer()
+	var w := st.cloud_write("csd_test.txt", data)
+	var back := st.cloud_read("csd_test.txt")
+	print("[steamtest] cloud write=%s read_back_same=%s" % [w, back == data])
+	st.cloud_delete("csd_test.txt")
+	print("[steamtest] cloud deleted, exists now=%s" % st.steam.call("fileExists", "csd_test.txt"))
+	_save_settings()
+	print("[steamtest] settings.cfg in cloud=%s" % st.steam.call("fileExists", "settings.cfg"))
+	var a: Dictionary = st.steam.call("getAchievement", "ACH_WIN_ONE_GAME")
+	print("[steamtest] Spacewar achievement query (480's own list) ret=%s" % a)
+	var ours: Dictionary = st.steam.call("getAchievement", "ACH_D3")
+	print("[steamtest] ACH_D3 on app %d: %s (registered only once the real app has it)" % [SteamLink.APP_ID, ours])
+	net.host_steam()
+	var t := 0.0
+	while t < 10.0 and not net.is_host() and net.role != "":
+		await get_tree().create_timer(0.25).timeout
+		t += 0.25
+	print("[steamtest] lobby=%d role=%s via_steam=%s status=%s" % [st.lobby_id, net.role, net.via_steam, net.status])
+	if st.lobby_id != 0:
+		print("[steamtest] lobby members=%d owner_is_me=%s data.game=%s" % [st.steam.call("getNumLobbyMembers", st.lobby_id),
+			int(st.steam.call("getLobbyOwner", st.lobby_id)) == st.my_id, st.steam.call("getLobbyData", st.lobby_id, "game")])
+	hud.toggle_net()
+	await get_tree().create_timer(0.4).timeout
+	await _snap("steam_net_panel")
+	net.leave()
+	print("[steamtest] left lobby=%d" % st.lobby_id)
+	get_tree().quit()
+
+
+## Settings keys check: F2 cycles the language (and the window title), F11 and Alt+Enter switch full screen;
+## each is saved in settings.cfg.
+func _opts_check() -> void:
+	var wait := func(t: float) -> void:
+		await get_tree().create_timer(t).timeout
+	var key := func(k: Key, alt := false) -> void:
+		for pr in [true, false]:
+			var ev := InputEventKey.new()
+			ev.keycode = k
+			ev.alt_pressed = alt
+			ev.pressed = pr
+			Input.parse_input_event(ev)
+		await get_tree().process_frame
+	var saved := func() -> String:
+		var c := Store.load_cfg(Store.SETTINGS)
+		return "saved lang=%s full=%s" % [c.get_value("ui", "lang", "?"), c.get_value("ui", "full", "?")] if c else "no file"
+	await wait.call(0.5)
+	print("[opts] start lang=%s title=%s mode=%d" % [Data.lang, get_window().title, get_window().mode])
+	for k in 3:
+		await key.call(KEY_F2)
+		print("[opts] F2 -> lang=%s title=%s %s" % [Data.lang, get_window().title, saved.call()])
+		if k == 0:
+			hud.toggle_opts()
+			await wait.call(0.3)
+			await _snap("opts_lang")
+			hud.toggle_opts()
+	await key.call(KEY_F11)
+	await wait.call(0.6)
+	print("[opts] F11 -> full=%s mode=%d size=%s %s" % [full, get_window().mode, get_window().size, saved.call()])
+	await _snap("opts_full")
+	await key.call(KEY_ENTER, true)
+	await wait.call(0.6)
+	print("[opts] Alt+Enter -> full=%s mode=%d size=%s %s" % [full, get_window().mode, get_window().size, saved.call()])
+	await key.call(KEY_F2)
+	print("[opts] left in lang=%s" % Data.lang)
+	get_tree().quit()
+
+
 ## Economy check: upgrade to +5, fuse, bless, earn the promotion token and promote twice.
 func _econ() -> void:
 	gold += 5000
@@ -1260,7 +1473,7 @@ func _scripted_touch() -> void:
 		var k := minf(1.0, _frame / 20.0)
 		_drag(0, start + Vector2(70, -30) * k)
 		if _fold_test and _frame == _frames / 3:
-			get_window().size = Vector2i(820, 1000)
+			get_window().size = _fold_to
 		if _frame == _frames / 2:
 			_touch(1, touch_ui.button_center(0), true)
 			print("[shot] joystick=", Controls.touch_vec, " touch_mode=", Controls.touch_mode)

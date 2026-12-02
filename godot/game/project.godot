@@ -8,10 +8,21 @@ config_version=5
 config/name="Camp Survivor: Defense"
 config/description="Guard the campfire through 100 rounds."
 run/main_scene="res://scenes/main.tscn"
+config/version="0.8.0"
 config/features=PackedStringArray("4.7")
+config/icon="res://assets/icon.png"
+config/windows_native_icon="res://assets/icon.ico"
+boot_splash/bg_color=Color(0.054902, 0.098039, 0.070588, 1)
+boot_splash/image="res://assets/icon.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
+config/use_custom_user_dir=true
+config/custom_user_dir_name="CampSurvivorDefense"
 
 [autoload]
 
+SteamLink="*res://autoload/steam_link.gd"
+Store="*res://autoload/store.gd"
 UiFont="*res://autoload/ui_font.gd"
 Data="*res://autoload/data.gd"
 Controls="*res://autoload/controls.gd"
@@ -20,8 +31,13 @@ Controls="*res://autoload/controls.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/handheld/orientation=4
 
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
 environment/defaults/default_clear_color=Color(0.054902, 0.098039, 0.070588, 1)
+
+[debug]
+
+file_logging/enable_file_logging.pc=false

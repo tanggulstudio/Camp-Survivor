@@ -1,7 +1,8 @@
 ## NightLights — night darkness and the lights that cut it (art.js lighting), with Light2D:
 ## a CanvasModulate darkens the world (night 0.76, ramping in over the last 14 s of the day, eased like the web:
 ## k = 1 − e^(−dt·4), or 2.2 for big jumps) toward the web's night blue rgb(12,20,46); PointLight2D lights
-## open it up again where the web cut holes: the campfire 5.6 tiles, the hero 3.2, campfires 4.2,
+## open it up again where the web cut holes: the campfire 5.6 tiles, the hero 3.2 (and every other player in a
+## shared camp, art.js drawOthers lights them the same), campfires 4.2,
 ## torches 3.3, other solid buildings 1.25 (weak), all flickering (1 + sin(t/120)·0.04 + sin(t/73)·0.03), and
 ## warm on top like the web's additive glow. Dusk turns the world orange over the last 30 s of the day and dawn
 ## pink for the first 7 s (the web's soft-light tint). Fires and torches throw embers (CPUParticles2D). Past
@@ -21,6 +22,8 @@ var _tex: GradientTexture2D
 var _dot: GradientTexture2D
 var _core: PointLight2D
 var _hero: PointLight2D
+var _others: Array[PointLight2D] = []   # one per other player (multiplayer)
+var others_lit_max := 0                # most other-player lights on at once (tests)
 var _bl := {}                  # cell -> [PointLight2D, CPUParticles2D or null]
 var _core_fx: CPUParticles2D
 
@@ -135,6 +138,14 @@ func step(dt: float) -> void:
 	_put(_core, lit, game.core.position, 5.6 * T * fl, hole.call(1.0, 0.34))
 	var p: Player = game.player
 	_put(_hero, lit and p.dead <= 0.0, p.position + Vector2(0, -6), 3.2 * T, hole.call(0.9, 0.12))
+	# the other players carry the same light as our hero
+	var spots: Array = game.net.other_spots() if game.net.active() else []
+	while _others.size() < spots.size():
+		_others.append(_light())
+	for oi in _others.size():
+		var on_k: bool = oi < spots.size() and lit and not spots[oi][1]
+		_put(_others[oi], on_k, (spots[oi][0] as Vector2) + Vector2(0, -6) if oi < spots.size() else Vector2.ZERO, 3.2 * T, hole.call(0.9, 0.12))
+	others_lit_max = maxi(others_lit_max, _others.filter(func(l): return l.visible).size())
 	_core_fx.position = game.core.position + Vector2(0, -8)
 	_core_fx.emitting = not game.tower.active()
 	# building lights follow the build set

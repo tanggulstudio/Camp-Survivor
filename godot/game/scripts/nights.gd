@@ -98,6 +98,7 @@ func pick_aug(id: String) -> void:
 	var p: Player = game.player
 	p.hp = minf(p.hp, p.pmax())
 	# polish.js: a new chapter's morning gives one more pick
+	game.save_hero()
 	if extra_aug > 0:
 		extra_aug -= 1
 		game.get_tree().create_timer(0.5, false, false, true).timeout.connect(open_aug)

@@ -6,6 +6,9 @@
 ## With n players the night comes from n sides, each side bringing the whole solo wave (dmp.js dSplitWaves).
 ## Up to 4 players (net.js MP_MAX). Uses Godot's high-level multiplayer over ENet (port 24680), so it runs in
 ## the PC build; a page served over https cannot open game sockets, so the web build only explains that.
+## With Steam running (SteamLink) the same messages go over SteamMultiplayerPeer through a friends-only Steam lobby
+## instead: host_steam() / join_steam(), invites from the Steam overlay, no addresses typed or shown.
+## A friend's hero is kept on their device (HeroSave) and comes back the next time they join.
 class_name Net
 extends Node2D
 
@@ -35,6 +38,9 @@ var _bld_t := 0.0
 var _bsig := ""
 var _qsig := -1
 var _puppets := {}              # client: monster id -> Enemy
+var _seq := 0                   # host: snapshot number; client: the newest one applied
+var slam_fx := 0                # client: lord slams shown (tests)
+var via_steam := false
 var _bodies := {}               # host: peer id -> GhostBody (what the monsters chase)
 
 
@@ -44,10 +50,18 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_joined)
 	multiplayer.connection_failed.connect(func(): _fail(Data.L3("연결하지 못했어요. 주소와 방이 열려 있는지 확인해 주세요", "Could not connect. Check the address and that the room is open", "无法连接。请确认地址和房间是否开着")))
 	multiplayer.server_disconnected.connect(_on_host_gone)
+	SteamLink.lobby_ready.connect(_on_lobby_ready)
+	SteamLink.lobby_entered.connect(_on_lobby_entered)
+	SteamLink.lobby_failed.connect(func(why): _fail(Data.L3("Steam 방을 열지 못했어요 (%s)", "Could not use the Steam lobby (%s)", "无法使用Steam房间（%s）") % why))
 
 
 static func supported() -> bool:
 	return not OS.has_feature("web") and ClassDB.class_exists("ENetMultiplayerPeer")
+
+
+## Steam lobbies instead of addresses: Steam is up and GodotSteam has its multiplayer peer.
+static func steam_ready() -> bool:
+	return SteamLink.on and SteamLink.has_peer()
 
 
 func active() -> bool:
@@ -103,6 +117,63 @@ func host_game(nm: String) -> void:
 	game.toast(status, 3.0)
 
 
+## Steam: a friends-only lobby, then the invite overlay. The game itself runs over SteamMultiplayerPeer.
+func host_steam() -> void:
+	if active() or not steam_ready():
+		return
+	my_name = _clean_name(SteamLink.persona)
+	role = "opening"
+	status = Data.L3("Steam 방을 여는 중…", "Opening a Steam lobby...", "正在创建Steam房间……")
+	SteamLink.host_lobby()
+
+
+func _on_lobby_ready(_lobby: int) -> void:
+	if role != "opening":
+		return
+	var p: MultiplayerPeer = ClassDB.instantiate("SteamMultiplayerPeer")
+	var err: int = p.call("create_host", 0)
+	if err != OK:
+		_fail(Data.L3("Steam 방을 열지 못했어요", "Could not open a Steam room", "无法创建Steam房间"))
+		SteamLink.leave_lobby()
+		return
+	_peer = p
+	multiplayer.multiplayer_peer = p
+	role = "host"
+	via_steam = true
+	my_id = 1
+	status = Data.L3("Steam 방을 열었어요. 친구를 초대해 주세요 (최대 %d명)", "Steam lobby open. Invite your friends (up to %d players)", "Steam房间已开。请邀请好友（最多 %d 人）") % MAX
+	if game.fast:
+		game.toggle_fast()
+	game.toast(status, 3.0)
+	SteamLink.invite_overlay()
+
+
+## An invite accepted, "Join game" in the friends list, or +connect_lobby at start.
+func join_steam(lobby: int) -> void:
+	if active() or not steam_ready():
+		return
+	my_name = _clean_name(SteamLink.persona)
+	role = "joining"
+	status = Data.L3("Steam 방에 들어가는 중…", "Joining the Steam lobby...", "正在加入Steam房间……")
+	SteamLink.join_lobby(lobby)
+
+
+func _on_lobby_entered(_lobby: int, owner: int) -> void:
+	if is_host() or is_client() or not steam_ready():
+		return
+	my_name = _clean_name(SteamLink.persona)
+	var p: MultiplayerPeer = ClassDB.instantiate("SteamMultiplayerPeer")
+	var err: int = p.call("create_client", owner, 0)
+	if err != OK:
+		_fail(Data.L3("Steam 방에 들어가지 못했어요", "Could not join the Steam room", "无法加入Steam房间"))
+		SteamLink.leave_lobby()
+		return
+	_peer = p
+	multiplayer.multiplayer_peer = p
+	role = "joining"
+	via_steam = true
+
+
 func join(addr: String, nm: String) -> void:
 	if active() or not supported():
 		return
@@ -120,6 +191,11 @@ func join(addr: String, nm: String) -> void:
 
 func leave(silent := false) -> void:
 	var was_client := is_client() or role == "joining"
+	if is_client():
+		game.save_hero()
+	if via_steam:
+		SteamLink.leave_lobby()
+		via_steam = false
 	if _peer:
 		_peer.close()
 	multiplayer.multiplayer_peer = null
@@ -165,6 +241,7 @@ func _on_peer_out(id: int) -> void:
 		if _bodies.has(id):
 			_bodies[id].free()
 			_bodies.erase(id)
+		game.director.sync_sides()
 		queue_redraw()
 
 
@@ -228,6 +305,9 @@ func _host_msg(from: int, d: Dictionary) -> void:
 		ghosts[from] = {"name": nm, "p": at, "rp": at, "face": 0.0, "dead": 0, "hp": 100.0, "max": 100.0, "cls": "", "tier": 1, "mv": 0}
 		_send(from, {"init": _world_state(), "you": from, "host": my_name})
 		game.toast(nm + Data.L3(" 님이 들어왔어요!", " joined!", " 加入了！"), 2.6)
+		print("[net] %s joined during %s %d" % [nm, game.director.phase, game.director.day])
+		# joined by day: tonight already comes from one more side; by night: from the next round (setupDay)
+		game.director.sync_sides()
 		game.sfx.play("discover")
 		return
 	if not ghosts.has(from):
@@ -325,6 +405,43 @@ func send_hurt(id: int, dmg: float) -> void:
 	_send(id, {"hurt": dmg})
 
 
+## Every hero in the camp as the host sees them: its own and a body for each friend (forest lord slams).
+func heroes() -> Array[Player]:
+	var a: Array[Player] = [game.player]
+	if is_host():
+		for id in ghosts:
+			a.append(_body(id))
+	return a
+
+
+## A forest lord's slam, seen by friends too: the warning ring (hit = false), then the blow.
+func slam(at: Vector2, hit: bool) -> void:
+	if is_host():
+		send_all({"slam": [roundi(at.x), roundi(at.y), 1 if hit else 0]})
+
+
+func _slam_fx(at: Vector2, hit: bool) -> void:
+	slam_fx += 1
+	var T := WorldMap.T
+	if hit:
+		game.fx.ring(at, 2.2 * T, Color("#ff8a5a"), 0.3)
+		game.fx.burst(at, Color("#ff8a5a"), 18)
+		if game.player.position.distance_to(at) < 8.0 * T:
+			game.shake(4)
+	else:
+		game.fx.ring(at, 2.2 * T, Color("#ff6a4a"), 0.9, true)
+
+
+## Where the other players stand (night lights): [position, down?] for everyone but us.
+func other_spots() -> Array:
+	var a := []
+	for d in [ghosts, others]:
+		for id in d:
+			var o: Dictionary = d[id]
+			a.append([o["rp"], o["dead"] == 1 or (o["dead"] is bool and o["dead"])])
+	return a
+
+
 ## The hero a monster at `at` goes for: the host's own, or the nearest living friend.
 func target_for(at: Vector2) -> Player:
 	var p: Player = game.player
@@ -376,15 +493,18 @@ func _host_tick(dt: float) -> void:
 		for id in ghosts:
 			var g: Dictionary = ghosts[id]
 			pl.append([id, g["name"], roundi(g["p"].x), roundi(g["p"].y), g["face"], g["dead"], g["hp"], g["max"], g["cls"], g["tier"], g["mv"]])
+		_seq += 1
 		var s := {"s": [snappedf(d.t, 0.1), d.phase, d.day, snappedf(d.night_t, 0.1), roundi(game.core.hp), roundi(game.core.max_hp), game.core.core_lv],
-			"en": en, "pl": pl}
+			"en": en, "pl": pl, "n": _seq}
 		if d.spawn_q.size() != _qsig:
 			_qsig = d.spawn_q.size()
 			var q := []
 			for x in d.spawn_q:
 				q.append([x["t"], x["side"], 1 if x.get("boss", false) or x.get("awak", false) else 0])
 			s["q"] = q
-		send_all(s, true)
+		# a crowded night no longer fits one packet (MTU about 1400 bytes): then it goes reliable, in pieces;
+		# the numbers keep an older snapshot from overwriting a newer one
+		send_all(s, var_to_bytes(s).size() <= 1200)
 		snaps += 1
 	if _bld_t <= 0.0:
 		_bld_t = 0.3
@@ -406,6 +526,7 @@ func _client_msg(d: Dictionary) -> void:
 		host_name = str(d.get("host", ""))
 		_load_world(d["init"])
 		status = host_name + Data.L3(" 님의 캠프에 들어왔어요", "'s camp — joined", " 的营地 — 已加入")
+		game.on_joined_camp()
 		game.toast(host_name + Data.L3(" 님의 캠프에 들어왔어요! 세계와 건물은 함께 쓰고, 금화·장비·강화는 각자 관리해요",
 			"'s camp — you're in! The world and buildings are shared; gold, gear and upgrades are your own",
 			" 的营地 — 加入成功！世界和建筑共用，金币、装备和强化各自管理"), 4.2)
@@ -432,6 +553,11 @@ func _client_msg(d: Dictionary) -> void:
 			game.toast(Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + game.nights.aff_name() + " — " + game.nights.aff_desc(), 4.6)
 	elif d.has("hurt"):
 		game.player.hurt(float(d["hurt"]))
+	elif d.has("sides"):
+		game.director.sides.assign(d["sides"])
+	elif d.has("slam"):
+		var a: Array = d["slam"]
+		_slam_fx(Vector2(a[0], a[1]), int(a[2]) == 1)
 	elif d.has("bfail"):
 		game.gold += int(d["bfail"])
 		game.toast(Data.L3("거기에는 지을 수 없었어요 (금화를 돌려받았어요)", "Could not build there (gold refunded)", "无法在那里建造（已退还金币）"), 1.8)
@@ -491,6 +617,10 @@ func _apply_bld(b: Dictionary) -> void:
 
 
 func _apply_snap(d: Dictionary) -> void:
+	var n := int(d.get("n", 0))
+	if n != 0 and n <= _seq:
+		return
+	_seq = n
 	snaps += 1
 	var s: Array = d["s"]
 	var dr: RoundDirector = game.director

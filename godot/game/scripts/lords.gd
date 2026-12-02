@@ -45,6 +45,9 @@ func _spawn(b: Dictionary) -> void:
 	e.fb_t = 3.0
 
 
+var slam_hits := 0              # slams that landed on a friend (tests)
+
+
 func tick(dt: float) -> void:
 	var d: RoundDirector = game.director
 	var p: Player = game.player
@@ -57,11 +60,14 @@ func tick(dt: float) -> void:
 				_spawn(b)
 			continue
 		e.fb_t -= dt
+		# multiplayer: the nearest living hero, friends included (net.gd target_for)
+		p = game.net.target_for(e.position)
 		var dp := p.position.distance_to(e.position)
 		if e.fb_t <= 0.0 and dp < 6.0 * T and p.dead <= 0.0:
 			e.fb_t = 4.5
 			e.slam = {"p": p.position, "t": 0.9}
 			game.fx.ring(p.position, 2.2 * T, Color("#ff6a4a"), 0.9, true)
+			game.net.slam(p.position, false)
 		if not e.slam.is_empty():
 			e.slam["t"] -= dt
 			if e.slam["t"] <= 0.0:
@@ -70,8 +76,13 @@ func tick(dt: float) -> void:
 				game.fx.ring(at, 2.2 * T, Color("#ff8a5a"), 0.3)
 				game.fx.burst(at, Color("#ff8a5a"), 18)
 				game.shake(4)
-				if p.dead <= 0.0 and p.position.distance_to(at) < 2.2 * T:
-					p.hurt(float(e.st.get("dmg", 5)) * e.m * 1.8)
+				game.net.slam(at, true)
+				# everyone under it is hit; a friend's hit goes to their game, which applies their armour
+				for h in game.net.heroes():
+					if h.dead <= 0.0 and h.position.distance_to(at) < 2.2 * T:
+						if h is GhostBody:
+							slam_hits += 1
+						h.hurt(float(e.st.get("dmg", 5)) * e.m * 1.8)
 
 
 ## killEnemy wrapper: level up, back in 2 rounds; stones 3 + lv, a soul, 40·lv·(1 + day × 0.1) gold,

@@ -86,3 +86,56 @@ Steam으로 실행하면 '친구와 함께하기'가 Steam 로비로 바뀌어�
 
 ## AI 생성 콘텐츠 기록 (스팀 공개용)
 - 디펜스판 직업 캐릭터 그림 17종×3단계(`defense/img/cls/`): ChatGPT 이미지 생성(OpenAI)으로 만들고, 잘라서 게임에 넣음 (2026-12-02). 현재 그림자 추적자 3차와 금화 수집가 1·2차는 임시로 다른 단계 그림을 씀. Godot판도 같은 파일을 `godot/game/assets/cls/`로 복사해 씀.
+
+
+## Godot판 (캠프 서바이버: 디펜스, `godot/game/`)
+위 1–6은 Electron판 이야기예요. Godot판은 GodotSteam 4.24(Steamworks SDK 1.65, `godot/game/addons/godotsteam/`)로 같은 일을 해요. 구조는 다 만들어져 있고, 아래만 채우면 돼요.
+
+### 앱 ID 바꾸기
+- 지금은 Valve 공용 시험 앱 **480(Spacewar)** 으로 되어 있어요. App ID가 나오면 `godot/game/autoload/steam_link.gd`의 `const APP_ID := 480`을 바꿔요
+- Steam 밖에서 시험할 때는 exe 옆에 `steam_appid.txt`(App ID 숫자 한 줄)를 두면 돼요. 출시 빌드에는 넣지 않아요
+- Steam 없이 켜거나(`--no-steam`) Steam이 꺼져 있으면 업적·클라우드·로비 없이 그대로 돌아가요
+
+### 빌드 올리기
+- Godot에서 **Windows** 내보내기 → `godot/build/windows/`에 3개 파일이 생겨요. 이 폴더 통째로 depot에 올려요
+  - `CampSurvivorDefense.exe` (게임 데이터가 안에 들어 있는 실행 파일 하나)
+  - `libgodotsteam.windows.template_release.x86_64.dll`, `steam_api64.dll` (Steam 연동, exe 옆에 있어야 해요)
+- 실행 옵션: `CampSurvivorDefense.exe`
+- 명령줄로 내보내기: `godot --headless --path godot/game --export-release "Windows" ../build/windows/CampSurvivorDefense.exe`
+
+### 클라우드
+- 게임이 Steam Remote Storage API로 직접 올리고 받아요(Auto-Cloud 설정 불필요): `settings.cfg`, `mp_char.cfg`
+- 앱 관리 → 클라우드: 바이트 할당량 1MB, 파일 수 10이면 충분해요
+- 새 PC에 파일이 없으면 시작할 때 클라우드에서 받아 와요. "설정 → 내 데이터 삭제"는 클라우드 사본도 지워요
+
+### 업적 (Godot판)
+앱 관리 → 통계 및 업적 → 업적에 아래 API 이름 그대로 등록해요. 게임은 이 이름으로 달성 신호를 보내요(`godot/game/scripts/achievements.gd`).
+
+| API 이름 | 한국어 | English | 中文 | 조건 |
+|---|---|---|---|---|
+| ACH_D3 | 첫 고비 | First Hurdle | 第一道坎 | 라운드 3 아침까지 버티기 |
+| ACH_D7 | 일주일 생존 | One Week Survived | 生存一周 | 라운드 7 아침 |
+| ACH_D15 | 버티는 자 | Endurer | 坚守者 | 라운드 15 아침 |
+| ACH_D30 | 불을 지키는 자 | Keeper of the Fire | 守火人 | 라운드 30 아침 |
+| ACH_D50 | 꺼지지 않는 화톳불 | Undying Bonfire | 不灭篝火 | 라운드 50 아침 |
+| ACH_D100 | 백 일의 불꽃 | Hundred-Day Flame | 百日之焰 | 라운드 100 아침 |
+| ACH_K100 | 사냥꾼 | Hunter | 猎人 | 몬스터 100마리 처치 |
+| ACH_K500 | 전사 | Warrior | 战士 | 몬스터 500마리 처치 |
+| ACH_K2000 | 학살자 | Slayer | 屠戮者 | 몬스터 2000마리 처치 |
+| ACH_B_CHIEF | 검은 부적 | The Black Charm | 黑色护符 | 고블린 족장 처치 |
+| ACH_LORD | 숲의 주인을 꺾다 | Lord Toppler | 击败森林之主 | 숲의 고정 보스 처치 |
+| ACH_LORDALL | 숲의 평정 | Forest Pacified | 平定森林 | 고정 보스 4종 모두 처치 |
+| ACH_T10 | 탑 오르기 | Climbing the Tower | 登塔 | 도전의 탑 10층 |
+| ACH_T25 | 구름 위로 | Above the Clouds | 云端之上 | 도전의 탑 25층 |
+| ACH_T50 | 정상의 주인 | Master of the Summit | 登顶之主 | 도전의 탑 50층 |
+| ACH_PROMO2 | 첫 전직 | First Promotion | 首次转职 | 2차 전직 |
+| ACH_PROMO3 | 마지막 전직 | Final Promotion | 最终转职 | 3차 전직 |
+| ACH_COOP | 함께 지킨 밤 | Night Held Together | 共守之夜 | 함께하기로 라운드 1번 막기 |
+
+아이콘은 업적마다 달성/미달성 64×64 2장이 필요해요.
+
+### 친구와 함께하기 (Steam 로비)
+- Steam으로 실행하면 함께하기(J) 창에 **Steam 친구와 방 열기**가 생겨요. 방을 열면 Steam 초대 창이 뜨고, 방 안에서는 **Steam 친구 초대** 버튼으로 다시 열 수 있어요
+- 친구는 초대를 수락하거나 친구 목록의 **게임 참가**를 누르면 돼요. 게임이 꺼져 있으면 Steam이 `+connect_lobby`로 켜고, 직업을 고른 뒤 바로 그 방으로 들어가요
+- 연결은 Steam 중계(SteamMultiplayerPeer)로 해서 IP를 주고받지 않아요. 같은 네트워크용 주소 방(ENet)도 그대로 있어요
+- 아직 실제 Steam 계정 두 개로는 시험하지 못했어요(App ID·로그인 필요). 시험: Steam에 로그인한 PC에서 `godot --path godot/game -- --class=warrior --steam-test`(클라우드 왕복·업적 조회·로비 열기를 출력), 그다음 친구 계정 PC에서 초대 수락

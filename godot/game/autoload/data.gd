@@ -19,8 +19,14 @@ func _ready() -> void:
 	_load_all()
 
 
+## First run (no saved language yet): the system's language — on the web the browser's — Korean or Chinese
+## (simplified or traditional), otherwise English. main.gd then applies the one saved in settings.cfg.
 func _detect_lang() -> String:
-	var l := OS.get_locale_language()
+	return lang_for(OS.get_locale())
+
+
+static func lang_for(locale: String) -> String:
+	var l := locale.to_lower().replace("-", "_").get_slice("_", 0)
 	if l == "ko" or l == "zh":
 		return l
 	return "en"

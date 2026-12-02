@@ -32,7 +32,7 @@ var build_btn: Button
 var opt_btn: Button
 var net_btn: Button
 var net_panel: NetPanel
-var opt_box: PanelContainer      # settings: sound, enhanced graphics, screen shake (keys M · O · U)
+var opt_box: PanelContainer      # settings: sound, graphics, shake (M · O · U), language (F2), full screen (F11), delete my data
 var _opt := {}
 var _clear_ask := false          # the Clear settings button asks once before deleting
 var tray: BuildTray
@@ -161,11 +161,14 @@ func _build_opts() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	opt_box.add_child(v)
-	for k in ["sound", "gfx", "shake"]:
+	for k in ["sound", "gfx", "shake", "lang", "full"]:
 		var b := _button()
 		remove_child(b)
 		v.add_child(b)
-		b.pressed.connect(func(): game.toggle_opt(k))
+		match k:
+			"lang": b.pressed.connect(func(): game.next_lang())
+			"full": b.pressed.connect(func(): game.set_full(not game.full))
+			_: b.pressed.connect(func(): game.toggle_opt(k))
 		_opt[k] = b
 	var cb := _button()
 	remove_child(cb)
@@ -173,7 +176,7 @@ func _build_opts() -> void:
 	cb.pressed.connect(func():
 		if _clear_ask:
 			_clear_ask = false
-			game.clear_settings()
+			game.clear_data()
 		else:
 			_clear_ask = true
 		refresh())
@@ -433,16 +436,31 @@ func refresh() -> void:
 		return Data.L3("켬", "on", "开") if on else Data.L3("끔", "off", "关")
 	(_opt["sound"] as Button).text = Data.L3("소리", "Sound", "声音") + ": " + on_off.call(game.sfx.on) + " (M)"
 	(_opt["gfx"] as Button).text = Data.L3("고급 그래픽 (빛 번짐·색감)", "Enhanced graphics (glow, colour)", "高级画质（光晕、色调）") + ": " + on_off.call(game.gfx_on) + " (O)"
-	(_opt["clear"] as Button).text = Data.L3("정말 지울까요? 한 번 더 누르면 지워요", "Really delete? Press again to delete", "确定删除吗？再按一次删除") if _clear_ask 		else Data.L3("이 기기에 저장된 설정 지우기", "Delete settings saved on this device", "删除保存在本设备上的设置")
+	(_opt["clear"] as Button).text = Data.L3("정말 지울까요? 한 번 더 누르면 모두 지워요",
+		"Really delete it all? Press again", "确定全部删除吗？再按一次") if _clear_ask 		else Data.L3("내 데이터 삭제 (이 기기에 저장된 모든 것)", "Delete my data (everything saved on this device)", "删除我的数据（本设备上保存的全部内容）")
+	(_opt["lang"] as Button).text = Data.L3("언어", "Language", "语言") + ": " + Data.L3("한국어", "English", "中文") + " (F2)"
+	(_opt["full"] as Button).visible = game.can_full()
+	(_opt["full"] as Button).text = Data.L3("전체 화면", "Full screen", "全屏") + ": " + on_off.call(game.full) + " (F11)"
 	(_opt["shake"] as Button).text = Data.L3("화면 흔들림·멈칫", "Screen shake · hit-stop", "屏幕震动·顿帧") + ": " + on_off.call(game.shake_on) + " (U)"
+	# the column stops above the round touch buttons (or the screen edge) and goes on in a second column to its
+	# left, so short landscape phones and a folded phone's cover screen keep every button reachable
 	var colw := 0.0
+	var top := y
+	var x_right := right
+	var y_max := s.y - (TouchUI.BOTTOM + TouchUI.BTN + 8.0 if Controls.touch_mode else 8.0)
+	var col_w := 0.0
 	for b in [talk_btn, night_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
 		if not b.visible:
 			continue
 		b.size = Vector2.ZERO
 		var w: float = b.get_combined_minimum_size().x
-		b.position = Vector2(right - w, y)
-		colw = maxf(colw, w)
+		if y + b.get_combined_minimum_size().y > y_max and y > top:
+			x_right -= col_w + 8.0
+			y = top
+			col_w = 0.0
+		b.position = Vector2(x_right - w, y)
+		col_w = maxf(col_w, w)
+		colw = maxf(colw, right - x_right + w)
 		y += 40.0
 	if opt_box.visible:
 		# left of the button column, its bottom level with the Settings button
