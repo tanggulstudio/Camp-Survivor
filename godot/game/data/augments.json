@@ -1,0 +1,515 @@
+{
+ "ko": [
+  {
+   "id": "atk",
+   "ic": "⚔️",
+   "pk": "atk",
+   "v": 0.12,
+   "n": "날카로운 칼날",
+   "d": "공격력 +12%"
+  },
+  {
+   "id": "hp",
+   "ic": "❤️",
+   "pk": "hp",
+   "v": 0.15,
+   "n": "굳센 몸",
+   "d": "최대 체력 +15%"
+  },
+  {
+   "id": "aspd",
+   "ic": "💨",
+   "pk": "aspd",
+   "v": 0.1,
+   "n": "빠른 손",
+   "d": "공격 속도 +10%"
+  },
+  {
+   "id": "crit",
+   "ic": "🎯",
+   "pk": "crit",
+   "v": 8,
+   "n": "급소 찌르기",
+   "d": "치명타 확률 +8%"
+  },
+  {
+   "id": "multi",
+   "ic": "🏹",
+   "pk": "multi",
+   "v": 1,
+   "n": "한 명 더",
+   "d": "다중 공격 +1명 (없으면 2명부터)"
+  },
+  {
+   "id": "bounce",
+   "ic": "⚡",
+   "pk": "bounce",
+   "v": 2,
+   "n": "튕기는 일격",
+   "d": "튕기는 공격 +2번"
+  },
+  {
+   "id": "splash",
+   "ic": "💥",
+   "pk": "splash",
+   "v": 0.6,
+   "n": "충격파",
+   "d": "맞은 적 주변 0.6칸에 40% 피해 (겹치면 넓어짐)"
+  },
+  {
+   "id": "leech",
+   "ic": "🩸",
+   "pk": "leech",
+   "v": 0.04,
+   "n": "흡혈",
+   "d": "준 피해의 4% 회복"
+  },
+  {
+   "id": "cdr",
+   "ic": "⏱️",
+   "pk": "cdr",
+   "v": 0.08,
+   "n": "집중",
+   "d": "재사용 대기 -8%"
+  },
+  {
+   "id": "wall",
+   "ic": "🧱",
+   "n": "단단한 벽",
+   "d": "벽 체력 +40%, 모든 건물 수리"
+  },
+  {
+   "id": "spike",
+   "ic": "🌵",
+   "n": "독 가시",
+   "d": "가시 함정 피해 +60%"
+  },
+  {
+   "id": "cheap",
+   "ic": "🪙",
+   "pk": "cheap",
+   "v": 0.08,
+   "max": 3,
+   "n": "알뜰한 설계",
+   "d": "건물 값 -8%"
+  },
+  {
+   "id": "guard",
+   "ic": "🛡️",
+   "n": "지원군",
+   "d": "계속 곁에서 싸우는 경비병 +1"
+  },
+  {
+   "id": "summ",
+   "ic": "🌀",
+   "pk": "summ",
+   "v": 0.2,
+   "n": "동료의 결의",
+   "d": "소환수·경비병 피해 +20%"
+  },
+  {
+   "id": "gold",
+   "ic": "💰",
+   "pk": "gold",
+   "v": 0.15,
+   "n": "현상금",
+   "d": "처치 금화 +15%"
+  },
+  {
+   "id": "irate",
+   "ic": "🏦",
+   "max": 3,
+   "n": "복리",
+   "d": "이자율 +2% (기본 5%)"
+  },
+  {
+   "id": "stones",
+   "ic": "💎",
+   "n": "광맥 발견",
+   "d": "강화석 +5 지금 받기"
+  },
+  {
+   "id": "soul",
+   "ic": "👻",
+   "min": 8,
+   "n": "떠도는 혼",
+   "d": "보스의 혼 +1 지금 받기"
+  },
+  {
+   "id": "core",
+   "ic": "🔥",
+   "n": "타오르는 불꽃",
+   "d": "화톳불 최대 체력 +20%, 전부 회복"
+  },
+  {
+   "id": "coreregen",
+   "ic": "🕯️",
+   "pk": "coreregen",
+   "v": 0.002,
+   "n": "꺼지지 않는 심지",
+   "d": "밤마다 화톳불이 초당 0.2% 회복"
+  },
+  {
+   "id": "ticket",
+   "ic": "🎟️",
+   "n": "탑의 초대장",
+   "d": "탑 입장권 +1"
+  },
+  {
+   "id": "deal",
+   "ic": "😈",
+   "risk": 1,
+   "n": "악마와의 거래",
+   "d": "지금 금화 +150, 대신 적 수 +10%"
+  },
+  {
+   "id": "glass",
+   "ic": "🗡️",
+   "risk": 1,
+   "n": "유리 칼날",
+   "d": "공격력 +30%, 대신 최대 체력 -15%"
+  }
+ ],
+ "en": [
+  {
+   "id": "atk",
+   "ic": "⚔️",
+   "pk": "atk",
+   "v": 0.12,
+   "n": "Sharp Edge",
+   "d": "ATK +12%"
+  },
+  {
+   "id": "hp",
+   "ic": "❤️",
+   "pk": "hp",
+   "v": 0.15,
+   "n": "Sturdy Body",
+   "d": "Max HP +15%"
+  },
+  {
+   "id": "aspd",
+   "ic": "💨",
+   "pk": "aspd",
+   "v": 0.1,
+   "n": "Quick Hands",
+   "d": "Attack speed +10%"
+  },
+  {
+   "id": "crit",
+   "ic": "🎯",
+   "pk": "crit",
+   "v": 8,
+   "n": "Weak Spot",
+   "d": "Crit chance +8%"
+  },
+  {
+   "id": "multi",
+   "ic": "🏹",
+   "pk": "multi",
+   "v": 1,
+   "n": "One More Target",
+   "d": "Multi-attack +1 target (starts at 2)"
+  },
+  {
+   "id": "bounce",
+   "ic": "⚡",
+   "pk": "bounce",
+   "v": 2,
+   "n": "Ricochet",
+   "d": "Ricochet +2 bounces"
+  },
+  {
+   "id": "splash",
+   "ic": "💥",
+   "pk": "splash",
+   "v": 0.6,
+   "n": "Shockwave",
+   "d": "40% splash in 0.6 tiles (stacks wider)"
+  },
+  {
+   "id": "leech",
+   "ic": "🩸",
+   "pk": "leech",
+   "v": 0.04,
+   "n": "Lifesteal",
+   "d": "Heal 4% of damage dealt"
+  },
+  {
+   "id": "cdr",
+   "ic": "⏱️",
+   "pk": "cdr",
+   "v": 0.08,
+   "n": "Focus",
+   "d": "Cooldowns −8%"
+  },
+  {
+   "id": "wall",
+   "ic": "🧱",
+   "n": "Reinforced Walls",
+   "d": "Walls +40% HP, repair everything"
+  },
+  {
+   "id": "spike",
+   "ic": "🌵",
+   "n": "Venom Spikes",
+   "d": "Spike traps +60% damage"
+  },
+  {
+   "id": "cheap",
+   "ic": "🪙",
+   "pk": "cheap",
+   "v": 0.08,
+   "max": 3,
+   "n": "Thrifty Design",
+   "d": "Buildings −8% cost"
+  },
+  {
+   "id": "guard",
+   "ic": "🛡️",
+   "n": "Reinforcement",
+   "d": "A permanent guard joins you"
+  },
+  {
+   "id": "summ",
+   "ic": "🌀",
+   "pk": "summ",
+   "v": 0.2,
+   "n": "Ally Resolve",
+   "d": "Summons and guards +20% damage"
+  },
+  {
+   "id": "gold",
+   "ic": "💰",
+   "pk": "gold",
+   "v": 0.15,
+   "n": "Bounty",
+   "d": "Kill gold +15%"
+  },
+  {
+   "id": "irate",
+   "ic": "🏦",
+   "max": 3,
+   "n": "Compound Interest",
+   "d": "Interest rate +2% (base 5%)"
+  },
+  {
+   "id": "stones",
+   "ic": "💎",
+   "n": "Ore Vein",
+   "d": "Get 5 upgrade stones now"
+  },
+  {
+   "id": "soul",
+   "ic": "👻",
+   "min": 8,
+   "n": "Wandering Soul",
+   "d": "Get 1 boss soul now"
+  },
+  {
+   "id": "core",
+   "ic": "🔥",
+   "n": "Roaring Flame",
+   "d": "Campfire max HP +20%, full heal"
+  },
+  {
+   "id": "coreregen",
+   "ic": "🕯️",
+   "pk": "coreregen",
+   "v": 0.002,
+   "n": "Everlasting Wick",
+   "d": "Campfire heals 0.2%/s at night"
+  },
+  {
+   "id": "ticket",
+   "ic": "🎟️",
+   "n": "Tower Invitation",
+   "d": "Tower ticket +1"
+  },
+  {
+   "id": "deal",
+   "ic": "😈",
+   "risk": 1,
+   "n": "Devil's Deal",
+   "d": "+150 gold now, but +10% enemies"
+  },
+  {
+   "id": "glass",
+   "ic": "🗡️",
+   "risk": 1,
+   "n": "Glass Blade",
+   "d": "+30% ATK, but −15% max HP"
+  }
+ ],
+ "zh": [
+  {
+   "id": "atk",
+   "ic": "⚔️",
+   "pk": "atk",
+   "v": 0.12,
+   "n": "锋利刀刃",
+   "d": "攻击+12%"
+  },
+  {
+   "id": "hp",
+   "ic": "❤️",
+   "pk": "hp",
+   "v": 0.15,
+   "n": "强健体魄",
+   "d": "最大生命+15%"
+  },
+  {
+   "id": "aspd",
+   "ic": "💨",
+   "pk": "aspd",
+   "v": 0.1,
+   "n": "快手",
+   "d": "攻速+10%"
+  },
+  {
+   "id": "crit",
+   "ic": "🎯",
+   "pk": "crit",
+   "v": 8,
+   "n": "要害",
+   "d": "暴击率+8%"
+  },
+  {
+   "id": "multi",
+   "ic": "🏹",
+   "pk": "multi",
+   "v": 1,
+   "n": "多一个目标",
+   "d": "多重攻击+1（没有则从2个开始）"
+  },
+  {
+   "id": "bounce",
+   "ic": "⚡",
+   "pk": "bounce",
+   "v": 2,
+   "n": "弹射一击",
+   "d": "弹射+2次"
+  },
+  {
+   "id": "splash",
+   "ic": "💥",
+   "pk": "splash",
+   "v": 0.6,
+   "n": "冲击波",
+   "d": "命中周围0.6格40%伤害（叠加变大）"
+  },
+  {
+   "id": "leech",
+   "ic": "🩸",
+   "pk": "leech",
+   "v": 0.04,
+   "n": "吸血",
+   "d": "回复造成伤害的4%"
+  },
+  {
+   "id": "cdr",
+   "ic": "⏱️",
+   "pk": "cdr",
+   "v": 0.08,
+   "n": "专注",
+   "d": "冷却-8%"
+  },
+  {
+   "id": "wall",
+   "ic": "🧱",
+   "n": "坚固城墙",
+   "d": "墙壁生命+40%，修复所有建筑"
+  },
+  {
+   "id": "spike",
+   "ic": "🌵",
+   "n": "毒刺",
+   "d": "尖刺陷阱伤害+60%"
+  },
+  {
+   "id": "cheap",
+   "ic": "🪙",
+   "pk": "cheap",
+   "v": 0.08,
+   "max": 3,
+   "n": "节俭设计",
+   "d": "建筑费用-8%"
+  },
+  {
+   "id": "guard",
+   "ic": "🛡️",
+   "n": "援军",
+   "d": "一名守卫永久加入"
+  },
+  {
+   "id": "summ",
+   "ic": "🌀",
+   "pk": "summ",
+   "v": 0.2,
+   "n": "同伴决心",
+   "d": "召唤物与守卫伤害+20%"
+  },
+  {
+   "id": "gold",
+   "ic": "💰",
+   "pk": "gold",
+   "v": 0.15,
+   "n": "赏金",
+   "d": "击杀金币+15%"
+  },
+  {
+   "id": "irate",
+   "ic": "🏦",
+   "max": 3,
+   "n": "复利",
+   "d": "利率+2%（基础5%）"
+  },
+  {
+   "id": "stones",
+   "ic": "💎",
+   "n": "发现矿脉",
+   "d": "立即获得5个强化石"
+  },
+  {
+   "id": "soul",
+   "ic": "👻",
+   "min": 8,
+   "n": "游荡之魂",
+   "d": "立即获得1个首领之魂"
+  },
+  {
+   "id": "core",
+   "ic": "🔥",
+   "n": "熊熊烈火",
+   "d": "篝火最大生命+20%并回满"
+  },
+  {
+   "id": "coreregen",
+   "ic": "🕯️",
+   "pk": "coreregen",
+   "v": 0.002,
+   "n": "不灭灯芯",
+   "d": "夜间篝火每秒回复0.2%"
+  },
+  {
+   "id": "ticket",
+   "ic": "🎟️",
+   "n": "塔的邀请",
+   "d": "塔入场券+1"
+  },
+  {
+   "id": "deal",
+   "ic": "😈",
+   "risk": 1,
+   "n": "恶魔交易",
+   "d": "立即+150金币，但敌人数量+10%"
+  },
+  {
+   "id": "glass",
+   "ic": "🗡️",
+   "risk": 1,
+   "n": "玻璃之刃",
+   "d": "攻击+30%，但最大生命-15%"
+  }
+ ]
+}

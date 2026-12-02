@@ -1,0 +1,31 @@
+## Headless checks for stage 1. Run: godot --headless --path godot/game -s res://tests/smoke.gd
+extends SceneTree
+
+func _init() -> void:
+	var fails := 0
+	var w := WorldMap.new()
+	w.seed_v = 12345
+	# reference values from the web vnoise() with WSEED=12345
+	for p in [[3.3, 7.9], [-2.5, 11.1], [14.28, 0.5]]:
+		print("vnoise(%s,%s)=%.12f" % [p[0], p[1], w.vnoise(p[0], p[1])])
+	var t0 := Time.get_ticks_msec()
+	w.generate(12345)
+	print("generate ms=", Time.get_ticks_msec() - t0)
+	# rock rim blocks, town square is open, campfire cell blocks
+	if not w.is_solid_cell(0, 0): fails += 1; print("FAIL corner open")
+	if w.is_solid_cell(WorldMap.CX + 3, WorldMap.CY): fails += 1; print("FAIL town blocked")
+	if not w.is_solid_cell(WorldMap.CX, WorldMap.CY): fails += 1; print("FAIL campfire open")
+	# walking east from the centre stops before the rim
+	var x := (WorldMap.CX + 0.5) * WorldMap.T
+	var y := (WorldMap.CY + 2.5) * WorldMap.T
+	for i in 20000:
+		if w.hits(x + 2.0, y, Rules.P_RADIUS): break
+		x += 2.0
+	var tiles := x / WorldMap.T - WorldMap.CX
+	# the warped rim can sit past the map edge on some bearings; either one must stop the hero
+	print("stopped at %.1f tiles east (R5 %.1f, map edge %d)" % [tiles, WorldMap.R[4], WorldMap.N / 2])
+	if tiles < 150 or tiles > 200: fails += 1; print("FAIL rim")
+	print("regions near centre/east:", w.region[WorldMap.CY * WorldMap.N + WorldMap.CX], " ", w.region[WorldMap.CY * WorldMap.N + WorldMap.CX + 100])
+	print("RESULT ", "OK" if fails == 0 else "FAIL %d" % fails)
+	w.free()
+	quit(fails)

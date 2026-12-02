@@ -1,0 +1,53 @@
+{
+ "ko": {
+  "power": {
+   "ic": "🔴",
+   "col": "#ff6a4a",
+   "n": "힘의 구슬"
+  },
+  "heal": {
+   "ic": "🟢",
+   "col": "#6ae08a",
+   "n": "치유의 구슬"
+  },
+  "gold": {
+   "ic": "🟡",
+   "col": "#ffd23a",
+   "n": "황금 구슬"
+  }
+ },
+ "en": {
+  "power": {
+   "ic": "🔴",
+   "col": "#ff6a4a",
+   "n": "Power Orb"
+  },
+  "heal": {
+   "ic": "🟢",
+   "col": "#6ae08a",
+   "n": "Healing Orb"
+  },
+  "gold": {
+   "ic": "🟡",
+   "col": "#ffd23a",
+   "n": "Gold Orb"
+  }
+ },
+ "zh": {
+  "power": {
+   "ic": "🔴",
+   "col": "#ff6a4a",
+   "n": "力量宝珠"
+  },
+  "heal": {
+   "ic": "🟢",
+   "col": "#6ae08a",
+   "n": "治愈宝珠"
+  },
+  "gold": {
+   "ic": "🟡",
+   "col": "#ffd23a",
+   "n": "黄金宝珠"
+  }
+ }
+}

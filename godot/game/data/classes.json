@@ -1,0 +1,899 @@
+{
+ "ko": {
+  "warrior": {
+   "ic": "🛡️",
+   "col": "#c0473a",
+   "w": "lance",
+   "n": [
+    "전사",
+    "기사",
+    "성기사"
+   ],
+   "d": "튼튼한 몸으로 맨 앞에서 버티는 창잡이",
+   "sk": [
+    "charge",
+    "skewer",
+    "warcry",
+    "judgment"
+   ]
+  },
+  "archer": {
+   "ic": "🏹",
+   "col": "#3f8a4a",
+   "w": "bow",
+   "n": [
+    "궁수",
+    "레인저",
+    "바람의 사수"
+   ],
+   "d": "멀리서 여러 적을 한꺼번에 쏘는 활잡이",
+   "sk": [
+    "rain",
+    "pierce",
+    "snipe",
+    "arrowstorm"
+   ]
+  },
+  "engineer": {
+   "ic": "🔧",
+   "col": "#c08a2a",
+   "w": "hammer",
+   "n": [
+    "기술자",
+    "포병",
+    "대기공사"
+   ],
+   "d": "직접 포탑과 대포를 깔아 싸우는 기술자",
+   "sk": [
+    "turret",
+    "repair",
+    "overclock",
+    "mech"
+   ]
+  },
+  "tamer": {
+   "ic": "👺",
+   "col": "#6a9a3a",
+   "w": "boom",
+   "n": [
+    "고블린 조련사",
+    "고블린 대장",
+    "고블린 군주"
+   ],
+   "d": "길들인 고블린 무리와 함께 싸워요",
+   "sk": [
+    "gobsum",
+    "gobbomb",
+    "gobhorde",
+    "gobking"
+   ]
+  },
+  "merchant": {
+   "ic": "💰",
+   "col": "#d8b040",
+   "w": "star",
+   "n": [
+    "상인",
+    "거상",
+    "황금 상회주"
+   ],
+   "d": "가진 금화가 곧 힘이 되는 장사꾼",
+   "sk": [
+    "coinshot",
+    "hire",
+    "bribe",
+    "goldrain"
+   ]
+  },
+  "berserker": {
+   "ic": "🪓",
+   "col": "#8a1e1e",
+   "w": "sword",
+   "n": [
+    "광전사",
+    "피의 투사",
+    "전쟁광"
+   ],
+   "d": "다칠수록 무서워지는 전사",
+   "sk": [
+    "rage",
+    "whirl",
+    "bloodlust",
+    "ragnarok"
+   ]
+  },
+  "shifter": {
+   "ic": "🐺",
+   "col": "#4a7a6a",
+   "w": "staff",
+   "n": [
+    "변신술사",
+    "환수사",
+    "대자연의 화신"
+   ],
+   "d": "늑대·곰·용으로 변신하는 술사",
+   "sk": [
+    "wolfform",
+    "bearform",
+    "thornfield",
+    "dragonform"
+   ]
+  },
+  "summoner": {
+   "ic": "📖",
+   "col": "#7a4ab0",
+   "w": "book",
+   "n": [
+    "소환술사",
+    "정령술사",
+    "차원 군주"
+   ],
+   "d": "정령과 골렘을 부려 싸워요",
+   "sk": [
+    "summon",
+    "sgolem",
+    "sfairy",
+    "legion"
+   ]
+  },
+  "priest": {
+   "ic": "✝️",
+   "col": "#e8d8a0",
+   "w": "staff",
+   "n": [
+    "성직자",
+    "사제",
+    "대주교"
+   ],
+   "d": "자신과 화톳불을 치유하는 성직자",
+   "sk": [
+    "heal",
+    "holybolt",
+    "sanctuary",
+    "divine"
+   ]
+  },
+  "frostmage": {
+   "ic": "❄️",
+   "col": "#7ac8f0",
+   "w": "ice",
+   "n": [
+    "빙결술사",
+    "서리 마법사",
+    "얼음 군주"
+   ],
+   "d": "적을 얼려 길목을 막는 마법사",
+   "sk": [
+    "iceshard",
+    "blizzard",
+    "frostnova",
+    "glacier"
+   ]
+  },
+  "stormcaller": {
+   "ic": "⚡",
+   "col": "#a0a8ff",
+   "w": "bolt",
+   "n": [
+    "뇌술사",
+    "폭풍 술사",
+    "천둥의 화신"
+   ],
+   "d": "번개가 적 사이를 튀어 다녀요",
+   "sk": [
+    "spark",
+    "chainbolt",
+    "thunder",
+    "overload"
+   ]
+  },
+  "assassin": {
+   "ic": "🗡️",
+   "col": "#4a4a5a",
+   "w": "star",
+   "n": [
+    "암살자",
+    "독 칼날",
+    "그림자 처형자"
+   ],
+   "d": "약해진 적을 끝장내는 칼잡이",
+   "sk": [
+    "shadow",
+    "venomblade",
+    "smokebomb",
+    "execute"
+   ]
+  },
+  "bard": {
+   "ic": "🎵",
+   "col": "#e07ab0",
+   "w": "boom",
+   "n": [
+    "음유시인",
+    "전쟁 악사",
+    "전설의 가인"
+   ],
+   "d": "노래로 자신과 동료를 북돋아요",
+   "sk": [
+    "hymn",
+    "lullaby",
+    "march",
+    "encore"
+   ]
+  },
+  "ember": {
+   "hid": 1,
+   "piece": "ember",
+   "ic": "🔥",
+   "col": "#ff7a2a",
+   "w": "fire",
+   "n": [
+    "불씨지기",
+    "불씨 수호자",
+    "태양의 화신"
+   ],
+   "d": "[히든] 화톳불과 하나가 된 자",
+   "sk": [
+    "fireball",
+    "inferno",
+    "emberwall",
+    "sunfall"
+   ]
+  },
+  "shadow": {
+   "hid": 1,
+   "piece": "shadow",
+   "ic": "🌑",
+   "col": "#5a3a8a",
+   "w": "star",
+   "n": [
+    "그림자 추적자",
+    "그림자 군주",
+    "밤의 제왕"
+   ],
+   "d": "[히든] 500번의 처치 끝에 그림자가 따르기 시작했어요",
+   "sk": [
+    "fan",
+    "shadow",
+    "clone",
+    "eclipse"
+   ]
+  },
+  "goldking": {
+   "hid": 1,
+   "piece": "gold",
+   "ic": "👑",
+   "col": "#f0c040",
+   "w": "sword",
+   "n": [
+    "금화 수집가",
+    "황금왕",
+    "미다스"
+   ],
+   "d": "[히든] 금화 2000G를 쌓은 자",
+   "sk": [
+    "coinshot",
+    "midas",
+    "bribe",
+    "treasury"
+   ]
+  },
+  "beast": {
+   "hid": 1,
+   "piece": "beast",
+   "ic": "🐾",
+   "col": "#9a6a3a",
+   "w": "hammer",
+   "n": [
+    "야수의 아이",
+    "야수왕",
+    "태고의 포효"
+   ],
+   "d": "[히든] 은빛 송곳니를 받은 야수의 아이",
+   "sk": [
+    "wolfform",
+    "packcall",
+    "roar",
+    "primal"
+   ]
+  }
+ },
+ "en": {
+  "warrior": {
+   "ic": "🛡️",
+   "col": "#c0473a",
+   "w": "lance",
+   "n": [
+    "Warrior",
+    "Knight",
+    "Paladin"
+   ],
+   "d": "A sturdy lancer who holds the front line",
+   "sk": [
+    "charge",
+    "skewer",
+    "warcry",
+    "judgment"
+   ]
+  },
+  "archer": {
+   "ic": "🏹",
+   "col": "#3f8a4a",
+   "w": "bow",
+   "n": [
+    "Archer",
+    "Ranger",
+    "Windstrider"
+   ],
+   "d": "A bowman who shoots many foes at once",
+   "sk": [
+    "rain",
+    "pierce",
+    "snipe",
+    "arrowstorm"
+   ]
+  },
+  "engineer": {
+   "ic": "🔧",
+   "col": "#c08a2a",
+   "w": "hammer",
+   "n": [
+    "Engineer",
+    "Artillerist",
+    "Grand Machinist"
+   ],
+   "d": "Fights by deploying turrets and cannons",
+   "sk": [
+    "turret",
+    "repair",
+    "overclock",
+    "mech"
+   ]
+  },
+  "tamer": {
+   "ic": "👺",
+   "col": "#6a9a3a",
+   "w": "boom",
+   "n": [
+    "Goblin Tamer",
+    "Goblin Captain",
+    "Goblin Overlord"
+   ],
+   "d": "Fights alongside a tamed goblin band",
+   "sk": [
+    "gobsum",
+    "gobbomb",
+    "gobhorde",
+    "gobking"
+   ]
+  },
+  "merchant": {
+   "ic": "💰",
+   "col": "#d8b040",
+   "w": "star",
+   "n": [
+    "Merchant",
+    "Tycoon",
+    "Guild Master"
+   ],
+   "d": "A trader whose gold is his strength",
+   "sk": [
+    "coinshot",
+    "hire",
+    "bribe",
+    "goldrain"
+   ]
+  },
+  "berserker": {
+   "ic": "🪓",
+   "col": "#8a1e1e",
+   "w": "sword",
+   "n": [
+    "Berserker",
+    "Bloodrager",
+    "Warlord"
+   ],
+   "d": "A fighter who grows deadlier as he bleeds",
+   "sk": [
+    "rage",
+    "whirl",
+    "bloodlust",
+    "ragnarok"
+   ]
+  },
+  "shifter": {
+   "ic": "🐺",
+   "col": "#4a7a6a",
+   "w": "staff",
+   "n": [
+    "Shapeshifter",
+    "Beastcaller",
+    "Avatar of the Wild"
+   ],
+   "d": "Turns into wolf, bear and dragon",
+   "sk": [
+    "wolfform",
+    "bearform",
+    "thornfield",
+    "dragonform"
+   ]
+  },
+  "summoner": {
+   "ic": "📖",
+   "col": "#7a4ab0",
+   "w": "book",
+   "n": [
+    "Summoner",
+    "Spiritcaller",
+    "Rift Lord"
+   ],
+   "d": "Commands spirits and golems",
+   "sk": [
+    "summon",
+    "sgolem",
+    "sfairy",
+    "legion"
+   ]
+  },
+  "priest": {
+   "ic": "✝️",
+   "col": "#e8d8a0",
+   "w": "staff",
+   "n": [
+    "Cleric",
+    "Priest",
+    "Archbishop"
+   ],
+   "d": "Heals himself and the campfire",
+   "sk": [
+    "heal",
+    "holybolt",
+    "sanctuary",
+    "divine"
+   ]
+  },
+  "frostmage": {
+   "ic": "❄️",
+   "col": "#7ac8f0",
+   "w": "ice",
+   "n": [
+    "Frost Mage",
+    "Rime Sorcerer",
+    "Ice Sovereign"
+   ],
+   "d": "Freezes foes to hold the lanes",
+   "sk": [
+    "iceshard",
+    "blizzard",
+    "frostnova",
+    "glacier"
+   ]
+  },
+  "stormcaller": {
+   "ic": "⚡",
+   "col": "#a0a8ff",
+   "w": "bolt",
+   "n": [
+    "Stormcaller",
+    "Tempest Mage",
+    "Thunder Avatar"
+   ],
+   "d": "Lightning that leaps between foes",
+   "sk": [
+    "spark",
+    "chainbolt",
+    "thunder",
+    "overload"
+   ]
+  },
+  "assassin": {
+   "ic": "🗡️",
+   "col": "#4a4a5a",
+   "w": "star",
+   "n": [
+    "Assassin",
+    "Venomblade",
+    "Executioner"
+   ],
+   "d": "Finishes off weakened foes",
+   "sk": [
+    "shadow",
+    "venomblade",
+    "smokebomb",
+    "execute"
+   ]
+  },
+  "bard": {
+   "ic": "🎵",
+   "col": "#e07ab0",
+   "w": "boom",
+   "n": [
+    "Bard",
+    "War Minstrel",
+    "Legendary Virtuoso"
+   ],
+   "d": "Songs that lift you and your allies",
+   "sk": [
+    "hymn",
+    "lullaby",
+    "march",
+    "encore"
+   ]
+  },
+  "ember": {
+   "hid": 1,
+   "piece": "ember",
+   "ic": "🔥",
+   "col": "#ff7a2a",
+   "w": "fire",
+   "n": [
+    "Emberkeeper",
+    "Ember Warden",
+    "Avatar of the Sun"
+   ],
+   "d": "[Hidden] One with the campfire",
+   "sk": [
+    "fireball",
+    "inferno",
+    "emberwall",
+    "sunfall"
+   ]
+  },
+  "shadow": {
+   "hid": 1,
+   "piece": "shadow",
+   "ic": "🌑",
+   "col": "#5a3a8a",
+   "w": "star",
+   "n": [
+    "Shadowstalker",
+    "Shadow Lord",
+    "Night Emperor"
+   ],
+   "d": "[Hidden] After 500 kills the shadows obey",
+   "sk": [
+    "fan",
+    "shadow",
+    "clone",
+    "eclipse"
+   ]
+  },
+  "goldking": {
+   "hid": 1,
+   "piece": "gold",
+   "ic": "👑",
+   "col": "#f0c040",
+   "w": "sword",
+   "n": [
+    "Coin Hoarder",
+    "Golden King",
+    "Midas"
+   ],
+   "d": "[Hidden] One who hoarded 2000G",
+   "sk": [
+    "coinshot",
+    "midas",
+    "bribe",
+    "treasury"
+   ]
+  },
+  "beast": {
+   "hid": 1,
+   "piece": "beast",
+   "ic": "🐾",
+   "col": "#9a6a3a",
+   "w": "hammer",
+   "n": [
+    "Wildborn",
+    "Beast King",
+    "Primal Roar"
+   ],
+   "d": "[Hidden] Bearer of the silver fang",
+   "sk": [
+    "wolfform",
+    "packcall",
+    "roar",
+    "primal"
+   ]
+  }
+ },
+ "zh": {
+  "warrior": {
+   "ic": "🛡️",
+   "col": "#c0473a",
+   "w": "lance",
+   "n": [
+    "战士",
+    "骑士",
+    "圣骑士"
+   ],
+   "d": "坚守最前线的枪兵",
+   "sk": [
+    "charge",
+    "skewer",
+    "warcry",
+    "judgment"
+   ]
+  },
+  "archer": {
+   "ic": "🏹",
+   "col": "#3f8a4a",
+   "w": "bow",
+   "n": [
+    "弓手",
+    "游侠",
+    "风之射手"
+   ],
+   "d": "一次射击多个敌人的弓手",
+   "sk": [
+    "rain",
+    "pierce",
+    "snipe",
+    "arrowstorm"
+   ]
+  },
+  "engineer": {
+   "ic": "🔧",
+   "col": "#c08a2a",
+   "w": "hammer",
+   "n": [
+    "工程师",
+    "炮兵",
+    "大机工师"
+   ],
+   "d": "亲手部署炮塔与大炮作战的技师",
+   "sk": [
+    "turret",
+    "repair",
+    "overclock",
+    "mech"
+   ]
+  },
+  "tamer": {
+   "ic": "👺",
+   "col": "#6a9a3a",
+   "w": "boom",
+   "n": [
+    "哥布林驯兽师",
+    "哥布林队长",
+    "哥布林霸主"
+   ],
+   "d": "与驯服的哥布林一同作战",
+   "sk": [
+    "gobsum",
+    "gobbomb",
+    "gobhorde",
+    "gobking"
+   ]
+  },
+  "merchant": {
+   "ic": "💰",
+   "col": "#d8b040",
+   "w": "star",
+   "n": [
+    "商人",
+    "巨商",
+    "黄金商会长"
+   ],
+   "d": "金币就是力量的商人",
+   "sk": [
+    "coinshot",
+    "hire",
+    "bribe",
+    "goldrain"
+   ]
+  },
+  "berserker": {
+   "ic": "🪓",
+   "col": "#8a1e1e",
+   "w": "sword",
+   "n": [
+    "狂战士",
+    "血斗士",
+    "战争狂"
+   ],
+   "d": "越受伤越可怕的战士",
+   "sk": [
+    "rage",
+    "whirl",
+    "bloodlust",
+    "ragnarok"
+   ]
+  },
+  "shifter": {
+   "ic": "🐺",
+   "col": "#4a7a6a",
+   "w": "staff",
+   "n": [
+    "变身术士",
+    "唤兽师",
+    "自然化身"
+   ],
+   "d": "能变身为狼、熊、龙的术士",
+   "sk": [
+    "wolfform",
+    "bearform",
+    "thornfield",
+    "dragonform"
+   ]
+  },
+  "summoner": {
+   "ic": "📖",
+   "col": "#7a4ab0",
+   "w": "book",
+   "n": [
+    "召唤师",
+    "灵术师",
+    "次元君主"
+   ],
+   "d": "驱使灵体与石像作战",
+   "sk": [
+    "summon",
+    "sgolem",
+    "sfairy",
+    "legion"
+   ]
+  },
+  "priest": {
+   "ic": "✝️",
+   "col": "#e8d8a0",
+   "w": "staff",
+   "n": [
+    "牧师",
+    "祭司",
+    "大主教"
+   ],
+   "d": "治愈自身与篝火的牧师",
+   "sk": [
+    "heal",
+    "holybolt",
+    "sanctuary",
+    "divine"
+   ]
+  },
+  "frostmage": {
+   "ic": "❄️",
+   "col": "#7ac8f0",
+   "w": "ice",
+   "n": [
+    "冰霜法师",
+    "霜咒师",
+    "冰之君主"
+   ],
+   "d": "冻结敌人扼守要道的法师",
+   "sk": [
+    "iceshard",
+    "blizzard",
+    "frostnova",
+    "glacier"
+   ]
+  },
+  "stormcaller": {
+   "ic": "⚡",
+   "col": "#a0a8ff",
+   "w": "bolt",
+   "n": [
+    "雷术师",
+    "风暴法师",
+    "雷霆化身"
+   ],
+   "d": "闪电在敌人之间跳跃",
+   "sk": [
+    "spark",
+    "chainbolt",
+    "thunder",
+    "overload"
+   ]
+  },
+  "assassin": {
+   "ic": "🗡️",
+   "col": "#4a4a5a",
+   "w": "star",
+   "n": [
+    "刺客",
+    "毒刃",
+    "处刑者"
+   ],
+   "d": "终结虚弱敌人的刺客",
+   "sk": [
+    "shadow",
+    "venomblade",
+    "smokebomb",
+    "execute"
+   ]
+  },
+  "bard": {
+   "ic": "🎵",
+   "col": "#e07ab0",
+   "w": "boom",
+   "n": [
+    "吟游诗人",
+    "战争乐师",
+    "传奇歌者"
+   ],
+   "d": "以歌声鼓舞自己与同伴",
+   "sk": [
+    "hymn",
+    "lullaby",
+    "march",
+    "encore"
+   ]
+  },
+  "ember": {
+   "hid": 1,
+   "piece": "ember",
+   "ic": "🔥",
+   "col": "#ff7a2a",
+   "w": "fire",
+   "n": [
+    "守火人",
+    "余烬守护者",
+    "太阳化身"
+   ],
+   "d": "[隐藏] 与篝火合一者",
+   "sk": [
+    "fireball",
+    "inferno",
+    "emberwall",
+    "sunfall"
+   ]
+  },
+  "shadow": {
+   "hid": 1,
+   "piece": "shadow",
+   "ic": "🌑",
+   "col": "#5a3a8a",
+   "w": "star",
+   "n": [
+    "暗影追猎者",
+    "暗影君主",
+    "夜之帝王"
+   ],
+   "d": "[隐藏] 斩杀500次后暗影开始追随",
+   "sk": [
+    "fan",
+    "shadow",
+    "clone",
+    "eclipse"
+   ]
+  },
+  "goldking": {
+   "hid": 1,
+   "piece": "gold",
+   "ic": "👑",
+   "col": "#f0c040",
+   "w": "sword",
+   "n": [
+    "金币收藏家",
+    "黄金王",
+    "迈达斯"
+   ],
+   "d": "[隐藏] 积攒了2000G的人",
+   "sk": [
+    "coinshot",
+    "midas",
+    "bribe",
+    "treasury"
+   ]
+  },
+  "beast": {
+   "hid": 1,
+   "piece": "beast",
+   "ic": "🐾",
+   "col": "#9a6a3a",
+   "w": "hammer",
+   "n": [
+    "野兽之子",
+    "兽王",
+    "太古咆哮"
+   ],
+   "d": "[隐藏] 获得银色獠牙的野兽之子",
+   "sk": [
+    "wolfform",
+    "packcall",
+    "roar",
+    "primal"
+   ]
+  }
+ }
+}

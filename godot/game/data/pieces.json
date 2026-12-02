@@ -1,0 +1,80 @@
+{
+ "ko": {
+  "ember": {
+   "ic": "🕯️",
+   "n": "꺼지지 않는 불씨",
+   "h": "보스 라운드에서 화톳불이 한 번도 맞지 않기",
+   "cls": "ember"
+  },
+  "shadow": {
+   "ic": "🗡️",
+   "n": "그림자 조각",
+   "h": "몬스터 500마리 처치",
+   "cls": "shadow"
+  },
+  "gold": {
+   "ic": "🪙",
+   "n": "황금 인장",
+   "h": "아침에 금화 2000G 이상 보유",
+   "cls": "goldking"
+  },
+  "beast": {
+   "ic": "🦷",
+   "n": "은빛 송곳니",
+   "h": "아주 드물게 늑대가 떨어뜨려요",
+   "cls": "beast"
+  }
+ },
+ "en": {
+  "ember": {
+   "ic": "🕯️",
+   "n": "Undying Ember",
+   "h": "Finish a boss round without the campfire taking damage",
+   "cls": "ember"
+  },
+  "shadow": {
+   "ic": "🗡️",
+   "n": "Shadow Shard",
+   "h": "Defeat 500 monsters",
+   "cls": "shadow"
+  },
+  "gold": {
+   "ic": "🪙",
+   "n": "Golden Seal",
+   "h": "Hold 2000G or more at dawn",
+   "cls": "goldking"
+  },
+  "beast": {
+   "ic": "🦷",
+   "n": "Silver Fang",
+   "h": "Very rarely dropped by wolves",
+   "cls": "beast"
+  }
+ },
+ "zh": {
+  "ember": {
+   "ic": "🕯️",
+   "n": "不灭余烬",
+   "h": "在首领回合中篝火未受伤害",
+   "cls": "ember"
+  },
+  "shadow": {
+   "ic": "🗡️",
+   "n": "暗影碎片",
+   "h": "击败500只怪物",
+   "cls": "shadow"
+  },
+  "gold": {
+   "ic": "🪙",
+   "n": "黄金印章",
+   "h": "黎明时持有2000G以上",
+   "cls": "goldking"
+  },
+  "beast": {
+   "ic": "🦷",
+   "n": "银色獠牙",
+   "h": "狼极少掉落",
+   "cls": "beast"
+  }
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "sword": [
+  "club",
+  "cusword",
+  "sword",
+  "ausword",
+  "cosword",
+  "emsword",
+  "dsword",
+  "obsword",
+  "misword"
+ ],
+ "bow": [
+  "hbow",
+  "cubow",
+  "ibow",
+  "aubow",
+  "cobow",
+  "ebow",
+  "dbow",
+  "obbow",
+  "mibow"
+ ],
+ "staff": [
+  "wstaff",
+  "custaff",
+  "cstaff",
+  "austaff",
+  "costaff",
+  "estaff",
+  "dstaff",
+  "obstaff",
+  "mistaff"
+ ],
+ "bolt": [
+  "wstaff",
+  "custaff",
+  "cstaff",
+  "bolt_a",
+  "bolt_o",
+  "bolt_e",
+  "bolt_d",
+  "bolt_b",
+  "mistaff"
+ ],
+ "ice": [
+  "wstaff",
+  "custaff",
+  "cstaff",
+  "ice_a",
+  "ice_o",
+  "ice_e",
+  "ice_d",
+  "ice_b",
+  "mistaff"
+ ],
+ "fire": [
+  "wstaff",
+  "custaff",
+  "cstaff",
+  "fire_a",
+  "fire_o",
+  "fire_e",
+  "fire_d",
+  "fire_b",
+  "mistaff"
+ ],
+ "star": [
+  "star1",
+  "custar",
+  "star2",
+  "austar",
+  "costar",
+  "star3",
+  "star4",
+  "obstar",
+  "mistar"
+ ],
+ "boom": [
+  "boom1",
+  "cuboom",
+  "boom2",
+  "auboom",
+  "coboom",
+  "boom3",
+  "boom4",
+  "obboom",
+  "miboom"
+ ],
+ "lance": [
+  "lance1",
+  "culance",
+  "lance2",
+  "aulance",
+  "colance",
+  "lance3",
+  "lance4",
+  "oblance",
+  "milance"
+ ],
+ "hammer": [
+  "ham1",
+  "cuham",
+  "ham2",
+  "auham",
+  "coham",
+  "ham3",
+  "ham4",
+  "obham",
+  "miham"
+ ],
+ "book": [
+  "book_w",
+  "book_u",
+  "book_a",
+  "book_e",
+  "book_d",
+  "book_m"
+ ]
+}

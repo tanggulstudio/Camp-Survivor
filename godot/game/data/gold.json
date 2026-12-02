@@ -1,0 +1,20 @@
+{
+ "yeti": 18,
+ "wisp": 15,
+ "frost": 150,
+ "imp": 11,
+ "magma": 15,
+ "flame": 130,
+ "goblin": 3,
+ "wolf": 3,
+ "boar": 5,
+ "archer": 4,
+ "burrower": 5,
+ "toad": 4,
+ "shard": 8,
+ "mimic": 31,
+ "chief": 60,
+ "hydra": 90,
+ "golem": 110,
+ "abyss": 220
+}

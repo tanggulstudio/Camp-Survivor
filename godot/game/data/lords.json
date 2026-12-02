@@ -1,0 +1,92 @@
+{
+ "ko": [
+  {
+   "id": "boar",
+   "clock": 11,
+   "t": "boar",
+   "ic": "🐗",
+   "n": "멧돼지 대장"
+  },
+  {
+   "id": "wolf",
+   "clock": 1,
+   "t": "snowwolf",
+   "ic": "🐺",
+   "n": "서리 늑대 우두머리"
+  },
+  {
+   "id": "toad",
+   "clock": 5,
+   "t": "toad",
+   "ic": "🐸",
+   "n": "늪 두꺼비 왕"
+  },
+  {
+   "id": "crystal",
+   "clock": 7,
+   "t": "shard",
+   "ic": "💠",
+   "n": "수정 거인"
+  }
+ ],
+ "en": [
+  {
+   "id": "boar",
+   "clock": 11,
+   "t": "boar",
+   "ic": "🐗",
+   "n": "Boar Chieftain"
+  },
+  {
+   "id": "wolf",
+   "clock": 1,
+   "t": "snowwolf",
+   "ic": "🐺",
+   "n": "Frost Alpha"
+  },
+  {
+   "id": "toad",
+   "clock": 5,
+   "t": "toad",
+   "ic": "🐸",
+   "n": "Bog Toad King"
+  },
+  {
+   "id": "crystal",
+   "clock": 7,
+   "t": "shard",
+   "ic": "💠",
+   "n": "Crystal Giant"
+  }
+ ],
+ "zh": [
+  {
+   "id": "boar",
+   "clock": 11,
+   "t": "boar",
+   "ic": "🐗",
+   "n": "野猪首领"
+  },
+  {
+   "id": "wolf",
+   "clock": 1,
+   "t": "snowwolf",
+   "ic": "🐺",
+   "n": "霜狼头领"
+  },
+  {
+   "id": "toad",
+   "clock": 5,
+   "t": "toad",
+   "ic": "🐸",
+   "n": "沼泽蟾蜍王"
+  },
+  {
+   "id": "crystal",
+   "clock": 7,
+   "t": "shard",
+   "ic": "💠",
+   "n": "水晶巨人"
+  }
+ ]
+}

@@ -1,0 +1,7427 @@
+{
+ "ko": {
+  "club": {
+   "n": "나무 몽둥이",
+   "slot": "weapon",
+   "atk": 4,
+   "hp": 5,
+   "d": "근접 · 공격력 +4 · 최대 체력 +5",
+   "recipe": {
+    "w": 8
+   }
+  },
+  "spear": {
+   "n": "돌 창",
+   "slot": "weapon",
+   "atk": 9,
+   "hp": 10,
+   "d": "근접 · 공격력 +9 · 최대 체력 +10"
+  },
+  "sword": {
+   "n": "철 검",
+   "slot": "weapon",
+   "atk": 16,
+   "hp": 20,
+   "d": "근접 · 공격력 +16 · 최대 체력 +20",
+   "recipe": {
+    "w": 6,
+    "i": 12
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "runeblade": {
+   "n": "마력검",
+   "slot": "weapon",
+   "atk": 26,
+   "hp": 30,
+   "d": "근접 · 공격력 +26 · 최대 체력 +30",
+   "recipe": {
+    "i": 15,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lhat": {
+   "n": "가죽 모자",
+   "slot": "head",
+   "def": 2,
+   "hp": 10,
+   "d": "방어 2 · 최대 체력 +10",
+   "recipe": {
+    "leather": 3
+   }
+  },
+  "larmor": {
+   "n": "가죽 갑옷",
+   "slot": "body",
+   "def": 3,
+   "hp": 20,
+   "d": "방어 3 · 최대 체력 +20",
+   "recipe": {
+    "leather": 5
+   }
+  },
+  "ihelm": {
+   "n": "철 투구",
+   "slot": "head",
+   "def": 5,
+   "hp": 15,
+   "d": "방어 5 · 최대 체력 +15",
+   "recipe": {
+    "i": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "iarmor": {
+   "n": "철 갑옷",
+   "slot": "body",
+   "def": 8,
+   "hp": 30,
+   "d": "방어 8 · 최대 체력 +30",
+   "recipe": {
+    "i": 15,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "tuskneck": {
+   "n": "엄니 목걸이",
+   "slot": "neck",
+   "atk": 4,
+   "d": "공격력 +4",
+   "recipe": {
+    "tusk": 3
+   }
+  },
+  "lamp": {
+   "n": "광부의 램프",
+   "slot": "acc",
+   "gather": 0.4,
+   "d": "채집·채광 속도 +40%, 밤에 시야가 넓다",
+   "recipe": {
+    "i": 6,
+    "c": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "wind": {
+   "n": "바람의 반지",
+   "slot": "acc",
+   "spd": 0.12,
+   "d": "이동 속도 +12%",
+   "drop": 1
+  },
+  "rring": {
+   "n": "재생의 반지",
+   "slot": "acc",
+   "regen": 1.5,
+   "d": "체력 재생 +1.5/초",
+   "drop": 1
+  },
+  "lucky": {
+   "n": "행운의 부적",
+   "slot": "neck",
+   "luck": 1,
+   "d": "적이 장비를 2배 더 자주 떨어뜨린다",
+   "drop": 1
+  },
+  "angler": {
+   "n": "낚시꾼 배지",
+   "slot": "acc",
+   "fish": 0.4,
+   "d": "입질이 빨라지고 낚아챌 시간이 늘어난다",
+   "drop": 1
+  },
+  "fang": {
+   "n": "늑대 이빨 반지",
+   "slot": "acc",
+   "atk": 3,
+   "spd": 0.05,
+   "d": "공격력 +3 · 이동 속도 +5%",
+   "drop": 1
+  },
+  "emsword": {
+   "n": "에메랄드 검",
+   "slot": "weapon",
+   "atk": 42,
+   "hp": 45,
+   "d": "근접 · 공격력 +42 · 최대 체력 +45",
+   "recipe": {
+    "e": 12,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dsword": {
+   "n": "다이아 검",
+   "slot": "weapon",
+   "atk": 62,
+   "hp": 70,
+   "d": "근접 · 공격력 +62 · 최대 체력 +70",
+   "recipe": {
+    "d": 12,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emhelm": {
+   "n": "에메랄드 투구",
+   "slot": "head",
+   "def": 10,
+   "hp": 32,
+   "d": "방어 10 · 최대 체력 +32",
+   "recipe": {
+    "e": 9,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emarmor": {
+   "n": "에메랄드 갑옷",
+   "slot": "body",
+   "def": 15,
+   "hp": 55,
+   "d": "방어 15 · 최대 체력 +55",
+   "recipe": {
+    "e": 15,
+    "o": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dhelm": {
+   "n": "다이아 투구",
+   "slot": "head",
+   "def": 14,
+   "hp": 55,
+   "d": "방어 14 · 최대 체력 +55",
+   "recipe": {
+    "d": 9,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "darmor": {
+   "n": "다이아 갑옷",
+   "slot": "body",
+   "def": 22,
+   "hp": 95,
+   "d": "방어 22 · 최대 체력 +95",
+   "recipe": {
+    "d": 15,
+    "e": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "hydrafang": {
+   "n": "히드라의 송곳니",
+   "slot": "neck",
+   "atk": 8,
+   "venom": 1,
+   "d": "공격력 +8 · 공격이 적을 중독시킨다",
+   "drop": 1,
+   "boss": 1
+  },
+  "golemheart": {
+   "n": "골렘의 심장",
+   "slot": "acc",
+   "def": 10,
+   "hp": 50,
+   "d": "방어 10 · 최대 체력 +50",
+   "drop": 1,
+   "boss": 1
+  },
+  "abyssblade": {
+   "n": "심연의 검",
+   "slot": "weapon",
+   "atk": 72,
+   "hp": 80,
+   "regen": 3,
+   "d": "근접 · 공격력 +72 · 최대 체력 +80 · 체력 재생 +3/초",
+   "drop": 1,
+   "boss": 1
+  },
+  "hbow": {
+   "n": "나무 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 5,
+   "d": "원거리 공격 · 공격력 +5",
+   "recipe": {
+    "w": 10,
+    "leather": 1
+   }
+  },
+  "ibow": {
+   "n": "철 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 14,
+   "d": "원거리 공격 · 공격력 +14",
+   "recipe": {
+    "w": 6,
+    "i": 9,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ebow": {
+   "n": "에메랄드 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 38,
+   "d": "원거리 공격 · 공격력 +38",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dbow": {
+   "n": "다이아 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 56,
+   "d": "원거리 공격 · 공격력 +56",
+   "recipe": {
+    "d": 12,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "wstaff": {
+   "n": "견습 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 6,
+   "d": "마법 범위 공격 · 공격력 +6",
+   "recipe": {
+    "w": 6,
+    "c": 1
+   }
+  },
+  "cstaff": {
+   "n": "마력 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 16,
+   "d": "마법 범위 공격 · 공격력 +16",
+   "recipe": {
+    "i": 6,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "estaff": {
+   "n": "에메랄드 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 40,
+   "d": "마법 범위 공격 · 공격력 +40",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dstaff": {
+   "n": "다이아 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 60,
+   "d": "마법 범위 공격 · 공격력 +60",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fhood": {
+   "n": "숲지기 두건",
+   "slot": "head",
+   "set": "forest",
+   "rare": "set",
+   "def": 4,
+   "hp": 15,
+   "spd": 0.05,
+   "d": "방어 4 · 최대 체력 +15 · 이동 속도 +5%",
+   "drop": 1,
+   "boss": 1
+  },
+  "fvest": {
+   "n": "숲지기 조끼",
+   "slot": "body",
+   "set": "forest",
+   "rare": "set",
+   "def": 6,
+   "hp": 25,
+   "d": "방어 6 · 최대 체력 +25",
+   "drop": 1,
+   "boss": 1
+  },
+  "fbow": {
+   "n": "숲지기 장궁",
+   "slot": "weapon",
+   "set": "forest",
+   "rare": "set",
+   "cls": "bow",
+   "atk": 22,
+   "d": "원거리 공격 · 공격력 +22",
+   "drop": 1,
+   "boss": 1
+  },
+  "fcharm": {
+   "n": "숲지기 부적",
+   "slot": "neck",
+   "set": "forest",
+   "rare": "set",
+   "atk": 4,
+   "gather": 0.15,
+   "d": "공격력 +4 · 채집 속도 +15%",
+   "drop": 1,
+   "boss": 1
+  },
+  "ghelm": {
+   "n": "수호자의 투구",
+   "slot": "head",
+   "set": "guard",
+   "rare": "set",
+   "def": 9,
+   "hp": 30,
+   "d": "방어 9 · 최대 체력 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "garmor": {
+   "n": "수호자의 갑옷",
+   "slot": "body",
+   "set": "guard",
+   "rare": "set",
+   "def": 13,
+   "hp": 60,
+   "d": "방어 13 · 최대 체력 +60",
+   "drop": 1,
+   "boss": 1
+  },
+  "gblade": {
+   "n": "수호자의 대검",
+   "slot": "weapon",
+   "set": "guard",
+   "rare": "set",
+   "atk": 26,
+   "hp": 40,
+   "d": "근접 · 공격력 +26 · 최대 체력 +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "gring": {
+   "n": "수호자의 반지",
+   "slot": "acc",
+   "set": "guard",
+   "rare": "set",
+   "def": 5,
+   "hp": 30,
+   "d": "방어 5 · 최대 체력 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "ahat": {
+   "n": "대마법사의 고깔",
+   "slot": "head",
+   "set": "arch",
+   "rare": "set",
+   "def": 3,
+   "hp": 15,
+   "d": "방어 3 · 최대 체력 +15",
+   "drop": 1,
+   "boss": 1
+  },
+  "arobe": {
+   "n": "대마법사의 로브",
+   "slot": "body",
+   "set": "arch",
+   "rare": "set",
+   "def": 5,
+   "hp": 25,
+   "regen": 1,
+   "d": "방어 5 · 최대 체력 +25 · 체력 재생 +1/초",
+   "drop": 1,
+   "boss": 1
+  },
+  "astaff": {
+   "n": "대마법사의 지팡이",
+   "slot": "weapon",
+   "set": "arch",
+   "rare": "set",
+   "cls": "staff",
+   "atk": 26,
+   "d": "마법 범위 공격 · 공격력 +26",
+   "drop": 1,
+   "boss": 1
+  },
+  "aamulet": {
+   "n": "대마법사의 목걸이",
+   "slot": "neck",
+   "set": "arch",
+   "rare": "set",
+   "atk": 6,
+   "d": "공격력 +6",
+   "drop": 1,
+   "boss": 1
+  },
+  "flamesword": {
+   "n": "화염검",
+   "slot": "weapon",
+   "rare": "unique",
+   "atk": 34,
+   "hp": 40,
+   "skill": "flame",
+   "d": "근접 · 공격력 +34 · 최대 체력 +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "stormbow": {
+   "n": "폭풍 활",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "bow",
+   "atk": 30,
+   "skill": "rain",
+   "d": "원거리 · 공격력 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "froststaff": {
+   "n": "서리 지팡이",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "staff",
+   "atk": 30,
+   "skill": "blizzard",
+   "d": "마법 범위 · 공격력 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "summonstaff": {
+   "n": "소환사의 지팡이",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "staff",
+   "atk": 20,
+   "skill": "summon",
+   "d": "마법 범위 · 공격력 +20",
+   "drop": 1,
+   "boss": 1
+  },
+  "wolfflute": {
+   "n": "늑대 피리",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 3,
+   "pet": 1,
+   "d": "정령 늑대가 늘 곁에서 함께 싸운다 · 공격력 +3",
+   "drop": 1,
+   "boss": 1
+  },
+  "giantheart": {
+   "n": "거인의 심장",
+   "slot": "acc",
+   "rare": "unique",
+   "hp": 100,
+   "d": "최대 체력 +100",
+   "drop": 1,
+   "boss": 1
+  },
+  "vampring": {
+   "n": "흡혈 반지",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 4,
+   "steal": 0.08,
+   "d": "공격력 +4 · 준 피해의 8%만큼 체력 회복",
+   "drop": 1,
+   "boss": 1
+  },
+  "star1": {
+   "n": "나무 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 4,
+   "d": "투척 · 공격력 +4 · 출혈",
+   "recipe": {
+    "w": 8
+   }
+  },
+  "star2": {
+   "n": "철 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 12,
+   "d": "투척 · 공격력 +12 · 출혈",
+   "recipe": {
+    "i": 8,
+    "s": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "star3": {
+   "n": "에메랄드 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 34,
+   "d": "투척 · 공격력 +34 · 출혈",
+   "recipe": {
+    "e": 9,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "star4": {
+   "n": "다이아 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 50,
+   "d": "투척 · 공격력 +50 · 출혈",
+   "recipe": {
+    "d": 9,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom1": {
+   "n": "나무 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 6,
+   "d": "튕김 · 공격력 +6",
+   "recipe": {
+    "w": 10
+   }
+  },
+  "boom2": {
+   "n": "철 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 15,
+   "d": "튕김 · 공격력 +15",
+   "recipe": {
+    "w": 6,
+    "i": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom3": {
+   "n": "에메랄드 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 40,
+   "d": "튕김 · 공격력 +40",
+   "recipe": {
+    "e": 11,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom4": {
+   "n": "다이아 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 58,
+   "d": "튕김 · 공격력 +58",
+   "recipe": {
+    "d": 11,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance1": {
+   "n": "나무 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 7,
+   "hp": 5,
+   "d": "관통 · 공격력 +7 · 최대 체력 +5",
+   "recipe": {
+    "w": 10
+   }
+  },
+  "lance2": {
+   "n": "철 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 17,
+   "hp": 15,
+   "d": "관통 · 공격력 +17 · 최대 체력 +15",
+   "recipe": {
+    "w": 6,
+    "i": 12
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance3": {
+   "n": "에메랄드 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 43,
+   "hp": 32,
+   "d": "관통 · 공격력 +43 · 최대 체력 +32",
+   "recipe": {
+    "e": 12,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance4": {
+   "n": "다이아 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 62,
+   "hp": 55,
+   "d": "관통 · 공격력 +62 · 최대 체력 +55",
+   "recipe": {
+    "d": 12,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham1": {
+   "n": "나무 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 9,
+   "hp": 10,
+   "d": "기절 · 공격력 +9 · 최대 체력 +10",
+   "recipe": {
+    "w": 12
+   }
+  },
+  "ham2": {
+   "n": "철 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 20,
+   "hp": 20,
+   "d": "기절 · 공격력 +20 · 최대 체력 +20",
+   "recipe": {
+    "w": 6,
+    "i": 14
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham3": {
+   "n": "에메랄드 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 48,
+   "hp": 38,
+   "d": "기절 · 공격력 +48 · 최대 체력 +38",
+   "recipe": {
+    "e": 14,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham4": {
+   "n": "다이아 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 70,
+   "hp": 60,
+   "d": "기절 · 공격력 +70 · 최대 체력 +60",
+   "recipe": {
+    "d": 14,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bloodstar": {
+   "n": "피의 표창",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "star",
+   "atk": 28,
+   "skill": "fan",
+   "d": "투척 · 공격력 +28 · 출혈",
+   "drop": 1,
+   "boss": 1
+  },
+  "stormrang": {
+   "n": "회오리 부메랑",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "boom",
+   "atk": 30,
+   "skill": "multi",
+   "d": "튕김 · 공격력 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "dragonlance": {
+   "n": "용기병의 창",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "lance",
+   "atk": 36,
+   "hp": 30,
+   "skill": "charge",
+   "d": "관통 · 공격력 +36 · 최대 체력 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "thunderhammer": {
+   "n": "천둥 망치",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "hammer",
+   "atk": 40,
+   "hp": 40,
+   "skill": "quake",
+   "d": "기절 · 공격력 +40 · 최대 체력 +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "cusword": {
+   "n": "구리 검",
+   "slot": "weapon",
+   "atk": 12,
+   "hp": 12,
+   "d": "근접 · 공격력 +12 · 최대 체력 +12",
+   "recipe": {
+    "u": 7,
+    "w": 3
+   }
+  },
+  "cubow": {
+   "n": "구리 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 10,
+   "d": "원거리 공격 · 공격력 +10",
+   "recipe": {
+    "u": 5,
+    "w": 5,
+    "leather": 1
+   }
+  },
+  "custaff": {
+   "n": "구리 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 11,
+   "d": "마법 범위 공격 · 공격력 +11",
+   "recipe": {
+    "u": 5,
+    "c": 1
+   }
+  },
+  "custar": {
+   "n": "구리 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 8,
+   "d": "투척 · 공격력 +8 · 출혈",
+   "recipe": {
+    "u": 6
+   }
+  },
+  "cuboom": {
+   "n": "구리 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 11,
+   "d": "튕김 · 공격력 +11",
+   "recipe": {
+    "u": 5,
+    "w": 4
+   }
+  },
+  "culance": {
+   "n": "구리 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 12,
+   "hp": 10,
+   "d": "관통 · 공격력 +12 · 최대 체력 +10",
+   "recipe": {
+    "u": 6,
+    "w": 4
+   }
+  },
+  "cuham": {
+   "n": "구리 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 14,
+   "hp": 15,
+   "d": "기절 · 공격력 +14 · 최대 체력 +15",
+   "recipe": {
+    "u": 8,
+    "s": 4
+   }
+  },
+  "cuhelm": {
+   "n": "구리 투구",
+   "slot": "head",
+   "def": 3,
+   "hp": 12,
+   "d": "방어 3 · 최대 체력 +12",
+   "recipe": {
+    "u": 5
+   }
+  },
+  "cuarmor": {
+   "n": "구리 갑옷",
+   "slot": "body",
+   "def": 4,
+   "hp": 18,
+   "d": "방어 4 · 최대 체력 +18",
+   "recipe": {
+    "u": 8
+   }
+  },
+  "ausword": {
+   "n": "황금 검",
+   "slot": "weapon",
+   "atk": 25,
+   "hp": 28,
+   "d": "근접 · 공격력 +25 · 최대 체력 +28",
+   "recipe": {
+    "a": 11,
+    "i": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "aubow": {
+   "n": "황금 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 22,
+   "d": "원거리 공격 · 공격력 +22",
+   "recipe": {
+    "a": 9,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "austaff": {
+   "n": "황금 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 24,
+   "d": "마법 범위 공격 · 공격력 +24",
+   "recipe": {
+    "a": 9,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "austar": {
+   "n": "황금 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 20,
+   "d": "투척 · 공격력 +20 · 출혈",
+   "recipe": {
+    "a": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auboom": {
+   "n": "황금 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 23,
+   "d": "튕김 · 공격력 +23",
+   "recipe": {
+    "a": 9,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "aulance": {
+   "n": "황금 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 26,
+   "hp": 20,
+   "d": "관통 · 공격력 +26 · 최대 체력 +20",
+   "recipe": {
+    "a": 11,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auham": {
+   "n": "황금 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 30,
+   "hp": 25,
+   "d": "기절 · 공격력 +30 · 최대 체력 +25",
+   "recipe": {
+    "a": 12,
+    "s": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auhelm": {
+   "n": "황금 투구",
+   "slot": "head",
+   "def": 6,
+   "hp": 20,
+   "d": "방어 6 · 최대 체력 +20",
+   "recipe": {
+    "a": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auarmor": {
+   "n": "황금 갑옷",
+   "slot": "body",
+   "def": 9,
+   "hp": 35,
+   "d": "방어 9 · 최대 체력 +35",
+   "recipe": {
+    "a": 14,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cosword": {
+   "n": "코발트 검",
+   "slot": "weapon",
+   "atk": 34,
+   "hp": 35,
+   "d": "근접 · 공격력 +34 · 최대 체력 +35",
+   "recipe": {
+    "o": 12,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cobow": {
+   "n": "코발트 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 30,
+   "d": "원거리 공격 · 공격력 +30",
+   "recipe": {
+    "o": 11,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "costaff": {
+   "n": "코발트 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 32,
+   "d": "마법 범위 공격 · 공격력 +32",
+   "recipe": {
+    "o": 11,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "costar": {
+   "n": "코발트 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 26,
+   "d": "투척 · 공격력 +26 · 출혈",
+   "recipe": {
+    "o": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coboom": {
+   "n": "코발트 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 30,
+   "d": "튕김 · 공격력 +30",
+   "recipe": {
+    "o": 11,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "colance": {
+   "n": "코발트 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 33,
+   "hp": 25,
+   "d": "관통 · 공격력 +33 · 최대 체력 +25",
+   "recipe": {
+    "o": 12,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coham": {
+   "n": "코발트 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 38,
+   "hp": 30,
+   "d": "기절 · 공격력 +38 · 최대 체력 +30",
+   "recipe": {
+    "o": 14,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cohelm": {
+   "n": "코발트 투구",
+   "slot": "head",
+   "def": 8,
+   "hp": 25,
+   "d": "방어 8 · 최대 체력 +25",
+   "recipe": {
+    "o": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coarmor": {
+   "n": "코발트 갑옷",
+   "slot": "body",
+   "def": 12,
+   "hp": 45,
+   "d": "방어 12 · 최대 체력 +45",
+   "recipe": {
+    "o": 15,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obsword": {
+   "n": "흑요석 검",
+   "slot": "weapon",
+   "atk": 78,
+   "hp": 90,
+   "d": "근접 · 공격력 +78 · 최대 체력 +90",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obbow": {
+   "n": "흑요석 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 70,
+   "d": "원거리 공격 · 공격력 +70",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obstaff": {
+   "n": "흑요석 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 75,
+   "d": "마법 범위 공격 · 공격력 +75",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obstar": {
+   "n": "흑요석 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 62,
+   "d": "투척 · 공격력 +62 · 출혈",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obboom": {
+   "n": "흑요석 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 72,
+   "d": "튕김 · 공격력 +72",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "oblance": {
+   "n": "흑요석 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 78,
+   "hp": 70,
+   "d": "관통 · 공격력 +78 · 최대 체력 +70",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obham": {
+   "n": "흑요석 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 88,
+   "hp": 75,
+   "d": "기절 · 공격력 +88 · 최대 체력 +75",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obhelm": {
+   "n": "흑요석 투구",
+   "slot": "head",
+   "def": 18,
+   "hp": 70,
+   "d": "방어 18 · 최대 체력 +70",
+   "recipe": {
+    "b": 9,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obarmor": {
+   "n": "흑요석 갑옷",
+   "slot": "body",
+   "def": 28,
+   "hp": 120,
+   "d": "방어 28 · 최대 체력 +120",
+   "recipe": {
+    "b": 15,
+    "d": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "magmaheart": {
+   "n": "용암의 심장",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 12,
+   "hp": 80,
+   "regen": 2,
+   "d": "공격력 +12 · 최대 체력 +80 · 체력 재생 +2/초",
+   "drop": 1,
+   "boss": 1
+  },
+  "lglove": {
+   "n": "가죽 장갑",
+   "slot": "hands",
+   "atk": 1,
+   "def": 1,
+   "d": "공격력 +1 · 방어 1",
+   "recipe": {
+    "leather": 2
+   }
+  },
+  "lboots": {
+   "n": "가죽 장화",
+   "slot": "feet",
+   "def": 1,
+   "spd": 0.03,
+   "d": "방어 1 · 이동 속도 +3%",
+   "recipe": {
+    "leather": 2
+   }
+  },
+  "cuglove": {
+   "n": "구리 장갑",
+   "slot": "hands",
+   "atk": 2,
+   "def": 1,
+   "d": "공격력 +2 · 방어 1",
+   "recipe": {
+    "u": 4,
+    "leather": 1
+   }
+  },
+  "cuboots": {
+   "n": "구리 장화",
+   "slot": "feet",
+   "def": 2,
+   "spd": 0.04,
+   "d": "방어 2 · 이동 속도 +4%",
+   "recipe": {
+    "u": 4,
+    "leather": 1
+   }
+  },
+  "iglove": {
+   "n": "철 장갑",
+   "slot": "hands",
+   "atk": 3,
+   "def": 2,
+   "d": "공격력 +3 · 방어 2",
+   "recipe": {
+    "i": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "iboots": {
+   "n": "철 장화",
+   "slot": "feet",
+   "def": 3,
+   "spd": 0.05,
+   "d": "방어 3 · 이동 속도 +5%",
+   "recipe": {
+    "i": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auglove": {
+   "n": "황금 장갑",
+   "slot": "hands",
+   "atk": 4,
+   "def": 3,
+   "d": "공격력 +4 · 방어 3",
+   "recipe": {
+    "a": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auboots": {
+   "n": "황금 장화",
+   "slot": "feet",
+   "def": 4,
+   "spd": 0.06,
+   "d": "방어 4 · 이동 속도 +6%",
+   "recipe": {
+    "a": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coglove": {
+   "n": "코발트 장갑",
+   "slot": "hands",
+   "atk": 5,
+   "def": 4,
+   "d": "공격력 +5 · 방어 4",
+   "recipe": {
+    "o": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coboots": {
+   "n": "코발트 장화",
+   "slot": "feet",
+   "def": 5,
+   "spd": 0.07,
+   "d": "방어 5 · 이동 속도 +7%",
+   "recipe": {
+    "o": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emglove": {
+   "n": "에메랄드 장갑",
+   "slot": "hands",
+   "atk": 7,
+   "def": 5,
+   "d": "공격력 +7 · 방어 5",
+   "recipe": {
+    "e": 8,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emboots": {
+   "n": "에메랄드 장화",
+   "slot": "feet",
+   "def": 7,
+   "spd": 0.08,
+   "d": "방어 7 · 이동 속도 +8%",
+   "recipe": {
+    "e": 8,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dglove": {
+   "n": "다이아 장갑",
+   "slot": "hands",
+   "atk": 9,
+   "def": 7,
+   "d": "공격력 +9 · 방어 7",
+   "recipe": {
+    "d": 8,
+    "e": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dboots": {
+   "n": "다이아 장화",
+   "slot": "feet",
+   "def": 9,
+   "spd": 0.09,
+   "d": "방어 9 · 이동 속도 +9%",
+   "recipe": {
+    "d": 8,
+    "e": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obglove": {
+   "n": "흑요석 장갑",
+   "slot": "hands",
+   "atk": 12,
+   "def": 9,
+   "d": "공격력 +12 · 방어 9",
+   "recipe": {
+    "b": 8,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obboots": {
+   "n": "흑요석 장화",
+   "slot": "feet",
+   "def": 12,
+   "spd": 0.1,
+   "d": "방어 12 · 이동 속도 +10%",
+   "recipe": {
+    "b": 8,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "galeboots": {
+   "n": "질풍의 장화",
+   "slot": "feet",
+   "def": 2,
+   "spd": 0.15,
+   "d": "방어 2 · 이동 속도 +15%",
+   "drop": 1
+  },
+  "brawler": {
+   "n": "싸움꾼의 장갑",
+   "slot": "hands",
+   "atk": 6,
+   "def": 2,
+   "d": "공격력 +6 · 방어 2",
+   "drop": 1
+  },
+  "titanfist": {
+   "n": "거인의 건틀릿",
+   "slot": "hands",
+   "rare": "unique",
+   "atk": 10,
+   "hp": 40,
+   "def": 4,
+   "d": "공격력 +10 · 최대 체력 +40 · 방어 4",
+   "drop": 1,
+   "boss": 1
+  },
+  "twhelm": {
+   "n": "탑지기의 투구",
+   "slot": "head",
+   "def": 12,
+   "hp": 60,
+   "atk": 5,
+   "d": "방어 12 · 최대 체력 +60 · 공격력 +5",
+   "tower": 1
+  },
+  "twboots": {
+   "n": "등반가의 장화",
+   "slot": "feet",
+   "def": 6,
+   "spd": 0.18,
+   "d": "방어 6 · 이동 속도 +18%",
+   "tower": 1
+  },
+  "twheart": {
+   "n": "탑의 심장",
+   "slot": "neck",
+   "atk": 10,
+   "hp": 50,
+   "regen": 1,
+   "d": "공격력 +10 · 최대 체력 +50 · 체력 재생 +1/초",
+   "tower": 1
+  },
+  "twblade": {
+   "n": "정상의 검",
+   "slot": "weapon",
+   "atk": 70,
+   "hp": 60,
+   "d": "근접 · 공격력 +70 · 최대 체력 +60",
+   "tower": 1
+  },
+  "misword": {
+   "n": "미스릴 검",
+   "slot": "weapon",
+   "atk": 100,
+   "hp": 120,
+   "d": "근접 · 공격력 +100 · 최대 체력 +120",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mibow": {
+   "n": "미스릴 활",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 90,
+   "d": "원거리 공격 · 공격력 +90",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mistaff": {
+   "n": "미스릴 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 96,
+   "d": "마법 범위 공격 · 공격력 +96",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mistar": {
+   "n": "미스릴 표창",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 80,
+   "d": "투척 · 공격력 +80 · 출혈",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miboom": {
+   "n": "미스릴 부메랑",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 92,
+   "d": "튕김 · 공격력 +92",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "milance": {
+   "n": "미스릴 장창",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 100,
+   "hp": 90,
+   "d": "관통 · 공격력 +100 · 최대 체력 +90",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miham": {
+   "n": "미스릴 망치",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 112,
+   "hp": 100,
+   "d": "기절 · 공격력 +112 · 최대 체력 +100",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mihelm": {
+   "n": "미스릴 투구",
+   "slot": "head",
+   "def": 24,
+   "hp": 95,
+   "d": "방어 24 · 최대 체력 +95",
+   "recipe": {
+    "m": 9,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miarmor": {
+   "n": "미스릴 갑옷",
+   "slot": "body",
+   "def": 36,
+   "hp": 160,
+   "d": "방어 36 · 최대 체력 +160",
+   "recipe": {
+    "m": 15,
+    "b": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miglove": {
+   "n": "미스릴 장갑",
+   "slot": "hands",
+   "atk": 16,
+   "def": 12,
+   "d": "공격력 +16 · 방어 12",
+   "recipe": {
+    "m": 8,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miboots": {
+   "n": "미스릴 장화",
+   "slot": "feet",
+   "def": 16,
+   "spd": 0.12,
+   "d": "방어 16 · 이동 속도 +12%",
+   "recipe": {
+    "m": 8,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "frostcrown": {
+   "n": "서리 여왕의 왕관",
+   "slot": "head",
+   "rare": "unique",
+   "def": 20,
+   "hp": 120,
+   "atk": 14,
+   "d": "방어 20 · 최대 체력 +120 · 공격력 +14",
+   "drop": 1,
+   "boss": 1
+  },
+  "crown": {
+   "n": "족장의 왕관",
+   "slot": "head",
+   "def": 4,
+   "atk": 6,
+   "hp": 25,
+   "d": "방어 4 · 공격력 +6 · 최대 체력 +25",
+   "drop": 1,
+   "boss": 1
+  },
+  "fire_a": {
+   "n": "화염의 황금 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 27,
+   "d": "마법 범위 공격 · 공격력 +27 · 화염 계열 마법",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_a": {
+   "n": "번개의 황금 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 27,
+   "d": "마법 범위 공격 · 공격력 +27 · 번개 계열 마법",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_a": {
+   "n": "서리의 황금 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 27,
+   "d": "마법 범위 공격 · 공격력 +27 · 얼음 계열 마법",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_o": {
+   "n": "화염의 코발트 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 36,
+   "d": "마법 범위 공격 · 공격력 +36 · 화염 계열 마법",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_o": {
+   "n": "번개의 코발트 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 36,
+   "d": "마법 범위 공격 · 공격력 +36 · 번개 계열 마법",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_o": {
+   "n": "서리의 코발트 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 36,
+   "d": "마법 범위 공격 · 공격력 +36 · 얼음 계열 마법",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_e": {
+   "n": "화염의 에메랄드 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 45,
+   "d": "마법 범위 공격 · 공격력 +45 · 화염 계열 마법",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_e": {
+   "n": "번개의 에메랄드 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 45,
+   "d": "마법 범위 공격 · 공격력 +45 · 번개 계열 마법",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_e": {
+   "n": "서리의 에메랄드 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 45,
+   "d": "마법 범위 공격 · 공격력 +45 · 얼음 계열 마법",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_d": {
+   "n": "화염의 다이아 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 67,
+   "d": "마법 범위 공격 · 공격력 +67 · 화염 계열 마법",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_d": {
+   "n": "번개의 다이아 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 67,
+   "d": "마법 범위 공격 · 공격력 +67 · 번개 계열 마법",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_d": {
+   "n": "서리의 다이아 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 67,
+   "d": "마법 범위 공격 · 공격력 +67 · 얼음 계열 마법",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_b": {
+   "n": "화염의 흑요석 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 84,
+   "d": "마법 범위 공격 · 공격력 +84 · 화염 계열 마법",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_b": {
+   "n": "번개의 흑요석 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 84,
+   "d": "마법 범위 공격 · 공격력 +84 · 번개 계열 마법",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_b": {
+   "n": "서리의 흑요석 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 84,
+   "d": "마법 범위 공격 · 공격력 +84 · 얼음 계열 마법",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_m": {
+   "n": "화염의 미스릴 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 108,
+   "d": "마법 범위 공격 · 공격력 +108 · 화염 계열 마법",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_m": {
+   "n": "번개의 미스릴 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 108,
+   "d": "마법 범위 공격 · 공격력 +108 · 번개 계열 마법",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_m": {
+   "n": "서리의 미스릴 지팡이",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 108,
+   "d": "마법 범위 공격 · 공격력 +108 · 얼음 계열 마법",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_w": {
+   "n": "견습 마법서",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 5,
+   "d": "소환 마법 · 공격력 +5 · 정령이 늘 곁에서 함께 싸워요",
+   "recipe": {
+    "w": 8,
+    "c": 1
+   }
+  },
+  "book_u": {
+   "n": "구리 장정 마법서",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 9,
+   "d": "소환 마법 · 공격력 +9 · 정령이 늘 곁에서 함께 싸워요",
+   "recipe": {
+    "u": 5,
+    "w": 3,
+    "c": 2
+   }
+  },
+  "book_a": {
+   "n": "황금 소환서",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 19,
+   "d": "소환 마법 · 공격력 +19 · 정령이 늘 곁에서 함께 싸워요",
+   "recipe": {
+    "a": 9,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_e": {
+   "n": "에메랄드 정령서",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 34,
+   "d": "소환 마법 · 공격력 +34 · 정령이 늘 곁에서 함께 싸워요",
+   "recipe": {
+    "e": 11,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_d": {
+   "n": "다이아 소환서",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 50,
+   "d": "소환 마법 · 공격력 +50 · 정령이 늘 곁에서 함께 싸워요",
+   "recipe": {
+    "d": 12,
+    "e": 3,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_m": {
+   "n": "미스릴 대소환서",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 80,
+   "d": "소환 마법 · 공격력 +80 · 정령이 늘 곁에서 함께 싸워요",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "blzhat": {
+   "n": "화염술사의 고깔",
+   "slot": "head",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 20,
+   "d": "방어 4 · 최대 체력 +20"
+  },
+  "blzrobe": {
+   "n": "화염술사의 로브",
+   "slot": "body",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 7,
+   "hp": 30,
+   "d": "방어 7 · 최대 체력 +30"
+  },
+  "blzglove": {
+   "n": "화염술사의 장갑",
+   "slot": "hands",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 2,
+   "d": "공격력 +6 · 방어 2"
+  },
+  "blzamulet": {
+   "n": "화염술사의 목걸이",
+   "slot": "neck",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 8,
+   "d": "공격력 +8"
+  },
+  "shdhood": {
+   "n": "그림자 두건",
+   "slot": "head",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 15,
+   "spd": 0.04,
+   "d": "방어 4 · 최대 체력 +15 · 이동 속도 +4%"
+  },
+  "shdvest": {
+   "n": "그림자 조끼",
+   "slot": "body",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 7,
+   "hp": 25,
+   "d": "방어 7 · 최대 체력 +25"
+  },
+  "shdboots": {
+   "n": "그림자 장화",
+   "slot": "feet",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "spd": 0.06,
+   "d": "방어 3 · 이동 속도 +6%"
+  },
+  "shdring": {
+   "n": "그림자 반지",
+   "slot": "acc",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "d": "공격력 +6"
+  },
+  "ttnhelm": {
+   "n": "거신의 투구",
+   "slot": "head",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 10,
+   "hp": 40,
+   "d": "방어 10 · 최대 체력 +40"
+  },
+  "ttnarmor": {
+   "n": "거신의 갑옷",
+   "slot": "body",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 15,
+   "hp": 70,
+   "d": "방어 15 · 최대 체력 +70"
+  },
+  "ttnglove": {
+   "n": "거신의 건틀릿",
+   "slot": "hands",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 5,
+   "d": "공격력 +6 · 방어 5"
+  },
+  "ttnboots": {
+   "n": "거신의 장화",
+   "slot": "feet",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 6,
+   "hp": 20,
+   "d": "방어 6 · 최대 체력 +20"
+  },
+  "smnhat": {
+   "n": "소환술사의 모자",
+   "slot": "head",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 20,
+   "d": "방어 4 · 최대 체력 +20"
+  },
+  "smnrobe": {
+   "n": "소환술사의 로브",
+   "slot": "body",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 6,
+   "hp": 30,
+   "d": "방어 6 · 최대 체력 +30"
+  },
+  "smnamulet": {
+   "n": "소환술사의 목걸이",
+   "slot": "neck",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 7,
+   "d": "공격력 +7"
+  },
+  "smnring": {
+   "n": "소환술사의 반지",
+   "slot": "acc",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "hp": 20,
+   "d": "방어 3 · 최대 체력 +20"
+  },
+  "wndhood": {
+   "n": "바람 사냥꾼의 두건",
+   "slot": "head",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 15,
+   "spd": 0.04,
+   "d": "방어 4 · 최대 체력 +15 · 이동 속도 +4%"
+  },
+  "wndglove": {
+   "n": "바람 사냥꾼의 장갑",
+   "slot": "hands",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 2,
+   "d": "공격력 +6 · 방어 2"
+  },
+  "wndboots": {
+   "n": "바람 사냥꾼의 장화",
+   "slot": "feet",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "spd": 0.07,
+   "d": "방어 3 · 이동 속도 +7%"
+  },
+  "wndamulet": {
+   "n": "바람 사냥꾼의 목걸이",
+   "slot": "neck",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 7,
+   "d": "공격력 +7"
+  },
+  "charm6": {
+   "n": "여섯 계절의 부적",
+   "slot": "acc",
+   "atk": 6,
+   "hp": 40,
+   "spd": 0.05,
+   "d": "공격력 +6 · 최대 체력 +40 · 이동 속도 +5%",
+   "recipe": {
+    "honey": 4,
+    "maple": 4,
+    "spore": 4,
+    "cactus": 4,
+    "char": 4,
+    "resin": 4
+   }
+  },
+  "mushcap": {
+   "n": "버섯 갓 모자",
+   "slot": "head",
+   "def": 4,
+   "hp": 30,
+   "regen": 0.6,
+   "d": "방어 4 · 최대 체력 +30 · 체력 재생 +0.6/초",
+   "recipe": {
+    "mush": 8,
+    "spore": 2
+   }
+  },
+  "relic_spin": {
+   "n": "족장의 회오리 부적",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "spin",
+   "d": "Z·스페이스 · 회오리 베기 — 주변 적에게 공격력 2.5배 피해 (재사용 8초)",
+   "boss": 1
+  },
+  "relic_mist": {
+   "n": "히드라의 독샘",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "mist",
+   "d": "Z·스페이스 · 독안개 — 주변 적을 중독시키고 느리게 만든다 (재사용 14초)",
+   "boss": 1
+  },
+  "relic_guard": {
+   "n": "골렘의 수정핵",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "guard",
+   "d": "Z·스페이스 · 수정 방벽 — 4초 동안 모든 피해를 막는다 (재사용 20초)",
+   "boss": 1
+  },
+  "relic_frostnova": {
+   "n": "여왕의 서리꽃",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "frostnova",
+   "d": "Z·스페이스 · 서리 폭발 — 주변 적을 얼려 공격력 5배 피해와 긴 둔화 (재사용 18초)",
+   "boss": 1
+  },
+  "relic_erupt": {
+   "n": "군주의 불씨",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "erupt",
+   "d": "Z·스페이스 · 화산 분출 — 주변에 불기둥을 일으켜 공격력 4배 피해와 화상 (재사용 16초)",
+   "boss": 1
+  },
+  "relic_blink": {
+   "n": "심연의 그림자",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "blink",
+   "d": "Z·스페이스 · 그림자 도약 — 앞으로 순간이동하며 도착 지점에 폭발 (재사용 6초)",
+   "boss": 1
+  },
+  "sring0": {
+   "n": "가죽 반지",
+   "slot": "acc",
+   "atk": 2,
+   "d": "",
+   "shop": 1
+  },
+  "samu0": {
+   "n": "가죽 부적",
+   "slot": "neck",
+   "atk": 1,
+   "hp": 10,
+   "d": "",
+   "shop": 1
+  },
+  "sring1": {
+   "n": "구리 반지",
+   "slot": "acc",
+   "atk": 4,
+   "d": "",
+   "shop": 1
+  },
+  "samu1": {
+   "n": "구리 부적",
+   "slot": "neck",
+   "atk": 3,
+   "hp": 18,
+   "d": "",
+   "shop": 1
+  },
+  "sring2": {
+   "n": "철 반지",
+   "slot": "acc",
+   "atk": 6,
+   "d": "",
+   "shop": 1
+  },
+  "samu2": {
+   "n": "철 부적",
+   "slot": "neck",
+   "atk": 5,
+   "hp": 28,
+   "d": "",
+   "shop": 1
+  },
+  "sring3": {
+   "n": "금 반지",
+   "slot": "acc",
+   "atk": 9,
+   "d": "",
+   "shop": 1
+  },
+  "samu3": {
+   "n": "금 부적",
+   "slot": "neck",
+   "atk": 7,
+   "hp": 40,
+   "d": "",
+   "shop": 1
+  },
+  "sring4": {
+   "n": "코발트 반지",
+   "slot": "acc",
+   "atk": 13,
+   "d": "",
+   "shop": 1
+  },
+  "samu4": {
+   "n": "코발트 부적",
+   "slot": "neck",
+   "atk": 10,
+   "hp": 55,
+   "d": "",
+   "shop": 1
+  },
+  "sring5": {
+   "n": "에메랄드 반지",
+   "slot": "acc",
+   "atk": 18,
+   "d": "",
+   "shop": 1
+  },
+  "samu5": {
+   "n": "에메랄드 부적",
+   "slot": "neck",
+   "atk": 14,
+   "hp": 75,
+   "d": "",
+   "shop": 1
+  },
+  "sring6": {
+   "n": "다이아몬드 반지",
+   "slot": "acc",
+   "atk": 24,
+   "d": "",
+   "shop": 1
+  },
+  "samu6": {
+   "n": "다이아몬드 부적",
+   "slot": "neck",
+   "atk": 19,
+   "hp": 100,
+   "d": "",
+   "shop": 1
+  },
+  "sring7": {
+   "n": "흑요석 반지",
+   "slot": "acc",
+   "atk": 31,
+   "d": "",
+   "shop": 1
+  },
+  "samu7": {
+   "n": "흑요석 부적",
+   "slot": "neck",
+   "atk": 25,
+   "hp": 130,
+   "d": "",
+   "shop": 1
+  },
+  "sring8": {
+   "n": "미스릴 반지",
+   "slot": "acc",
+   "atk": 40,
+   "d": "",
+   "shop": 1
+  },
+  "samu8": {
+   "n": "미스릴 부적",
+   "slot": "neck",
+   "atk": 32,
+   "hp": 170,
+   "d": "",
+   "shop": 1
+  }
+ },
+ "en": {
+  "club": {
+   "n": "Wooden Club",
+   "slot": "weapon",
+   "atk": 4,
+   "hp": 5,
+   "d": "Melee · ATK +4 · Max HP +5",
+   "recipe": {
+    "w": 8
+   }
+  },
+  "spear": {
+   "n": "Stone Spear",
+   "slot": "weapon",
+   "atk": 9,
+   "hp": 10,
+   "d": "Melee · ATK +9 · Max HP +10"
+  },
+  "sword": {
+   "n": "Iron Sword",
+   "slot": "weapon",
+   "atk": 16,
+   "hp": 20,
+   "d": "Melee · ATK +16 · Max HP +20",
+   "recipe": {
+    "w": 6,
+    "i": 12
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "runeblade": {
+   "n": "Runeblade",
+   "slot": "weapon",
+   "atk": 26,
+   "hp": 30,
+   "d": "Melee · ATK +26 · Max HP +30",
+   "recipe": {
+    "i": 15,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lhat": {
+   "n": "Leather Cap",
+   "slot": "head",
+   "def": 2,
+   "hp": 10,
+   "d": "DEF 2 · Max HP +10",
+   "recipe": {
+    "leather": 3
+   }
+  },
+  "larmor": {
+   "n": "Leather Armor",
+   "slot": "body",
+   "def": 3,
+   "hp": 20,
+   "d": "DEF 3 · Max HP +20",
+   "recipe": {
+    "leather": 5
+   }
+  },
+  "ihelm": {
+   "n": "Iron Helm",
+   "slot": "head",
+   "def": 5,
+   "hp": 15,
+   "d": "DEF 5 · Max HP +15",
+   "recipe": {
+    "i": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "iarmor": {
+   "n": "Iron Armor",
+   "slot": "body",
+   "def": 8,
+   "hp": 30,
+   "d": "DEF 8 · Max HP +30",
+   "recipe": {
+    "i": 15,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "tuskneck": {
+   "n": "Tusk Necklace",
+   "slot": "neck",
+   "atk": 4,
+   "d": "ATK +4",
+   "recipe": {
+    "tusk": 3
+   }
+  },
+  "lamp": {
+   "n": "Miner's Lamp",
+   "slot": "acc",
+   "gather": 0.4,
+   "d": "Gather/mine speed +40%, wider sight at night",
+   "recipe": {
+    "i": 6,
+    "c": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "wind": {
+   "n": "Ring of Wind",
+   "slot": "acc",
+   "spd": 0.12,
+   "d": "Move speed +12%",
+   "drop": 1
+  },
+  "rring": {
+   "n": "Ring of Regen",
+   "slot": "acc",
+   "regen": 1.5,
+   "d": "HP regen +1.5/s",
+   "drop": 1
+  },
+  "lucky": {
+   "n": "Lucky Charm",
+   "slot": "neck",
+   "luck": 1,
+   "d": "Enemies drop gear twice as often",
+   "drop": 1
+  },
+  "angler": {
+   "n": "Angler's Badge",
+   "slot": "acc",
+   "fish": 0.4,
+   "d": "Faster bites and a longer window to reel in",
+   "drop": 1
+  },
+  "fang": {
+   "n": "Wolf Fang Ring",
+   "slot": "acc",
+   "atk": 3,
+   "spd": 0.05,
+   "d": "ATK +3 · Move speed +5%",
+   "drop": 1
+  },
+  "emsword": {
+   "n": "Emerald Sword",
+   "slot": "weapon",
+   "atk": 42,
+   "hp": 45,
+   "d": "Melee · ATK +42 · Max HP +45",
+   "recipe": {
+    "e": 12,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dsword": {
+   "n": "Diamond Sword",
+   "slot": "weapon",
+   "atk": 62,
+   "hp": 70,
+   "d": "Melee · ATK +62 · Max HP +70",
+   "recipe": {
+    "d": 12,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emhelm": {
+   "n": "Emerald Helm",
+   "slot": "head",
+   "def": 10,
+   "hp": 32,
+   "d": "DEF 10 · Max HP +32",
+   "recipe": {
+    "e": 9,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emarmor": {
+   "n": "Emerald Armor",
+   "slot": "body",
+   "def": 15,
+   "hp": 55,
+   "d": "DEF 15 · Max HP +55",
+   "recipe": {
+    "e": 15,
+    "o": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dhelm": {
+   "n": "Diamond Helm",
+   "slot": "head",
+   "def": 14,
+   "hp": 55,
+   "d": "DEF 14 · Max HP +55",
+   "recipe": {
+    "d": 9,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "darmor": {
+   "n": "Diamond Armor",
+   "slot": "body",
+   "def": 22,
+   "hp": 95,
+   "d": "DEF 22 · Max HP +95",
+   "recipe": {
+    "d": 15,
+    "e": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "hydrafang": {
+   "n": "Hydra's Fang",
+   "slot": "neck",
+   "atk": 8,
+   "venom": 1,
+   "d": "ATK +8 · attacks poison enemies",
+   "drop": 1,
+   "boss": 1
+  },
+  "golemheart": {
+   "n": "Golem's Heart",
+   "slot": "acc",
+   "def": 10,
+   "hp": 50,
+   "d": "DEF 10 · Max HP +50",
+   "drop": 1,
+   "boss": 1
+  },
+  "abyssblade": {
+   "n": "Abyssal Blade",
+   "slot": "weapon",
+   "atk": 72,
+   "hp": 80,
+   "regen": 3,
+   "d": "Melee · ATK +72 · Max HP +80 · HP regen +3/s",
+   "drop": 1,
+   "boss": 1
+  },
+  "hbow": {
+   "n": "Wooden Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 5,
+   "d": "Ranged · ATK +5",
+   "recipe": {
+    "w": 10,
+    "leather": 1
+   }
+  },
+  "ibow": {
+   "n": "Iron Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 14,
+   "d": "Ranged · ATK +14",
+   "recipe": {
+    "w": 6,
+    "i": 9,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ebow": {
+   "n": "Emerald Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 38,
+   "d": "Ranged · ATK +38",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dbow": {
+   "n": "Diamond Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 56,
+   "d": "Ranged · ATK +56",
+   "recipe": {
+    "d": 12,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "wstaff": {
+   "n": "Apprentice Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 6,
+   "d": "Magic AoE · ATK +6",
+   "recipe": {
+    "w": 6,
+    "c": 1
+   }
+  },
+  "cstaff": {
+   "n": "Mana Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 16,
+   "d": "Magic AoE · ATK +16",
+   "recipe": {
+    "i": 6,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "estaff": {
+   "n": "Emerald Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 40,
+   "d": "Magic AoE · ATK +40",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dstaff": {
+   "n": "Diamond Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 60,
+   "d": "Magic AoE · ATK +60",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fhood": {
+   "n": "Ranger's Hood",
+   "slot": "head",
+   "set": "forest",
+   "rare": "set",
+   "def": 4,
+   "hp": 15,
+   "spd": 0.05,
+   "d": "DEF 4 · Max HP +15 · Move speed +5%",
+   "drop": 1,
+   "boss": 1
+  },
+  "fvest": {
+   "n": "Ranger's Vest",
+   "slot": "body",
+   "set": "forest",
+   "rare": "set",
+   "def": 6,
+   "hp": 25,
+   "d": "DEF 6 · Max HP +25",
+   "drop": 1,
+   "boss": 1
+  },
+  "fbow": {
+   "n": "Ranger's Longbow",
+   "slot": "weapon",
+   "set": "forest",
+   "rare": "set",
+   "cls": "bow",
+   "atk": 22,
+   "d": "Ranged · ATK +22",
+   "drop": 1,
+   "boss": 1
+  },
+  "fcharm": {
+   "n": "Ranger's Charm",
+   "slot": "neck",
+   "set": "forest",
+   "rare": "set",
+   "atk": 4,
+   "gather": 0.15,
+   "d": "ATK +4 · Gather speed +15%",
+   "drop": 1,
+   "boss": 1
+  },
+  "ghelm": {
+   "n": "Guardian's Helm",
+   "slot": "head",
+   "set": "guard",
+   "rare": "set",
+   "def": 9,
+   "hp": 30,
+   "d": "DEF 9 · Max HP +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "garmor": {
+   "n": "Guardian's Armor",
+   "slot": "body",
+   "set": "guard",
+   "rare": "set",
+   "def": 13,
+   "hp": 60,
+   "d": "DEF 13 · Max HP +60",
+   "drop": 1,
+   "boss": 1
+  },
+  "gblade": {
+   "n": "Guardian's Greatsword",
+   "slot": "weapon",
+   "set": "guard",
+   "rare": "set",
+   "atk": 26,
+   "hp": 40,
+   "d": "Melee · ATK +26 · Max HP +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "gring": {
+   "n": "Guardian's Ring",
+   "slot": "acc",
+   "set": "guard",
+   "rare": "set",
+   "def": 5,
+   "hp": 30,
+   "d": "DEF 5 · Max HP +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "ahat": {
+   "n": "Archmage's Hat",
+   "slot": "head",
+   "set": "arch",
+   "rare": "set",
+   "def": 3,
+   "hp": 15,
+   "d": "DEF 3 · Max HP +15",
+   "drop": 1,
+   "boss": 1
+  },
+  "arobe": {
+   "n": "Archmage's Robe",
+   "slot": "body",
+   "set": "arch",
+   "rare": "set",
+   "def": 5,
+   "hp": 25,
+   "regen": 1,
+   "d": "DEF 5 · Max HP +25 · HP regen +1/s",
+   "drop": 1,
+   "boss": 1
+  },
+  "astaff": {
+   "n": "Archmage's Staff",
+   "slot": "weapon",
+   "set": "arch",
+   "rare": "set",
+   "cls": "staff",
+   "atk": 26,
+   "d": "Magic AoE · ATK +26",
+   "drop": 1,
+   "boss": 1
+  },
+  "aamulet": {
+   "n": "Archmage's Amulet",
+   "slot": "neck",
+   "set": "arch",
+   "rare": "set",
+   "atk": 6,
+   "d": "ATK +6",
+   "drop": 1,
+   "boss": 1
+  },
+  "flamesword": {
+   "n": "Flame Sword",
+   "slot": "weapon",
+   "rare": "unique",
+   "atk": 34,
+   "hp": 40,
+   "skill": "flame",
+   "d": "Melee · ATK +34 · Max HP +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "stormbow": {
+   "n": "Storm Bow",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "bow",
+   "atk": 30,
+   "skill": "rain",
+   "d": "Ranged · ATK +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "froststaff": {
+   "n": "Frost Staff",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "staff",
+   "atk": 30,
+   "skill": "blizzard",
+   "d": "Magic AoE · ATK +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "summonstaff": {
+   "n": "Summoner's Staff",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "staff",
+   "atk": 20,
+   "skill": "summon",
+   "d": "Magic AoE · ATK +20",
+   "drop": 1,
+   "boss": 1
+  },
+  "wolfflute": {
+   "n": "Wolf Flute",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 3,
+   "pet": 1,
+   "d": "A spirit wolf always fights at your side · ATK +3",
+   "drop": 1,
+   "boss": 1
+  },
+  "giantheart": {
+   "n": "Giant's Heart",
+   "slot": "acc",
+   "rare": "unique",
+   "hp": 100,
+   "d": "Max HP +100",
+   "drop": 1,
+   "boss": 1
+  },
+  "vampring": {
+   "n": "Vampire Ring",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 4,
+   "steal": 0.08,
+   "d": "ATK +4 · heal 8% of damage dealt",
+   "drop": 1,
+   "boss": 1
+  },
+  "star1": {
+   "n": "Wooden Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 4,
+   "d": "Thrown · ATK +4 · Bleed",
+   "recipe": {
+    "w": 8
+   }
+  },
+  "star2": {
+   "n": "Iron Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 12,
+   "d": "Thrown · ATK +12 · Bleed",
+   "recipe": {
+    "i": 8,
+    "s": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "star3": {
+   "n": "Emerald Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 34,
+   "d": "Thrown · ATK +34 · Bleed",
+   "recipe": {
+    "e": 9,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "star4": {
+   "n": "Diamond Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 50,
+   "d": "Thrown · ATK +50 · Bleed",
+   "recipe": {
+    "d": 9,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom1": {
+   "n": "Wooden Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 6,
+   "d": "Bounce · ATK +6",
+   "recipe": {
+    "w": 10
+   }
+  },
+  "boom2": {
+   "n": "Iron Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 15,
+   "d": "Bounce · ATK +15",
+   "recipe": {
+    "w": 6,
+    "i": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom3": {
+   "n": "Emerald Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 40,
+   "d": "Bounce · ATK +40",
+   "recipe": {
+    "e": 11,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom4": {
+   "n": "Diamond Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 58,
+   "d": "Bounce · ATK +58",
+   "recipe": {
+    "d": 11,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance1": {
+   "n": "Wooden Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 7,
+   "hp": 5,
+   "d": "Pierce · ATK +7 · Max HP +5",
+   "recipe": {
+    "w": 10
+   }
+  },
+  "lance2": {
+   "n": "Iron Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 17,
+   "hp": 15,
+   "d": "Pierce · ATK +17 · Max HP +15",
+   "recipe": {
+    "w": 6,
+    "i": 12
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance3": {
+   "n": "Emerald Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 43,
+   "hp": 32,
+   "d": "Pierce · ATK +43 · Max HP +32",
+   "recipe": {
+    "e": 12,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance4": {
+   "n": "Diamond Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 62,
+   "hp": 55,
+   "d": "Pierce · ATK +62 · Max HP +55",
+   "recipe": {
+    "d": 12,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham1": {
+   "n": "Wooden Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 9,
+   "hp": 10,
+   "d": "Stun · ATK +9 · Max HP +10",
+   "recipe": {
+    "w": 12
+   }
+  },
+  "ham2": {
+   "n": "Iron Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 20,
+   "hp": 20,
+   "d": "Stun · ATK +20 · Max HP +20",
+   "recipe": {
+    "w": 6,
+    "i": 14
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham3": {
+   "n": "Emerald Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 48,
+   "hp": 38,
+   "d": "Stun · ATK +48 · Max HP +38",
+   "recipe": {
+    "e": 14,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham4": {
+   "n": "Diamond Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 70,
+   "hp": 60,
+   "d": "Stun · ATK +70 · Max HP +60",
+   "recipe": {
+    "d": 14,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bloodstar": {
+   "n": "Blood Shuriken",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "star",
+   "atk": 28,
+   "skill": "fan",
+   "d": "Thrown · ATK +28 · Bleed",
+   "drop": 1,
+   "boss": 1
+  },
+  "stormrang": {
+   "n": "Whirlwind Boomerang",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "boom",
+   "atk": 30,
+   "skill": "multi",
+   "d": "Bounce · ATK +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "dragonlance": {
+   "n": "Dragoon's Spear",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "lance",
+   "atk": 36,
+   "hp": 30,
+   "skill": "charge",
+   "d": "Pierce · ATK +36 · Max HP +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "thunderhammer": {
+   "n": "Thunder Hammer",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "hammer",
+   "atk": 40,
+   "hp": 40,
+   "skill": "quake",
+   "d": "Stun · ATK +40 · Max HP +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "cusword": {
+   "n": "Copper Sword",
+   "slot": "weapon",
+   "atk": 12,
+   "hp": 12,
+   "d": "Melee · ATK +12 · Max HP +12",
+   "recipe": {
+    "u": 7,
+    "w": 3
+   }
+  },
+  "cubow": {
+   "n": "Copper Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 10,
+   "d": "Ranged · ATK +10",
+   "recipe": {
+    "u": 5,
+    "w": 5,
+    "leather": 1
+   }
+  },
+  "custaff": {
+   "n": "Copper Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 11,
+   "d": "Magic AoE · ATK +11",
+   "recipe": {
+    "u": 5,
+    "c": 1
+   }
+  },
+  "custar": {
+   "n": "Copper Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 8,
+   "d": "Thrown · ATK +8 · Bleed",
+   "recipe": {
+    "u": 6
+   }
+  },
+  "cuboom": {
+   "n": "Copper Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 11,
+   "d": "Bounce · ATK +11",
+   "recipe": {
+    "u": 5,
+    "w": 4
+   }
+  },
+  "culance": {
+   "n": "Copper Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 12,
+   "hp": 10,
+   "d": "Pierce · ATK +12 · Max HP +10",
+   "recipe": {
+    "u": 6,
+    "w": 4
+   }
+  },
+  "cuham": {
+   "n": "Copper Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 14,
+   "hp": 15,
+   "d": "Stun · ATK +14 · Max HP +15",
+   "recipe": {
+    "u": 8,
+    "s": 4
+   }
+  },
+  "cuhelm": {
+   "n": "Copper Helm",
+   "slot": "head",
+   "def": 3,
+   "hp": 12,
+   "d": "DEF 3 · Max HP +12",
+   "recipe": {
+    "u": 5
+   }
+  },
+  "cuarmor": {
+   "n": "Copper Armor",
+   "slot": "body",
+   "def": 4,
+   "hp": 18,
+   "d": "DEF 4 · Max HP +18",
+   "recipe": {
+    "u": 8
+   }
+  },
+  "ausword": {
+   "n": "Gold Sword",
+   "slot": "weapon",
+   "atk": 25,
+   "hp": 28,
+   "d": "Melee · ATK +25 · Max HP +28",
+   "recipe": {
+    "a": 11,
+    "i": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "aubow": {
+   "n": "Gold Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 22,
+   "d": "Ranged · ATK +22",
+   "recipe": {
+    "a": 9,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "austaff": {
+   "n": "Gold Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 24,
+   "d": "Magic AoE · ATK +24",
+   "recipe": {
+    "a": 9,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "austar": {
+   "n": "Gold Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 20,
+   "d": "Thrown · ATK +20 · Bleed",
+   "recipe": {
+    "a": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auboom": {
+   "n": "Gold Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 23,
+   "d": "Bounce · ATK +23",
+   "recipe": {
+    "a": 9,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "aulance": {
+   "n": "Gold Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 26,
+   "hp": 20,
+   "d": "Pierce · ATK +26 · Max HP +20",
+   "recipe": {
+    "a": 11,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auham": {
+   "n": "Gold Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 30,
+   "hp": 25,
+   "d": "Stun · ATK +30 · Max HP +25",
+   "recipe": {
+    "a": 12,
+    "s": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auhelm": {
+   "n": "Gold Helm",
+   "slot": "head",
+   "def": 6,
+   "hp": 20,
+   "d": "DEF 6 · Max HP +20",
+   "recipe": {
+    "a": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auarmor": {
+   "n": "Gold Armor",
+   "slot": "body",
+   "def": 9,
+   "hp": 35,
+   "d": "DEF 9 · Max HP +35",
+   "recipe": {
+    "a": 14,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cosword": {
+   "n": "Cobalt Sword",
+   "slot": "weapon",
+   "atk": 34,
+   "hp": 35,
+   "d": "Melee · ATK +34 · Max HP +35",
+   "recipe": {
+    "o": 12,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cobow": {
+   "n": "Cobalt Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 30,
+   "d": "Ranged · ATK +30",
+   "recipe": {
+    "o": 11,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "costaff": {
+   "n": "Cobalt Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 32,
+   "d": "Magic AoE · ATK +32",
+   "recipe": {
+    "o": 11,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "costar": {
+   "n": "Cobalt Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 26,
+   "d": "Thrown · ATK +26 · Bleed",
+   "recipe": {
+    "o": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coboom": {
+   "n": "Cobalt Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 30,
+   "d": "Bounce · ATK +30",
+   "recipe": {
+    "o": 11,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "colance": {
+   "n": "Cobalt Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 33,
+   "hp": 25,
+   "d": "Pierce · ATK +33 · Max HP +25",
+   "recipe": {
+    "o": 12,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coham": {
+   "n": "Cobalt Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 38,
+   "hp": 30,
+   "d": "Stun · ATK +38 · Max HP +30",
+   "recipe": {
+    "o": 14,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cohelm": {
+   "n": "Cobalt Helm",
+   "slot": "head",
+   "def": 8,
+   "hp": 25,
+   "d": "DEF 8 · Max HP +25",
+   "recipe": {
+    "o": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coarmor": {
+   "n": "Cobalt Armor",
+   "slot": "body",
+   "def": 12,
+   "hp": 45,
+   "d": "DEF 12 · Max HP +45",
+   "recipe": {
+    "o": 15,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obsword": {
+   "n": "Obsidian Sword",
+   "slot": "weapon",
+   "atk": 78,
+   "hp": 90,
+   "d": "Melee · ATK +78 · Max HP +90",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obbow": {
+   "n": "Obsidian Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 70,
+   "d": "Ranged · ATK +70",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obstaff": {
+   "n": "Obsidian Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 75,
+   "d": "Magic AoE · ATK +75",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obstar": {
+   "n": "Obsidian Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 62,
+   "d": "Thrown · ATK +62 · Bleed",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obboom": {
+   "n": "Obsidian Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 72,
+   "d": "Bounce · ATK +72",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "oblance": {
+   "n": "Obsidian Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 78,
+   "hp": 70,
+   "d": "Pierce · ATK +78 · Max HP +70",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obham": {
+   "n": "Obsidian Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 88,
+   "hp": 75,
+   "d": "Stun · ATK +88 · Max HP +75",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obhelm": {
+   "n": "Obsidian Helm",
+   "slot": "head",
+   "def": 18,
+   "hp": 70,
+   "d": "DEF 18 · Max HP +70",
+   "recipe": {
+    "b": 9,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obarmor": {
+   "n": "Obsidian Armor",
+   "slot": "body",
+   "def": 28,
+   "hp": 120,
+   "d": "DEF 28 · Max HP +120",
+   "recipe": {
+    "b": 15,
+    "d": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "magmaheart": {
+   "n": "Heart of Lava",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 12,
+   "hp": 80,
+   "regen": 2,
+   "d": "ATK +12 · Max HP +80 · HP regen +2/s",
+   "drop": 1,
+   "boss": 1
+  },
+  "lglove": {
+   "n": "Leather Gloves",
+   "slot": "hands",
+   "atk": 1,
+   "def": 1,
+   "d": "ATK +1 · DEF 1",
+   "recipe": {
+    "leather": 2
+   }
+  },
+  "lboots": {
+   "n": "Leather Boots",
+   "slot": "feet",
+   "def": 1,
+   "spd": 0.03,
+   "d": "DEF 1 · Move speed +3%",
+   "recipe": {
+    "leather": 2
+   }
+  },
+  "cuglove": {
+   "n": "Copper Gloves",
+   "slot": "hands",
+   "atk": 2,
+   "def": 1,
+   "d": "ATK +2 · DEF 1",
+   "recipe": {
+    "u": 4,
+    "leather": 1
+   }
+  },
+  "cuboots": {
+   "n": "Copper Boots",
+   "slot": "feet",
+   "def": 2,
+   "spd": 0.04,
+   "d": "DEF 2 · Move speed +4%",
+   "recipe": {
+    "u": 4,
+    "leather": 1
+   }
+  },
+  "iglove": {
+   "n": "Iron Gloves",
+   "slot": "hands",
+   "atk": 3,
+   "def": 2,
+   "d": "ATK +3 · DEF 2",
+   "recipe": {
+    "i": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "iboots": {
+   "n": "Iron Boots",
+   "slot": "feet",
+   "def": 3,
+   "spd": 0.05,
+   "d": "DEF 3 · Move speed +5%",
+   "recipe": {
+    "i": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auglove": {
+   "n": "Gold Gloves",
+   "slot": "hands",
+   "atk": 4,
+   "def": 3,
+   "d": "ATK +4 · DEF 3",
+   "recipe": {
+    "a": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auboots": {
+   "n": "Gold Boots",
+   "slot": "feet",
+   "def": 4,
+   "spd": 0.06,
+   "d": "DEF 4 · Move speed +6%",
+   "recipe": {
+    "a": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coglove": {
+   "n": "Cobalt Gloves",
+   "slot": "hands",
+   "atk": 5,
+   "def": 4,
+   "d": "ATK +5 · DEF 4",
+   "recipe": {
+    "o": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coboots": {
+   "n": "Cobalt Boots",
+   "slot": "feet",
+   "def": 5,
+   "spd": 0.07,
+   "d": "DEF 5 · Move speed +7%",
+   "recipe": {
+    "o": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emglove": {
+   "n": "Emerald Gloves",
+   "slot": "hands",
+   "atk": 7,
+   "def": 5,
+   "d": "ATK +7 · DEF 5",
+   "recipe": {
+    "e": 8,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emboots": {
+   "n": "Emerald Boots",
+   "slot": "feet",
+   "def": 7,
+   "spd": 0.08,
+   "d": "DEF 7 · Move speed +8%",
+   "recipe": {
+    "e": 8,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dglove": {
+   "n": "Diamond Gloves",
+   "slot": "hands",
+   "atk": 9,
+   "def": 7,
+   "d": "ATK +9 · DEF 7",
+   "recipe": {
+    "d": 8,
+    "e": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dboots": {
+   "n": "Diamond Boots",
+   "slot": "feet",
+   "def": 9,
+   "spd": 0.09,
+   "d": "DEF 9 · Move speed +9%",
+   "recipe": {
+    "d": 8,
+    "e": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obglove": {
+   "n": "Obsidian Gloves",
+   "slot": "hands",
+   "atk": 12,
+   "def": 9,
+   "d": "ATK +12 · DEF 9",
+   "recipe": {
+    "b": 8,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obboots": {
+   "n": "Obsidian Boots",
+   "slot": "feet",
+   "def": 12,
+   "spd": 0.1,
+   "d": "DEF 12 · Move speed +10%",
+   "recipe": {
+    "b": 8,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "galeboots": {
+   "n": "Gale Boots",
+   "slot": "feet",
+   "def": 2,
+   "spd": 0.15,
+   "d": "DEF 2 · Move speed +15%",
+   "drop": 1
+  },
+  "brawler": {
+   "n": "Brawler's Gloves",
+   "slot": "hands",
+   "atk": 6,
+   "def": 2,
+   "d": "ATK +6 · DEF 2",
+   "drop": 1
+  },
+  "titanfist": {
+   "n": "Giant's Gauntlets",
+   "slot": "hands",
+   "rare": "unique",
+   "atk": 10,
+   "hp": 40,
+   "def": 4,
+   "d": "ATK +10 · Max HP +40 · DEF 4",
+   "drop": 1,
+   "boss": 1
+  },
+  "twhelm": {
+   "n": "Tower Warden's Helm",
+   "slot": "head",
+   "def": 12,
+   "hp": 60,
+   "atk": 5,
+   "d": "DEF 12 · Max HP +60 · ATK +5",
+   "tower": 1
+  },
+  "twboots": {
+   "n": "Climber's Boots",
+   "slot": "feet",
+   "def": 6,
+   "spd": 0.18,
+   "d": "DEF 6 · Move speed +18%",
+   "tower": 1
+  },
+  "twheart": {
+   "n": "Heart of the Tower",
+   "slot": "neck",
+   "atk": 10,
+   "hp": 50,
+   "regen": 1,
+   "d": "ATK +10 · Max HP +50 · HP regen +1/s",
+   "tower": 1
+  },
+  "twblade": {
+   "n": "Summit Blade",
+   "slot": "weapon",
+   "atk": 70,
+   "hp": 60,
+   "d": "Melee · ATK +70 · Max HP +60",
+   "tower": 1
+  },
+  "misword": {
+   "n": "Mithril Sword",
+   "slot": "weapon",
+   "atk": 100,
+   "hp": 120,
+   "d": "Melee · ATK +100 · Max HP +120",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mibow": {
+   "n": "Mithril Bow",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 90,
+   "d": "Ranged · ATK +90",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mistaff": {
+   "n": "Mithril Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 96,
+   "d": "Magic AoE · ATK +96",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mistar": {
+   "n": "Mithril Shuriken",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 80,
+   "d": "Thrown · ATK +80 · Bleed",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miboom": {
+   "n": "Mithril Boomerang",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 92,
+   "d": "Bounce · ATK +92",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "milance": {
+   "n": "Mithril Lance",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 100,
+   "hp": 90,
+   "d": "Pierce · ATK +100 · Max HP +90",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miham": {
+   "n": "Mithril Hammer",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 112,
+   "hp": 100,
+   "d": "Stun · ATK +112 · Max HP +100",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mihelm": {
+   "n": "Mithril Helm",
+   "slot": "head",
+   "def": 24,
+   "hp": 95,
+   "d": "DEF 24 · Max HP +95",
+   "recipe": {
+    "m": 9,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miarmor": {
+   "n": "Mithril Armor",
+   "slot": "body",
+   "def": 36,
+   "hp": 160,
+   "d": "DEF 36 · Max HP +160",
+   "recipe": {
+    "m": 15,
+    "b": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miglove": {
+   "n": "Mithril Gloves",
+   "slot": "hands",
+   "atk": 16,
+   "def": 12,
+   "d": "ATK +16 · DEF 12",
+   "recipe": {
+    "m": 8,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miboots": {
+   "n": "Mithril Boots",
+   "slot": "feet",
+   "def": 16,
+   "spd": 0.12,
+   "d": "DEF 16 · Move speed +12%",
+   "recipe": {
+    "m": 8,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "frostcrown": {
+   "n": "Frost Queen's Crown",
+   "slot": "head",
+   "rare": "unique",
+   "def": 20,
+   "hp": 120,
+   "atk": 14,
+   "d": "DEF 20 · Max HP +120 · ATK +14",
+   "drop": 1,
+   "boss": 1
+  },
+  "crown": {
+   "n": "Chieftain's Crown",
+   "slot": "head",
+   "def": 4,
+   "atk": 6,
+   "hp": 25,
+   "d": "DEF 4 · ATK +6 · Max HP +25",
+   "drop": 1,
+   "boss": 1
+  },
+  "fire_a": {
+   "n": "Fire Gold Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 27,
+   "d": "Magic AoE · ATK +27 · Fire magic",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_a": {
+   "n": "Lightning Gold Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 27,
+   "d": "Magic AoE · ATK +27 · Lightning magic",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_a": {
+   "n": "Frost Gold Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 27,
+   "d": "Magic AoE · ATK +27 · Ice magic",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_o": {
+   "n": "Fire Cobalt Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 36,
+   "d": "Magic AoE · ATK +36 · Fire magic",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_o": {
+   "n": "Lightning Cobalt Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 36,
+   "d": "Magic AoE · ATK +36 · Lightning magic",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_o": {
+   "n": "Frost Cobalt Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 36,
+   "d": "Magic AoE · ATK +36 · Ice magic",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_e": {
+   "n": "Fire Emerald Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 45,
+   "d": "Magic AoE · ATK +45 · Fire magic",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_e": {
+   "n": "Lightning Emerald Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 45,
+   "d": "Magic AoE · ATK +45 · Lightning magic",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_e": {
+   "n": "Frost Emerald Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 45,
+   "d": "Magic AoE · ATK +45 · Ice magic",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_d": {
+   "n": "Fire Diamond Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 67,
+   "d": "Magic AoE · ATK +67 · Fire magic",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_d": {
+   "n": "Lightning Diamond Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 67,
+   "d": "Magic AoE · ATK +67 · Lightning magic",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_d": {
+   "n": "Frost Diamond Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 67,
+   "d": "Magic AoE · ATK +67 · Ice magic",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_b": {
+   "n": "Fire Obsidian Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 84,
+   "d": "Magic AoE · ATK +84 · Fire magic",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_b": {
+   "n": "Lightning Obsidian Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 84,
+   "d": "Magic AoE · ATK +84 · Lightning magic",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_b": {
+   "n": "Frost Obsidian Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 84,
+   "d": "Magic AoE · ATK +84 · Ice magic",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_m": {
+   "n": "Fire Mithril Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 108,
+   "d": "Magic AoE · ATK +108 · Fire magic",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_m": {
+   "n": "Lightning Mithril Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 108,
+   "d": "Magic AoE · ATK +108 · Lightning magic",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_m": {
+   "n": "Frost Mithril Staff",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 108,
+   "d": "Magic AoE · ATK +108 · Ice magic",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_w": {
+   "n": "Apprentice Grimoire",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 5,
+   "d": "Summoning · ATK +5 · a spirit always fights by your side",
+   "recipe": {
+    "w": 8,
+    "c": 1
+   }
+  },
+  "book_u": {
+   "n": "Copper-bound Grimoire",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 9,
+   "d": "Summoning · ATK +9 · a spirit always fights by your side",
+   "recipe": {
+    "u": 5,
+    "w": 3,
+    "c": 2
+   }
+  },
+  "book_a": {
+   "n": "Gold Summoning Tome",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 19,
+   "d": "Summoning · ATK +19 · a spirit always fights by your side",
+   "recipe": {
+    "a": 9,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_e": {
+   "n": "Emerald Spirit Tome",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 34,
+   "d": "Summoning · ATK +34 · a spirit always fights by your side",
+   "recipe": {
+    "e": 11,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_d": {
+   "n": "Diamond Summoning Tome",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 50,
+   "d": "Summoning · ATK +50 · a spirit always fights by your side",
+   "recipe": {
+    "d": 12,
+    "e": 3,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_m": {
+   "n": "Mithril Grand Tome",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 80,
+   "d": "Summoning · ATK +80 · a spirit always fights by your side",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "blzhat": {
+   "n": "Pyromancer's Hat",
+   "slot": "head",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 20,
+   "d": "DEF 4 · Max HP +20"
+  },
+  "blzrobe": {
+   "n": "Pyromancer's Robe",
+   "slot": "body",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 7,
+   "hp": 30,
+   "d": "DEF 7 · Max HP +30"
+  },
+  "blzglove": {
+   "n": "Pyromancer's Gloves",
+   "slot": "hands",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 2,
+   "d": "ATK +6 · DEF 2"
+  },
+  "blzamulet": {
+   "n": "Pyromancer's Amulet",
+   "slot": "neck",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 8,
+   "d": "ATK +8"
+  },
+  "shdhood": {
+   "n": "Shadow Hood",
+   "slot": "head",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 15,
+   "spd": 0.04,
+   "d": "DEF 4 · Max HP +15 · Move speed +4%"
+  },
+  "shdvest": {
+   "n": "Shadow Vest",
+   "slot": "body",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 7,
+   "hp": 25,
+   "d": "DEF 7 · Max HP +25"
+  },
+  "shdboots": {
+   "n": "Shadow Boots",
+   "slot": "feet",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "spd": 0.06,
+   "d": "DEF 3 · Move speed +6%"
+  },
+  "shdring": {
+   "n": "Shadow Ring",
+   "slot": "acc",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "d": "ATK +6"
+  },
+  "ttnhelm": {
+   "n": "Titan's Helm",
+   "slot": "head",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 10,
+   "hp": 40,
+   "d": "DEF 10 · Max HP +40"
+  },
+  "ttnarmor": {
+   "n": "Titan's Armor",
+   "slot": "body",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 15,
+   "hp": 70,
+   "d": "DEF 15 · Max HP +70"
+  },
+  "ttnglove": {
+   "n": "Titan's Gauntlets",
+   "slot": "hands",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 5,
+   "d": "ATK +6 · DEF 5"
+  },
+  "ttnboots": {
+   "n": "Titan's Boots",
+   "slot": "feet",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 6,
+   "hp": 20,
+   "d": "DEF 6 · Max HP +20"
+  },
+  "smnhat": {
+   "n": "Summoner's Hat",
+   "slot": "head",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 20,
+   "d": "DEF 4 · Max HP +20"
+  },
+  "smnrobe": {
+   "n": "Summoner's Robe",
+   "slot": "body",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 6,
+   "hp": 30,
+   "d": "DEF 6 · Max HP +30"
+  },
+  "smnamulet": {
+   "n": "Summoner's Amulet",
+   "slot": "neck",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 7,
+   "d": "ATK +7"
+  },
+  "smnring": {
+   "n": "Summoner's Ring",
+   "slot": "acc",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "hp": 20,
+   "d": "DEF 3 · Max HP +20"
+  },
+  "wndhood": {
+   "n": "Wind Hunter's Hood",
+   "slot": "head",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 15,
+   "spd": 0.04,
+   "d": "DEF 4 · Max HP +15 · Move speed +4%"
+  },
+  "wndglove": {
+   "n": "Wind Hunter's Gloves",
+   "slot": "hands",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 2,
+   "d": "ATK +6 · DEF 2"
+  },
+  "wndboots": {
+   "n": "Wind Hunter's Boots",
+   "slot": "feet",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "spd": 0.07,
+   "d": "DEF 3 · Move speed +7%"
+  },
+  "wndamulet": {
+   "n": "Wind Hunter's Amulet",
+   "slot": "neck",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 7,
+   "d": "ATK +7"
+  },
+  "charm6": {
+   "n": "Charm of Six Seasons",
+   "slot": "acc",
+   "atk": 6,
+   "hp": 40,
+   "spd": 0.05,
+   "d": "ATK +6 · Max HP +40 · Move speed +5%",
+   "recipe": {
+    "honey": 4,
+    "maple": 4,
+    "spore": 4,
+    "cactus": 4,
+    "char": 4,
+    "resin": 4
+   }
+  },
+  "mushcap": {
+   "n": "Mushroom Cap Hat",
+   "slot": "head",
+   "def": 4,
+   "hp": 30,
+   "regen": 0.6,
+   "d": "DEF 4 · Max HP +30 · HP regen +0.6/s",
+   "recipe": {
+    "mush": 8,
+    "spore": 2
+   }
+  },
+  "relic_spin": {
+   "n": "Chieftain's Whirl Charm",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "spin",
+   "d": "Z·Space · Whirl Slash — Deal 2.5x ATK damage to nearby enemies (cooldown 8s)",
+   "boss": 1
+  },
+  "relic_mist": {
+   "n": "Hydra's Venom Gland",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "mist",
+   "d": "Z·Space · Poison Mist — Poisons and slows nearby enemies (cooldown 14s)",
+   "boss": 1
+  },
+  "relic_guard": {
+   "n": "Golem's Crystal Core",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "guard",
+   "d": "Z·Space · Crystal Barrier — Blocks all damage for 4 seconds (cooldown 20s)",
+   "boss": 1
+  },
+  "relic_frostnova": {
+   "n": "Queen's Frost Bloom",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "frostnova",
+   "d": "Z·Space · Frost Burst — Freezes nearby enemies for 5x ATK damage and a long slow (cooldown 18s)",
+   "boss": 1
+  },
+  "relic_erupt": {
+   "n": "Lord's Ember",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "erupt",
+   "d": "Z·Space · Eruption — Raises pillars of fire for 4x ATK damage and burns (cooldown 16s)",
+   "boss": 1
+  },
+  "relic_blink": {
+   "n": "Shadow of the Abyss",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "blink",
+   "d": "Z·Space · Shadow Leap — Teleport forward and explode where you land (cooldown 6s)",
+   "boss": 1
+  },
+  "sring0": {
+   "n": "Leather Ring",
+   "slot": "acc",
+   "atk": 2,
+   "d": "",
+   "shop": 1
+  },
+  "samu0": {
+   "n": "Leather Amulet",
+   "slot": "neck",
+   "atk": 1,
+   "hp": 10,
+   "d": "",
+   "shop": 1
+  },
+  "sring1": {
+   "n": "Copper Ring",
+   "slot": "acc",
+   "atk": 4,
+   "d": "",
+   "shop": 1
+  },
+  "samu1": {
+   "n": "Copper Amulet",
+   "slot": "neck",
+   "atk": 3,
+   "hp": 18,
+   "d": "",
+   "shop": 1
+  },
+  "sring2": {
+   "n": "Iron Ring",
+   "slot": "acc",
+   "atk": 6,
+   "d": "",
+   "shop": 1
+  },
+  "samu2": {
+   "n": "Iron Amulet",
+   "slot": "neck",
+   "atk": 5,
+   "hp": 28,
+   "d": "",
+   "shop": 1
+  },
+  "sring3": {
+   "n": "Gold Ring",
+   "slot": "acc",
+   "atk": 9,
+   "d": "",
+   "shop": 1
+  },
+  "samu3": {
+   "n": "Gold Amulet",
+   "slot": "neck",
+   "atk": 7,
+   "hp": 40,
+   "d": "",
+   "shop": 1
+  },
+  "sring4": {
+   "n": "Cobalt Ring",
+   "slot": "acc",
+   "atk": 13,
+   "d": "",
+   "shop": 1
+  },
+  "samu4": {
+   "n": "Cobalt Amulet",
+   "slot": "neck",
+   "atk": 10,
+   "hp": 55,
+   "d": "",
+   "shop": 1
+  },
+  "sring5": {
+   "n": "Emerald Ring",
+   "slot": "acc",
+   "atk": 18,
+   "d": "",
+   "shop": 1
+  },
+  "samu5": {
+   "n": "Emerald Amulet",
+   "slot": "neck",
+   "atk": 14,
+   "hp": 75,
+   "d": "",
+   "shop": 1
+  },
+  "sring6": {
+   "n": "Diamond Ring",
+   "slot": "acc",
+   "atk": 24,
+   "d": "",
+   "shop": 1
+  },
+  "samu6": {
+   "n": "Diamond Amulet",
+   "slot": "neck",
+   "atk": 19,
+   "hp": 100,
+   "d": "",
+   "shop": 1
+  },
+  "sring7": {
+   "n": "Obsidian Ring",
+   "slot": "acc",
+   "atk": 31,
+   "d": "",
+   "shop": 1
+  },
+  "samu7": {
+   "n": "Obsidian Amulet",
+   "slot": "neck",
+   "atk": 25,
+   "hp": 130,
+   "d": "",
+   "shop": 1
+  },
+  "sring8": {
+   "n": "Mithril Ring",
+   "slot": "acc",
+   "atk": 40,
+   "d": "",
+   "shop": 1
+  },
+  "samu8": {
+   "n": "Mithril Amulet",
+   "slot": "neck",
+   "atk": 32,
+   "hp": 170,
+   "d": "",
+   "shop": 1
+  }
+ },
+ "zh": {
+  "club": {
+   "n": "木棍棒",
+   "slot": "weapon",
+   "atk": 4,
+   "hp": 5,
+   "d": "近战 · 攻击 +4 · 最大生命 +5",
+   "recipe": {
+    "w": 8
+   }
+  },
+  "spear": {
+   "n": "石矛",
+   "slot": "weapon",
+   "atk": 9,
+   "hp": 10,
+   "d": "近战 · 攻击 +9 · 最大生命 +10"
+  },
+  "sword": {
+   "n": "铁剑",
+   "slot": "weapon",
+   "atk": 16,
+   "hp": 20,
+   "d": "近战 · 攻击 +16 · 最大生命 +20",
+   "recipe": {
+    "w": 6,
+    "i": 12
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "runeblade": {
+   "n": "符文剑",
+   "slot": "weapon",
+   "atk": 26,
+   "hp": 30,
+   "d": "近战 · 攻击 +26 · 最大生命 +30",
+   "recipe": {
+    "i": 15,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lhat": {
+   "n": "皮革帽",
+   "slot": "head",
+   "def": 2,
+   "hp": 10,
+   "d": "防御 2 · 最大生命 +10",
+   "recipe": {
+    "leather": 3
+   }
+  },
+  "larmor": {
+   "n": "皮革铠甲",
+   "slot": "body",
+   "def": 3,
+   "hp": 20,
+   "d": "防御 3 · 最大生命 +20",
+   "recipe": {
+    "leather": 5
+   }
+  },
+  "ihelm": {
+   "n": "铁头盔",
+   "slot": "head",
+   "def": 5,
+   "hp": 15,
+   "d": "防御 5 · 最大生命 +15",
+   "recipe": {
+    "i": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "iarmor": {
+   "n": "铁铠甲",
+   "slot": "body",
+   "def": 8,
+   "hp": 30,
+   "d": "防御 8 · 最大生命 +30",
+   "recipe": {
+    "i": 15,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "tuskneck": {
+   "n": "獠牙项链",
+   "slot": "neck",
+   "atk": 4,
+   "d": "攻击 +4",
+   "recipe": {
+    "tusk": 3
+   }
+  },
+  "lamp": {
+   "n": "矿工提灯",
+   "slot": "acc",
+   "gather": 0.4,
+   "d": "采集/采矿速度 +40%，夜间视野更广",
+   "recipe": {
+    "i": 6,
+    "c": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "wind": {
+   "n": "疾风戒指",
+   "slot": "acc",
+   "spd": 0.12,
+   "d": "移动速度 +12%",
+   "drop": 1
+  },
+  "rring": {
+   "n": "再生戒指",
+   "slot": "acc",
+   "regen": 1.5,
+   "d": "生命恢复 +1.5/秒",
+   "drop": 1
+  },
+  "lucky": {
+   "n": "幸运护符",
+   "slot": "neck",
+   "luck": 1,
+   "d": "敌人掉落装备的概率翻倍",
+   "drop": 1
+  },
+  "angler": {
+   "n": "钓手徽章",
+   "slot": "acc",
+   "fish": 0.4,
+   "d": "咬钩更快，收竿时间更长",
+   "drop": 1
+  },
+  "fang": {
+   "n": "狼牙戒指",
+   "slot": "acc",
+   "atk": 3,
+   "spd": 0.05,
+   "d": "攻击 +3 · 移动速度 +5%",
+   "drop": 1
+  },
+  "emsword": {
+   "n": "翡翠剑",
+   "slot": "weapon",
+   "atk": 42,
+   "hp": 45,
+   "d": "近战 · 攻击 +42 · 最大生命 +45",
+   "recipe": {
+    "e": 12,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dsword": {
+   "n": "钻石剑",
+   "slot": "weapon",
+   "atk": 62,
+   "hp": 70,
+   "d": "近战 · 攻击 +62 · 最大生命 +70",
+   "recipe": {
+    "d": 12,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emhelm": {
+   "n": "翡翠头盔",
+   "slot": "head",
+   "def": 10,
+   "hp": 32,
+   "d": "防御 10 · 最大生命 +32",
+   "recipe": {
+    "e": 9,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emarmor": {
+   "n": "翡翠铠甲",
+   "slot": "body",
+   "def": 15,
+   "hp": 55,
+   "d": "防御 15 · 最大生命 +55",
+   "recipe": {
+    "e": 15,
+    "o": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dhelm": {
+   "n": "钻石头盔",
+   "slot": "head",
+   "def": 14,
+   "hp": 55,
+   "d": "防御 14 · 最大生命 +55",
+   "recipe": {
+    "d": 9,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "darmor": {
+   "n": "钻石铠甲",
+   "slot": "body",
+   "def": 22,
+   "hp": 95,
+   "d": "防御 22 · 最大生命 +95",
+   "recipe": {
+    "d": 15,
+    "e": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "hydrafang": {
+   "n": "九头蛇之牙",
+   "slot": "neck",
+   "atk": 8,
+   "venom": 1,
+   "d": "攻击 +8 · 攻击会让敌人中毒",
+   "drop": 1,
+   "boss": 1
+  },
+  "golemheart": {
+   "n": "魔像之心",
+   "slot": "acc",
+   "def": 10,
+   "hp": 50,
+   "d": "防御 10 · 最大生命 +50",
+   "drop": 1,
+   "boss": 1
+  },
+  "abyssblade": {
+   "n": "深渊之刃",
+   "slot": "weapon",
+   "atk": 72,
+   "hp": 80,
+   "regen": 3,
+   "d": "近战 · 攻击 +72 · 最大生命 +80 · 生命恢复 +3/秒",
+   "drop": 1,
+   "boss": 1
+  },
+  "hbow": {
+   "n": "木弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 5,
+   "d": "远程 · 攻击 +5",
+   "recipe": {
+    "w": 10,
+    "leather": 1
+   }
+  },
+  "ibow": {
+   "n": "铁弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 14,
+   "d": "远程 · 攻击 +14",
+   "recipe": {
+    "w": 6,
+    "i": 9,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ebow": {
+   "n": "翡翠弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 38,
+   "d": "远程 · 攻击 +38",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dbow": {
+   "n": "钻石弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 56,
+   "d": "远程 · 攻击 +56",
+   "recipe": {
+    "d": 12,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "wstaff": {
+   "n": "见习法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 6,
+   "d": "魔法范围 · 攻击 +6",
+   "recipe": {
+    "w": 6,
+    "c": 1
+   }
+  },
+  "cstaff": {
+   "n": "魔力法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 16,
+   "d": "魔法范围 · 攻击 +16",
+   "recipe": {
+    "i": 6,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "estaff": {
+   "n": "翡翠法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 40,
+   "d": "魔法范围 · 攻击 +40",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dstaff": {
+   "n": "钻石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 60,
+   "d": "魔法范围 · 攻击 +60",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fhood": {
+   "n": "守林人兜帽",
+   "slot": "head",
+   "set": "forest",
+   "rare": "set",
+   "def": 4,
+   "hp": 15,
+   "spd": 0.05,
+   "d": "防御 4 · 最大生命 +15 · 移动速度 +5%",
+   "drop": 1,
+   "boss": 1
+  },
+  "fvest": {
+   "n": "守林人背心",
+   "slot": "body",
+   "set": "forest",
+   "rare": "set",
+   "def": 6,
+   "hp": 25,
+   "d": "防御 6 · 最大生命 +25",
+   "drop": 1,
+   "boss": 1
+  },
+  "fbow": {
+   "n": "守林人长弓",
+   "slot": "weapon",
+   "set": "forest",
+   "rare": "set",
+   "cls": "bow",
+   "atk": 22,
+   "d": "远程 · 攻击 +22",
+   "drop": 1,
+   "boss": 1
+  },
+  "fcharm": {
+   "n": "守林人护符",
+   "slot": "neck",
+   "set": "forest",
+   "rare": "set",
+   "atk": 4,
+   "gather": 0.15,
+   "d": "攻击 +4 · 采集速度 +15%",
+   "drop": 1,
+   "boss": 1
+  },
+  "ghelm": {
+   "n": "守护者头盔",
+   "slot": "head",
+   "set": "guard",
+   "rare": "set",
+   "def": 9,
+   "hp": 30,
+   "d": "防御 9 · 最大生命 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "garmor": {
+   "n": "守护者铠甲",
+   "slot": "body",
+   "set": "guard",
+   "rare": "set",
+   "def": 13,
+   "hp": 60,
+   "d": "防御 13 · 最大生命 +60",
+   "drop": 1,
+   "boss": 1
+  },
+  "gblade": {
+   "n": "守护者巨剑",
+   "slot": "weapon",
+   "set": "guard",
+   "rare": "set",
+   "atk": 26,
+   "hp": 40,
+   "d": "近战 · 攻击 +26 · 最大生命 +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "gring": {
+   "n": "守护者戒指",
+   "slot": "acc",
+   "set": "guard",
+   "rare": "set",
+   "def": 5,
+   "hp": 30,
+   "d": "防御 5 · 最大生命 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "ahat": {
+   "n": "大法师尖帽",
+   "slot": "head",
+   "set": "arch",
+   "rare": "set",
+   "def": 3,
+   "hp": 15,
+   "d": "防御 3 · 最大生命 +15",
+   "drop": 1,
+   "boss": 1
+  },
+  "arobe": {
+   "n": "大法师长袍",
+   "slot": "body",
+   "set": "arch",
+   "rare": "set",
+   "def": 5,
+   "hp": 25,
+   "regen": 1,
+   "d": "防御 5 · 最大生命 +25 · 生命恢复 +1/秒",
+   "drop": 1,
+   "boss": 1
+  },
+  "astaff": {
+   "n": "大法师法杖",
+   "slot": "weapon",
+   "set": "arch",
+   "rare": "set",
+   "cls": "staff",
+   "atk": 26,
+   "d": "魔法范围 · 攻击 +26",
+   "drop": 1,
+   "boss": 1
+  },
+  "aamulet": {
+   "n": "大法师项链",
+   "slot": "neck",
+   "set": "arch",
+   "rare": "set",
+   "atk": 6,
+   "d": "攻击 +6",
+   "drop": 1,
+   "boss": 1
+  },
+  "flamesword": {
+   "n": "烈焰剑",
+   "slot": "weapon",
+   "rare": "unique",
+   "atk": 34,
+   "hp": 40,
+   "skill": "flame",
+   "d": "近战 · 攻击 +34 · 最大生命 +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "stormbow": {
+   "n": "风暴弓",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "bow",
+   "atk": 30,
+   "skill": "rain",
+   "d": "远程 · 攻击 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "froststaff": {
+   "n": "冰霜法杖",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "staff",
+   "atk": 30,
+   "skill": "blizzard",
+   "d": "魔法范围 · 攻击 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "summonstaff": {
+   "n": "召唤师法杖",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "staff",
+   "atk": 20,
+   "skill": "summon",
+   "d": "魔法范围 · 攻击 +20",
+   "drop": 1,
+   "boss": 1
+  },
+  "wolfflute": {
+   "n": "狼笛",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 3,
+   "pet": 1,
+   "d": "灵狼始终在你身边战斗 · 攻击 +3",
+   "drop": 1,
+   "boss": 1
+  },
+  "giantheart": {
+   "n": "巨人之心",
+   "slot": "acc",
+   "rare": "unique",
+   "hp": 100,
+   "d": "最大生命 +100",
+   "drop": 1,
+   "boss": 1
+  },
+  "vampring": {
+   "n": "吸血戒指",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 4,
+   "steal": 0.08,
+   "d": "攻击 +4 · 按造成伤害的 8% 恢复生命",
+   "drop": 1,
+   "boss": 1
+  },
+  "star1": {
+   "n": "木飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 4,
+   "d": "投掷 · 攻击 +4 · 流血",
+   "recipe": {
+    "w": 8
+   }
+  },
+  "star2": {
+   "n": "铁飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 12,
+   "d": "投掷 · 攻击 +12 · 流血",
+   "recipe": {
+    "i": 8,
+    "s": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "star3": {
+   "n": "翡翠飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 34,
+   "d": "投掷 · 攻击 +34 · 流血",
+   "recipe": {
+    "e": 9,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "star4": {
+   "n": "钻石飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 50,
+   "d": "投掷 · 攻击 +50 · 流血",
+   "recipe": {
+    "d": 9,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom1": {
+   "n": "木回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 6,
+   "d": "弹射 · 攻击 +6",
+   "recipe": {
+    "w": 10
+   }
+  },
+  "boom2": {
+   "n": "铁回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 15,
+   "d": "弹射 · 攻击 +15",
+   "recipe": {
+    "w": 6,
+    "i": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom3": {
+   "n": "翡翠回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 40,
+   "d": "弹射 · 攻击 +40",
+   "recipe": {
+    "e": 11,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "boom4": {
+   "n": "钻石回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 58,
+   "d": "弹射 · 攻击 +58",
+   "recipe": {
+    "d": 11,
+    "e": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance1": {
+   "n": "木长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 7,
+   "hp": 5,
+   "d": "穿透 · 攻击 +7 · 最大生命 +5",
+   "recipe": {
+    "w": 10
+   }
+  },
+  "lance2": {
+   "n": "铁长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 17,
+   "hp": 15,
+   "d": "穿透 · 攻击 +17 · 最大生命 +15",
+   "recipe": {
+    "w": 6,
+    "i": 12
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance3": {
+   "n": "翡翠长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 43,
+   "hp": 32,
+   "d": "穿透 · 攻击 +43 · 最大生命 +32",
+   "recipe": {
+    "e": 12,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "lance4": {
+   "n": "钻石长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 62,
+   "hp": 55,
+   "d": "穿透 · 攻击 +62 · 最大生命 +55",
+   "recipe": {
+    "d": 12,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham1": {
+   "n": "木战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 9,
+   "hp": 10,
+   "d": "眩晕 · 攻击 +9 · 最大生命 +10",
+   "recipe": {
+    "w": 12
+   }
+  },
+  "ham2": {
+   "n": "铁战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 20,
+   "hp": 20,
+   "d": "眩晕 · 攻击 +20 · 最大生命 +20",
+   "recipe": {
+    "w": 6,
+    "i": 14
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham3": {
+   "n": "翡翠战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 48,
+   "hp": 38,
+   "d": "眩晕 · 攻击 +48 · 最大生命 +38",
+   "recipe": {
+    "e": 14,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ham4": {
+   "n": "钻石战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 70,
+   "hp": 60,
+   "d": "眩晕 · 攻击 +70 · 最大生命 +60",
+   "recipe": {
+    "d": 14,
+    "e": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bloodstar": {
+   "n": "血之飞镖",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "star",
+   "atk": 28,
+   "skill": "fan",
+   "d": "投掷 · 攻击 +28 · 流血",
+   "drop": 1,
+   "boss": 1
+  },
+  "stormrang": {
+   "n": "旋风回旋镖",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "boom",
+   "atk": 30,
+   "skill": "multi",
+   "d": "弹射 · 攻击 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "dragonlance": {
+   "n": "龙骑士之枪",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "lance",
+   "atk": 36,
+   "hp": 30,
+   "skill": "charge",
+   "d": "穿透 · 攻击 +36 · 最大生命 +30",
+   "drop": 1,
+   "boss": 1
+  },
+  "thunderhammer": {
+   "n": "雷霆战锤",
+   "slot": "weapon",
+   "rare": "unique",
+   "cls": "hammer",
+   "atk": 40,
+   "hp": 40,
+   "skill": "quake",
+   "d": "眩晕 · 攻击 +40 · 最大生命 +40",
+   "drop": 1,
+   "boss": 1
+  },
+  "cusword": {
+   "n": "铜剑",
+   "slot": "weapon",
+   "atk": 12,
+   "hp": 12,
+   "d": "近战 · 攻击 +12 · 最大生命 +12",
+   "recipe": {
+    "u": 7,
+    "w": 3
+   }
+  },
+  "cubow": {
+   "n": "铜弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 10,
+   "d": "远程 · 攻击 +10",
+   "recipe": {
+    "u": 5,
+    "w": 5,
+    "leather": 1
+   }
+  },
+  "custaff": {
+   "n": "铜法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 11,
+   "d": "魔法范围 · 攻击 +11",
+   "recipe": {
+    "u": 5,
+    "c": 1
+   }
+  },
+  "custar": {
+   "n": "铜飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 8,
+   "d": "投掷 · 攻击 +8 · 流血",
+   "recipe": {
+    "u": 6
+   }
+  },
+  "cuboom": {
+   "n": "铜回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 11,
+   "d": "弹射 · 攻击 +11",
+   "recipe": {
+    "u": 5,
+    "w": 4
+   }
+  },
+  "culance": {
+   "n": "铜长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 12,
+   "hp": 10,
+   "d": "穿透 · 攻击 +12 · 最大生命 +10",
+   "recipe": {
+    "u": 6,
+    "w": 4
+   }
+  },
+  "cuham": {
+   "n": "铜战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 14,
+   "hp": 15,
+   "d": "眩晕 · 攻击 +14 · 最大生命 +15",
+   "recipe": {
+    "u": 8,
+    "s": 4
+   }
+  },
+  "cuhelm": {
+   "n": "铜头盔",
+   "slot": "head",
+   "def": 3,
+   "hp": 12,
+   "d": "防御 3 · 最大生命 +12",
+   "recipe": {
+    "u": 5
+   }
+  },
+  "cuarmor": {
+   "n": "铜铠甲",
+   "slot": "body",
+   "def": 4,
+   "hp": 18,
+   "d": "防御 4 · 最大生命 +18",
+   "recipe": {
+    "u": 8
+   }
+  },
+  "ausword": {
+   "n": "黄金剑",
+   "slot": "weapon",
+   "atk": 25,
+   "hp": 28,
+   "d": "近战 · 攻击 +25 · 最大生命 +28",
+   "recipe": {
+    "a": 11,
+    "i": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "aubow": {
+   "n": "黄金弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 22,
+   "d": "远程 · 攻击 +22",
+   "recipe": {
+    "a": 9,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "austaff": {
+   "n": "黄金法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 24,
+   "d": "魔法范围 · 攻击 +24",
+   "recipe": {
+    "a": 9,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "austar": {
+   "n": "黄金飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 20,
+   "d": "投掷 · 攻击 +20 · 流血",
+   "recipe": {
+    "a": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auboom": {
+   "n": "黄金回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 23,
+   "d": "弹射 · 攻击 +23",
+   "recipe": {
+    "a": 9,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "aulance": {
+   "n": "黄金长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 26,
+   "hp": 20,
+   "d": "穿透 · 攻击 +26 · 最大生命 +20",
+   "recipe": {
+    "a": 11,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auham": {
+   "n": "黄金战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 30,
+   "hp": 25,
+   "d": "眩晕 · 攻击 +30 · 最大生命 +25",
+   "recipe": {
+    "a": 12,
+    "s": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auhelm": {
+   "n": "黄金头盔",
+   "slot": "head",
+   "def": 6,
+   "hp": 20,
+   "d": "防御 6 · 最大生命 +20",
+   "recipe": {
+    "a": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auarmor": {
+   "n": "黄金铠甲",
+   "slot": "body",
+   "def": 9,
+   "hp": 35,
+   "d": "防御 9 · 最大生命 +35",
+   "recipe": {
+    "a": 14,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cosword": {
+   "n": "钴剑",
+   "slot": "weapon",
+   "atk": 34,
+   "hp": 35,
+   "d": "近战 · 攻击 +34 · 最大生命 +35",
+   "recipe": {
+    "o": 12,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cobow": {
+   "n": "钴弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 30,
+   "d": "远程 · 攻击 +30",
+   "recipe": {
+    "o": 11,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "costaff": {
+   "n": "钴法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 32,
+   "d": "魔法范围 · 攻击 +32",
+   "recipe": {
+    "o": 11,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "costar": {
+   "n": "钴飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 26,
+   "d": "投掷 · 攻击 +26 · 流血",
+   "recipe": {
+    "o": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coboom": {
+   "n": "钴回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 30,
+   "d": "弹射 · 攻击 +30",
+   "recipe": {
+    "o": 11,
+    "w": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "colance": {
+   "n": "钴长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 33,
+   "hp": 25,
+   "d": "穿透 · 攻击 +33 · 最大生命 +25",
+   "recipe": {
+    "o": 12,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coham": {
+   "n": "钴战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 38,
+   "hp": 30,
+   "d": "眩晕 · 攻击 +38 · 最大生命 +30",
+   "recipe": {
+    "o": 14,
+    "a": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "cohelm": {
+   "n": "钴头盔",
+   "slot": "head",
+   "def": 8,
+   "hp": 25,
+   "d": "防御 8 · 最大生命 +25",
+   "recipe": {
+    "o": 9,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coarmor": {
+   "n": "钴铠甲",
+   "slot": "body",
+   "def": 12,
+   "hp": 45,
+   "d": "防御 12 · 最大生命 +45",
+   "recipe": {
+    "o": 15,
+    "leather": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obsword": {
+   "n": "黑曜石剑",
+   "slot": "weapon",
+   "atk": 78,
+   "hp": 90,
+   "d": "近战 · 攻击 +78 · 最大生命 +90",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obbow": {
+   "n": "黑曜石弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 70,
+   "d": "远程 · 攻击 +70",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obstaff": {
+   "n": "黑曜石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 75,
+   "d": "魔法范围 · 攻击 +75",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obstar": {
+   "n": "黑曜石飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 62,
+   "d": "投掷 · 攻击 +62 · 流血",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obboom": {
+   "n": "黑曜石回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 72,
+   "d": "弹射 · 攻击 +72",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "oblance": {
+   "n": "黑曜石长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 78,
+   "hp": 70,
+   "d": "穿透 · 攻击 +78 · 最大生命 +70",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obham": {
+   "n": "黑曜石战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 88,
+   "hp": 75,
+   "d": "眩晕 · 攻击 +88 · 最大生命 +75",
+   "recipe": {
+    "b": 12,
+    "d": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obhelm": {
+   "n": "黑曜石头盔",
+   "slot": "head",
+   "def": 18,
+   "hp": 70,
+   "d": "防御 18 · 最大生命 +70",
+   "recipe": {
+    "b": 9,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obarmor": {
+   "n": "黑曜石铠甲",
+   "slot": "body",
+   "def": 28,
+   "hp": 120,
+   "d": "防御 28 · 最大生命 +120",
+   "recipe": {
+    "b": 15,
+    "d": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "magmaheart": {
+   "n": "熔岩之心",
+   "slot": "acc",
+   "rare": "unique",
+   "atk": 12,
+   "hp": 80,
+   "regen": 2,
+   "d": "攻击 +12 · 最大生命 +80 · 生命恢复 +2/秒",
+   "drop": 1,
+   "boss": 1
+  },
+  "lglove": {
+   "n": "皮革手套",
+   "slot": "hands",
+   "atk": 1,
+   "def": 1,
+   "d": "攻击 +1 · 防御 1",
+   "recipe": {
+    "leather": 2
+   }
+  },
+  "lboots": {
+   "n": "皮革靴子",
+   "slot": "feet",
+   "def": 1,
+   "spd": 0.03,
+   "d": "防御 1 · 移动速度 +3%",
+   "recipe": {
+    "leather": 2
+   }
+  },
+  "cuglove": {
+   "n": "铜手套",
+   "slot": "hands",
+   "atk": 2,
+   "def": 1,
+   "d": "攻击 +2 · 防御 1",
+   "recipe": {
+    "u": 4,
+    "leather": 1
+   }
+  },
+  "cuboots": {
+   "n": "铜靴子",
+   "slot": "feet",
+   "def": 2,
+   "spd": 0.04,
+   "d": "防御 2 · 移动速度 +4%",
+   "recipe": {
+    "u": 4,
+    "leather": 1
+   }
+  },
+  "iglove": {
+   "n": "铁手套",
+   "slot": "hands",
+   "atk": 3,
+   "def": 2,
+   "d": "攻击 +3 · 防御 2",
+   "recipe": {
+    "i": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "iboots": {
+   "n": "铁靴子",
+   "slot": "feet",
+   "def": 3,
+   "spd": 0.05,
+   "d": "防御 3 · 移动速度 +5%",
+   "recipe": {
+    "i": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auglove": {
+   "n": "黄金手套",
+   "slot": "hands",
+   "atk": 4,
+   "def": 3,
+   "d": "攻击 +4 · 防御 3",
+   "recipe": {
+    "a": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "auboots": {
+   "n": "黄金靴子",
+   "slot": "feet",
+   "def": 4,
+   "spd": 0.06,
+   "d": "防御 4 · 移动速度 +6%",
+   "recipe": {
+    "a": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coglove": {
+   "n": "钴手套",
+   "slot": "hands",
+   "atk": 5,
+   "def": 4,
+   "d": "攻击 +5 · 防御 4",
+   "recipe": {
+    "o": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "coboots": {
+   "n": "钴靴子",
+   "slot": "feet",
+   "def": 5,
+   "spd": 0.07,
+   "d": "防御 5 · 移动速度 +7%",
+   "recipe": {
+    "o": 8,
+    "leather": 2
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emglove": {
+   "n": "翡翠手套",
+   "slot": "hands",
+   "atk": 7,
+   "def": 5,
+   "d": "攻击 +7 · 防御 5",
+   "recipe": {
+    "e": 8,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "emboots": {
+   "n": "翡翠靴子",
+   "slot": "feet",
+   "def": 7,
+   "spd": 0.08,
+   "d": "防御 7 · 移动速度 +8%",
+   "recipe": {
+    "e": 8,
+    "o": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dglove": {
+   "n": "钻石手套",
+   "slot": "hands",
+   "atk": 9,
+   "def": 7,
+   "d": "攻击 +9 · 防御 7",
+   "recipe": {
+    "d": 8,
+    "e": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "dboots": {
+   "n": "钻石靴子",
+   "slot": "feet",
+   "def": 9,
+   "spd": 0.09,
+   "d": "防御 9 · 移动速度 +9%",
+   "recipe": {
+    "d": 8,
+    "e": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obglove": {
+   "n": "黑曜石手套",
+   "slot": "hands",
+   "atk": 12,
+   "def": 9,
+   "d": "攻击 +12 · 防御 9",
+   "recipe": {
+    "b": 8,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "obboots": {
+   "n": "黑曜石靴子",
+   "slot": "feet",
+   "def": 12,
+   "spd": 0.1,
+   "d": "防御 12 · 移动速度 +10%",
+   "recipe": {
+    "b": 8,
+    "d": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "galeboots": {
+   "n": "疾风之靴",
+   "slot": "feet",
+   "def": 2,
+   "spd": 0.15,
+   "d": "防御 2 · 移动速度 +15%",
+   "drop": 1
+  },
+  "brawler": {
+   "n": "斗士手套",
+   "slot": "hands",
+   "atk": 6,
+   "def": 2,
+   "d": "攻击 +6 · 防御 2",
+   "drop": 1
+  },
+  "titanfist": {
+   "n": "巨人护手",
+   "slot": "hands",
+   "rare": "unique",
+   "atk": 10,
+   "hp": 40,
+   "def": 4,
+   "d": "攻击 +10 · 最大生命 +40 · 防御 4",
+   "drop": 1,
+   "boss": 1
+  },
+  "twhelm": {
+   "n": "守塔人头盔",
+   "slot": "head",
+   "def": 12,
+   "hp": 60,
+   "atk": 5,
+   "d": "防御 12 · 最大生命 +60 · 攻击 +5",
+   "tower": 1
+  },
+  "twboots": {
+   "n": "攀登者之靴",
+   "slot": "feet",
+   "def": 6,
+   "spd": 0.18,
+   "d": "防御 6 · 移动速度 +18%",
+   "tower": 1
+  },
+  "twheart": {
+   "n": "高塔之心",
+   "slot": "neck",
+   "atk": 10,
+   "hp": 50,
+   "regen": 1,
+   "d": "攻击 +10 · 最大生命 +50 · 生命恢复 +1/秒",
+   "tower": 1
+  },
+  "twblade": {
+   "n": "巅峰之剑",
+   "slot": "weapon",
+   "atk": 70,
+   "hp": 60,
+   "d": "近战 · 攻击 +70 · 最大生命 +60",
+   "tower": 1
+  },
+  "misword": {
+   "n": "秘银剑",
+   "slot": "weapon",
+   "atk": 100,
+   "hp": 120,
+   "d": "近战 · 攻击 +100 · 最大生命 +120",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mibow": {
+   "n": "秘银弓",
+   "slot": "weapon",
+   "cls": "bow",
+   "atk": 90,
+   "d": "远程 · 攻击 +90",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mistaff": {
+   "n": "秘银法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "atk": 96,
+   "d": "魔法范围 · 攻击 +96",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mistar": {
+   "n": "秘银飞镖",
+   "slot": "weapon",
+   "cls": "star",
+   "atk": 80,
+   "d": "投掷 · 攻击 +80 · 流血",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miboom": {
+   "n": "秘银回旋镖",
+   "slot": "weapon",
+   "cls": "boom",
+   "atk": 92,
+   "d": "弹射 · 攻击 +92",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "milance": {
+   "n": "秘银长枪",
+   "slot": "weapon",
+   "cls": "lance",
+   "atk": 100,
+   "hp": 90,
+   "d": "穿透 · 攻击 +100 · 最大生命 +90",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miham": {
+   "n": "秘银战锤",
+   "slot": "weapon",
+   "cls": "hammer",
+   "atk": 112,
+   "hp": 100,
+   "d": "眩晕 · 攻击 +112 · 最大生命 +100",
+   "recipe": {
+    "m": 12,
+    "b": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "mihelm": {
+   "n": "秘银头盔",
+   "slot": "head",
+   "def": 24,
+   "hp": 95,
+   "d": "防御 24 · 最大生命 +95",
+   "recipe": {
+    "m": 9,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miarmor": {
+   "n": "秘银铠甲",
+   "slot": "body",
+   "def": 36,
+   "hp": 160,
+   "d": "防御 36 · 最大生命 +160",
+   "recipe": {
+    "m": 15,
+    "b": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miglove": {
+   "n": "秘银手套",
+   "slot": "hands",
+   "atk": 16,
+   "def": 12,
+   "d": "攻击 +16 · 防御 12",
+   "recipe": {
+    "m": 8,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "miboots": {
+   "n": "秘银靴子",
+   "slot": "feet",
+   "def": 16,
+   "spd": 0.12,
+   "d": "防御 16 · 移动速度 +12%",
+   "recipe": {
+    "m": 8,
+    "b": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "frostcrown": {
+   "n": "霜之女王的王冠",
+   "slot": "head",
+   "rare": "unique",
+   "def": 20,
+   "hp": 120,
+   "atk": 14,
+   "d": "防御 20 · 最大生命 +120 · 攻击 +14",
+   "drop": 1,
+   "boss": 1
+  },
+  "crown": {
+   "n": "酋长王冠",
+   "slot": "head",
+   "def": 4,
+   "atk": 6,
+   "hp": 25,
+   "d": "防御 4 · 攻击 +6 · 最大生命 +25",
+   "drop": 1,
+   "boss": 1
+  },
+  "fire_a": {
+   "n": "火焰 黄金法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 27,
+   "d": "魔法范围 · 攻击 +27 · 火焰系魔法",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_a": {
+   "n": "闪电 黄金法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 27,
+   "d": "魔法范围 · 攻击 +27 · 闪电系魔法",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_a": {
+   "n": "冰霜 黄金法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 27,
+   "d": "魔法范围 · 攻击 +27 · 冰霜系魔法",
+   "recipe": {
+    "a": 9,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_o": {
+   "n": "火焰 钴法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 36,
+   "d": "魔法范围 · 攻击 +36 · 火焰系魔法",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_o": {
+   "n": "闪电 钴法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 36,
+   "d": "魔法范围 · 攻击 +36 · 闪电系魔法",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_o": {
+   "n": "冰霜 钴法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 36,
+   "d": "魔法范围 · 攻击 +36 · 冰霜系魔法",
+   "recipe": {
+    "o": 11,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_e": {
+   "n": "火焰 翡翠法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 45,
+   "d": "魔法范围 · 攻击 +45 · 火焰系魔法",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_e": {
+   "n": "闪电 翡翠法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 45,
+   "d": "魔法范围 · 攻击 +45 · 闪电系魔法",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_e": {
+   "n": "冰霜 翡翠法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 45,
+   "d": "魔法范围 · 攻击 +45 · 冰霜系魔法",
+   "recipe": {
+    "e": 11,
+    "o": 3,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_d": {
+   "n": "火焰 钻石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 67,
+   "d": "魔法范围 · 攻击 +67 · 火焰系魔法",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_d": {
+   "n": "闪电 钻石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 67,
+   "d": "魔法范围 · 攻击 +67 · 闪电系魔法",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_d": {
+   "n": "冰霜 钻石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 67,
+   "d": "魔法范围 · 攻击 +67 · 冰霜系魔法",
+   "recipe": {
+    "d": 12,
+    "e": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_b": {
+   "n": "火焰 黑曜石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 84,
+   "d": "魔法范围 · 攻击 +84 · 火焰系魔法",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_b": {
+   "n": "闪电 黑曜石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 84,
+   "d": "魔法范围 · 攻击 +84 · 闪电系魔法",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_b": {
+   "n": "冰霜 黑曜石法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 84,
+   "d": "魔法范围 · 攻击 +84 · 冰霜系魔法",
+   "recipe": {
+    "b": 12,
+    "d": 5,
+    "c": 9
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "fire_m": {
+   "n": "火焰 秘银法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "fire",
+   "atk": 108,
+   "d": "魔法范围 · 攻击 +108 · 火焰系魔法",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "bolt_m": {
+   "n": "闪电 秘银法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "bolt",
+   "atk": 108,
+   "d": "魔法范围 · 攻击 +108 · 闪电系魔法",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "ice_m": {
+   "n": "冰霜 秘银法杖",
+   "slot": "weapon",
+   "cls": "staff",
+   "elem": "ice",
+   "atk": 108,
+   "d": "魔法范围 · 攻击 +108 · 冰霜系魔法",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 3
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_w": {
+   "n": "见习魔法书",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 5,
+   "d": "召唤 · 攻击 +5 · 精灵始终在你身边并肩作战",
+   "recipe": {
+    "w": 8,
+    "c": 1
+   }
+  },
+  "book_u": {
+   "n": "铜装魔法书",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 9,
+   "d": "召唤 · 攻击 +9 · 精灵始终在你身边并肩作战",
+   "recipe": {
+    "u": 5,
+    "w": 3,
+    "c": 2
+   }
+  },
+  "book_a": {
+   "n": "黄金召唤书",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 19,
+   "d": "召唤 · 攻击 +19 · 精灵始终在你身边并肩作战",
+   "recipe": {
+    "a": 9,
+    "c": 5
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_e": {
+   "n": "翡翠精灵书",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 34,
+   "d": "召唤 · 攻击 +34 · 精灵始终在你身边并肩作战",
+   "recipe": {
+    "e": 11,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_d": {
+   "n": "钻石召唤书",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 50,
+   "d": "召唤 · 攻击 +50 · 精灵始终在你身边并肩作战",
+   "recipe": {
+    "d": 12,
+    "e": 3,
+    "c": 6
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "book_m": {
+   "n": "秘银大召唤书",
+   "slot": "weapon",
+   "cls": "book",
+   "atk": 80,
+   "d": "召唤 · 攻击 +80 · 精灵始终在你身边并肩作战",
+   "recipe": {
+    "m": 12,
+    "b": 5,
+    "c": 8
+   },
+   "forge": 1,
+   "_sc": 1
+  },
+  "blzhat": {
+   "n": "火焰术士尖帽",
+   "slot": "head",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 20,
+   "d": "防御 4 · 最大生命 +20"
+  },
+  "blzrobe": {
+   "n": "火焰术士长袍",
+   "slot": "body",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 7,
+   "hp": 30,
+   "d": "防御 7 · 最大生命 +30"
+  },
+  "blzglove": {
+   "n": "火焰术士手套",
+   "slot": "hands",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 2,
+   "d": "攻击 +6 · 防御 2"
+  },
+  "blzamulet": {
+   "n": "火焰术士项链",
+   "slot": "neck",
+   "set": "blaze",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 8,
+   "d": "攻击 +8"
+  },
+  "shdhood": {
+   "n": "暗影兜帽",
+   "slot": "head",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 15,
+   "spd": 0.04,
+   "d": "防御 4 · 最大生命 +15 · 移动速度 +4%"
+  },
+  "shdvest": {
+   "n": "暗影背心",
+   "slot": "body",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 7,
+   "hp": 25,
+   "d": "防御 7 · 最大生命 +25"
+  },
+  "shdboots": {
+   "n": "暗影之靴",
+   "slot": "feet",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "spd": 0.06,
+   "d": "防御 3 · 移动速度 +6%"
+  },
+  "shdring": {
+   "n": "暗影戒指",
+   "slot": "acc",
+   "set": "shadow",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "d": "攻击 +6"
+  },
+  "ttnhelm": {
+   "n": "巨神头盔",
+   "slot": "head",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 10,
+   "hp": 40,
+   "d": "防御 10 · 最大生命 +40"
+  },
+  "ttnarmor": {
+   "n": "巨神铠甲",
+   "slot": "body",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 15,
+   "hp": 70,
+   "d": "防御 15 · 最大生命 +70"
+  },
+  "ttnglove": {
+   "n": "巨神护手",
+   "slot": "hands",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 5,
+   "d": "攻击 +6 · 防御 5"
+  },
+  "ttnboots": {
+   "n": "巨神之靴",
+   "slot": "feet",
+   "set": "titan",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 6,
+   "hp": 20,
+   "d": "防御 6 · 最大生命 +20"
+  },
+  "smnhat": {
+   "n": "召唤术士帽",
+   "slot": "head",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 20,
+   "d": "防御 4 · 最大生命 +20"
+  },
+  "smnrobe": {
+   "n": "召唤术士长袍",
+   "slot": "body",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 6,
+   "hp": 30,
+   "d": "防御 6 · 最大生命 +30"
+  },
+  "smnamulet": {
+   "n": "召唤术士项链",
+   "slot": "neck",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 7,
+   "d": "攻击 +7"
+  },
+  "smnring": {
+   "n": "召唤术士戒指",
+   "slot": "acc",
+   "set": "summoner",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "hp": 20,
+   "d": "防御 3 · 最大生命 +20"
+  },
+  "wndhood": {
+   "n": "风之猎手兜帽",
+   "slot": "head",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 4,
+   "hp": 15,
+   "spd": 0.04,
+   "d": "防御 4 · 最大生命 +15 · 移动速度 +4%"
+  },
+  "wndglove": {
+   "n": "风之猎手手套",
+   "slot": "hands",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 6,
+   "def": 2,
+   "d": "攻击 +6 · 防御 2"
+  },
+  "wndboots": {
+   "n": "风之猎手之靴",
+   "slot": "feet",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "def": 3,
+   "spd": 0.07,
+   "d": "防御 3 · 移动速度 +7%"
+  },
+  "wndamulet": {
+   "n": "风之猎手项链",
+   "slot": "neck",
+   "set": "wind",
+   "rare": "set",
+   "drop": 1,
+   "boss": 1,
+   "atk": 7,
+   "d": "攻击 +7"
+  },
+  "charm6": {
+   "n": "六季护符",
+   "slot": "acc",
+   "atk": 6,
+   "hp": 40,
+   "spd": 0.05,
+   "d": "攻击 +6 · 最大生命 +40 · 移动速度 +5%",
+   "recipe": {
+    "honey": 4,
+    "maple": 4,
+    "spore": 4,
+    "cactus": 4,
+    "char": 4,
+    "resin": 4
+   }
+  },
+  "mushcap": {
+   "n": "蘑菇帽",
+   "slot": "head",
+   "def": 4,
+   "hp": 30,
+   "regen": 0.6,
+   "d": "防御 4 · 最大生命 +30 · 生命恢复 +0.6/秒",
+   "recipe": {
+    "mush": 8,
+    "spore": 2
+   }
+  },
+  "relic_spin": {
+   "n": "酋长的旋风护符",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "spin",
+   "d": "Z·空格 · 旋风斩 — 对附近敌人造成 2.5 倍攻击力的伤害（冷却 8秒）",
+   "boss": 1
+  },
+  "relic_mist": {
+   "n": "九头蛇的毒腺",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "mist",
+   "d": "Z·空格 · 毒雾 — 使附近敌人中毒并减速（冷却 14秒）",
+   "boss": 1
+  },
+  "relic_guard": {
+   "n": "魔像的水晶核心",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "guard",
+   "d": "Z·空格 · 水晶屏障 — 4 秒内抵挡所有伤害（冷却 20秒）",
+   "boss": 1
+  },
+  "relic_frostnova": {
+   "n": "女王的霜花",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "frostnova",
+   "d": "Z·空格 · 冰霜爆发 — 冻结附近敌人，造成 5 倍攻击力伤害并长时间减速（冷却 18秒）",
+   "boss": 1
+  },
+  "relic_erupt": {
+   "n": "领主的余烬",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "erupt",
+   "d": "Z·空格 · 火山喷发 — 升起火柱，造成 4 倍攻击力伤害并灼烧（冷却 16秒）",
+   "boss": 1
+  },
+  "relic_blink": {
+   "n": "深渊之影",
+   "slot": "relic",
+   "rare": "relic",
+   "abil": "blink",
+   "d": "Z·空格 · 暗影跃 — 向前瞬移，并在落点爆炸（冷却 6秒）",
+   "boss": 1
+  },
+  "sring0": {
+   "n": "皮革戒指",
+   "slot": "acc",
+   "atk": 2,
+   "d": "",
+   "shop": 1
+  },
+  "samu0": {
+   "n": "皮革护符",
+   "slot": "neck",
+   "atk": 1,
+   "hp": 10,
+   "d": "",
+   "shop": 1
+  },
+  "sring1": {
+   "n": "铜戒指",
+   "slot": "acc",
+   "atk": 4,
+   "d": "",
+   "shop": 1
+  },
+  "samu1": {
+   "n": "铜护符",
+   "slot": "neck",
+   "atk": 3,
+   "hp": 18,
+   "d": "",
+   "shop": 1
+  },
+  "sring2": {
+   "n": "铁戒指",
+   "slot": "acc",
+   "atk": 6,
+   "d": "",
+   "shop": 1
+  },
+  "samu2": {
+   "n": "铁护符",
+   "slot": "neck",
+   "atk": 5,
+   "hp": 28,
+   "d": "",
+   "shop": 1
+  },
+  "sring3": {
+   "n": "黄金戒指",
+   "slot": "acc",
+   "atk": 9,
+   "d": "",
+   "shop": 1
+  },
+  "samu3": {
+   "n": "黄金护符",
+   "slot": "neck",
+   "atk": 7,
+   "hp": 40,
+   "d": "",
+   "shop": 1
+  },
+  "sring4": {
+   "n": "钴戒指",
+   "slot": "acc",
+   "atk": 13,
+   "d": "",
+   "shop": 1
+  },
+  "samu4": {
+   "n": "钴护符",
+   "slot": "neck",
+   "atk": 10,
+   "hp": 55,
+   "d": "",
+   "shop": 1
+  },
+  "sring5": {
+   "n": "翡翠戒指",
+   "slot": "acc",
+   "atk": 18,
+   "d": "",
+   "shop": 1
+  },
+  "samu5": {
+   "n": "翡翠护符",
+   "slot": "neck",
+   "atk": 14,
+   "hp": 75,
+   "d": "",
+   "shop": 1
+  },
+  "sring6": {
+   "n": "钻石戒指",
+   "slot": "acc",
+   "atk": 24,
+   "d": "",
+   "shop": 1
+  },
+  "samu6": {
+   "n": "钻石护符",
+   "slot": "neck",
+   "atk": 19,
+   "hp": 100,
+   "d": "",
+   "shop": 1
+  },
+  "sring7": {
+   "n": "黑曜石戒指",
+   "slot": "acc",
+   "atk": 31,
+   "d": "",
+   "shop": 1
+  },
+  "samu7": {
+   "n": "黑曜石护符",
+   "slot": "neck",
+   "atk": 25,
+   "hp": 130,
+   "d": "",
+   "shop": 1
+  },
+  "sring8": {
+   "n": "秘银戒指",
+   "slot": "acc",
+   "atk": 40,
+   "d": "",
+   "shop": 1
+  },
+  "samu8": {
+   "n": "秘银护符",
+   "slot": "neck",
+   "atk": 32,
+   "hp": 170,
+   "d": "",
+   "shop": 1
+  }
+ }
+}

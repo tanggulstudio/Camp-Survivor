@@ -1,0 +1,13 @@
+{
+ "win": 100,
+ "start_gold": 75,
+ "prep": {
+  "first": 45,
+  "normal": 30,
+  "boss": 40
+ },
+ "enemy_hp_round": "(1+(d-1)*0.15) base * (1+(d-1)*0.085)*1.035^max(0,d-18)",
+ "count": "(5+d*2.6)*diff*mods per lane",
+ "interest": 0.05,
+ "round_reward": "20+6*r"
+}

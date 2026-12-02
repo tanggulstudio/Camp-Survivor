@@ -1,0 +1,51 @@
+## Controls — registers the input actions in code so keys and pad stay in one place.
+## Web build: WASD / arrow keys / left stick (input.js); moving starts past a combined length of 0.12.
+extends Node
+
+const DEADZONE := 0.12
+
+const KEYS := {
+	"move_up": [KEY_W, KEY_UP],
+	"move_down": [KEY_S, KEY_DOWN],
+	"move_left": [KEY_A, KEY_LEFT],
+	"move_right": [KEY_D, KEY_RIGHT],
+}
+const AXES := {
+	"move_up": [JOY_AXIS_LEFT_Y, -1.0],
+	"move_down": [JOY_AXIS_LEFT_Y, 1.0],
+	"move_left": [JOY_AXIS_LEFT_X, -1.0],
+	"move_right": [JOY_AXIS_LEFT_X, 1.0],
+}
+const PAD_DPAD := {
+	"move_up": JOY_BUTTON_DPAD_UP,
+	"move_down": JOY_BUTTON_DPAD_DOWN,
+	"move_left": JOY_BUTTON_DPAD_LEFT,
+	"move_right": JOY_BUTTON_DPAD_RIGHT,
+}
+
+
+func _ready() -> void:
+	for a in KEYS:
+		if not InputMap.has_action(a):
+			InputMap.add_action(a, DEADZONE)
+		for k in KEYS[a]:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(a, e)
+		var j := InputEventJoypadMotion.new()
+		j.axis = AXES[a][0]
+		j.axis_value = AXES[a][1]
+		InputMap.action_add_event(a, j)
+		var b := InputEventJoypadButton.new()
+		b.button_index = PAD_DPAD[a]
+		InputMap.action_add_event(a, b)
+
+
+## Movement vector like the web build: summed inputs, normalized only when longer than 1.
+func move_vector() -> Vector2:
+	var v := Vector2(
+		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+		Input.get_action_strength("move_down") - Input.get_action_strength("move_up"))
+	if v.length() > 1.0:
+		v = v.normalized()
+	return v

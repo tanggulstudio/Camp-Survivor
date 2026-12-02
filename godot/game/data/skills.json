@@ -1,0 +1,1073 @@
+{
+ "ko": {
+  "flame": {
+   "name": "화염 베기",
+   "cd": 7,
+   "desc": "주변 적에게 공격력 3배 피해와 화상"
+  },
+  "rain": {
+   "name": "화살비",
+   "cd": 9,
+   "desc": "가까운 적 주변에 화살 14발을 쏟아붓는다"
+  },
+  "blizzard": {
+   "name": "눈보라",
+   "cd": 12,
+   "desc": "주변 적에게 공격력 2배 피해, 5초간 느리게"
+  },
+  "summon": {
+   "name": "정령 늑대 소환",
+   "cd": 25,
+   "desc": "정령 늑대 3마리가 20초간 함께 싸운다"
+  },
+  "fan": {
+   "name": "칼날 폭풍",
+   "cd": 8,
+   "desc": "주변 적 모두에게 표창을 날린다 (최대 12마리)"
+  },
+  "multi": {
+   "name": "삼중 투척",
+   "cd": 9,
+   "desc": "부메랑 3개가 각각 6번씩 튕긴다"
+  },
+  "charge": {
+   "name": "돌격",
+   "cd": 8,
+   "desc": "앞으로 돌진하며 길 위의 적에게 공격력 3배 피해"
+  },
+  "quake": {
+   "name": "지진",
+   "cd": 12,
+   "desc": "주변 적에게 공격력 2.5배 피해, 2초 기절"
+  },
+  "spark": {
+   "name": "연쇄 번개",
+   "cd": 6,
+   "desc": "가까운 적에게 번개를 떨어뜨려 최대 5마리까지 튀어요 (공격력 2배)"
+  },
+  "fireball": {
+   "name": "화염구",
+   "cd": 8,
+   "desc": "불덩이를 던져 터뜨려요. 주변에 공격력 3배 피해와 화상"
+  },
+  "meteor": {
+   "name": "메테오",
+   "cd": 16,
+   "desc": "하늘에서 운석 3개를 떨어뜨려요. 하나마다 공격력 4배 피해, 땅의 바위도 부숴요"
+  },
+  "inferno": {
+   "name": "불바다",
+   "cd": 18,
+   "desc": "5초 동안 내 주변이 불타올라 계속 피해와 화상을 줘요"
+  },
+  "thunder": {
+   "name": "뇌우",
+   "cd": 12,
+   "desc": "적 무리 위로 2초 동안 번개가 쏟아져요"
+  },
+  "overload": {
+   "name": "과부하",
+   "cd": 20,
+   "desc": "6초 동안 몸에서 번개가 튀어 주변 적을 계속 지져요"
+  },
+  "iceshard": {
+   "name": "얼음 창",
+   "cd": 6,
+   "desc": "얼음 창 5개를 날려 맞은 적을 느리게 해요 (공격력 2배)"
+  },
+  "glacier": {
+   "name": "빙하 시대",
+   "cd": 22,
+   "desc": "주변 모든 적을 얼려 공격력 3배 피해와 2.5초 기절"
+  },
+  "whirl": {
+   "name": "회전 베기",
+   "cd": 7,
+   "desc": "몸을 돌려 주변 적에게 공격력 2.6배 피해"
+  },
+  "skyblade": {
+   "name": "하늘 가르기",
+   "cd": 11,
+   "desc": "앞으로 검기를 날려 일직선 적에게 공격력 4배 피해"
+  },
+  "pierce": {
+   "name": "관통 화살",
+   "cd": 8,
+   "desc": "일직선으로 꿰뚫는 화살, 공격력 3.5배 피해"
+  },
+  "shadow": {
+   "name": "그림자 습격",
+   "cd": 9,
+   "desc": "가까운 적 4마리 사이를 순식간에 오가며 공격력 2.5배 피해"
+  },
+  "tornado": {
+   "name": "회오리",
+   "cd": 12,
+   "desc": "4초 동안 적을 빨아들이는 회오리를 만들어요"
+  },
+  "skewer": {
+   "name": "꿰뚫기",
+   "cd": 9,
+   "desc": "멀리 찔러 일직선 적에게 공격력 4.5배 피해와 기절"
+  },
+  "smash": {
+   "name": "대지 강타",
+   "cd": 14,
+   "desc": "땅을 내리찍어 넓은 범위에 공격력 4배 피해와 2.5초 기절"
+  },
+  "sgolem": {
+   "name": "돌 골렘 소환",
+   "cd": 30,
+   "desc": "25초 동안 돌 골렘이 주변 적을 내리찍어요"
+  },
+  "sfairy": {
+   "name": "치유 요정 소환",
+   "cd": 28,
+   "desc": "18초 동안 요정 둘이 내 체력을 채워 주고 적을 쏴요"
+  },
+  "warcry": {
+   "name": "함성",
+   "cd": 14,
+   "desc": "주변 적을 1.5초 기절시키고 6초 동안 방어력이 크게 올라요"
+  },
+  "judgment": {
+   "name": "심판",
+   "cd": 30,
+   "desc": "[궁극기] 하늘의 빛이 넓게 내려 공격력 6배 피해·기절. 내 체력 40%, 화톳불 10% 회복"
+  },
+  "snipe": {
+   "name": "저격",
+   "cd": 10,
+   "desc": "가장 체력이 많은 적에게 공격력 7배 화살"
+  },
+  "arrowstorm": {
+   "name": "화살 폭풍",
+   "cd": 28,
+   "desc": "[궁극기] 5초 동안 넓은 범위에 화살이 쏟아져요"
+  },
+  "turret": {
+   "name": "포탑 설치",
+   "cd": 12,
+   "desc": "그 자리에 자동 포탑을 세워요 (최대 3개)"
+  },
+  "repair": {
+   "name": "긴급 수리",
+   "cd": 18,
+   "desc": "모든 건물을 40% 수리하고 화톳불을 8% 회복"
+  },
+  "overclock": {
+   "name": "과부하",
+   "cd": 22,
+   "desc": "8초 동안 내 포탑이 두 배 빠르게 쏘고, 나도 공격 속도 +30%"
+  },
+  "mech": {
+   "name": "거대 포",
+   "cd": 35,
+   "desc": "[궁극기] 15초 동안 폭발 포탄을 쏘는 거대 포를 세워요"
+  },
+  "gobsum": {
+   "name": "고블린 호출",
+   "cd": 12,
+   "desc": "고블린 2마리를 18초 동안 불러요"
+  },
+  "gobbomb": {
+   "name": "폭탄 투척",
+   "cd": 9,
+   "desc": "가까운 적 4명에게 폭탄을 던져요 (공격력 1.6배 범위 피해)"
+  },
+  "gobhorde": {
+   "name": "고블린 떼",
+   "cd": 20,
+   "desc": "고블린 5마리를 20초 동안 불러요"
+  },
+  "gobking": {
+   "name": "고블린 왕 강림",
+   "cd": 40,
+   "desc": "[궁극기] 거대한 고블린 왕과 부하 3마리가 30초 동안 싸워요"
+  },
+  "coinshot": {
+   "name": "동전 던지기",
+   "cd": 4,
+   "desc": "금화 3G로 가까운 적 3명에게 동전을 날려요 (공격력 1.3배)"
+  },
+  "hire": {
+   "name": "용병 고용",
+   "cd": 15,
+   "desc": "금화 25G로 용병 2명을 25초 동안 고용해요"
+  },
+  "bribe": {
+   "name": "뇌물",
+   "cd": 16,
+   "desc": "주변 적을 3초 기절시키고 맞은 적마다 금화 +2G"
+  },
+  "goldrain": {
+   "name": "황금비",
+   "cd": 30,
+   "desc": "[궁극기] 가진 금화 10%를 뿌려 피해를 줘요. 많이 뿌릴수록 강해요"
+  },
+  "rage": {
+   "name": "분노",
+   "cd": 16,
+   "desc": "체력 10%를 바쳐 7초 동안 공격력 +50%, 이동 속도 +25%"
+  },
+  "bloodlust": {
+   "name": "피의 갈증",
+   "cd": 20,
+   "desc": "8초 동안 내가 준 피해의 25%를 회복해요"
+  },
+  "ragnarok": {
+   "name": "라그나로크",
+   "cd": 40,
+   "desc": "[궁극기] 8초 동안 공격력 2배, 받는 피해 -65%, 주변이 불타요"
+  },
+  "wolfform": {
+   "name": "늑대 변신",
+   "cd": 14,
+   "desc": "10초 동안 늑대로 변신: 공격력 +40%, 이동 속도 +45%"
+  },
+  "bearform": {
+   "name": "곰 변신",
+   "cd": 16,
+   "desc": "10초 동안 곰으로 변신: 체력 +50%, 방어력 +10, 받는 피해 -20%"
+  },
+  "thornfield": {
+   "name": "가시덤불",
+   "cd": 14,
+   "desc": "6초 동안 가시덤불이 적을 느리게 하고 독을 걸어요"
+  },
+  "dragonform": {
+   "name": "용 변신",
+   "cd": 38,
+   "desc": "[궁극기] 12초 동안 용으로 변신: 공격력 +80%, 주변에 불길"
+  },
+  "legion": {
+   "name": "군단 소환",
+   "cd": 38,
+   "desc": "[궁극기] 정령 4, 골렘, 요정을 한꺼번에 불러요"
+  },
+  "emberwall": {
+   "name": "불씨의 벽",
+   "cd": 18,
+   "desc": "주변을 태워 공격력 2배 피해·화상, 화톳불 6% 회복"
+  },
+  "sunfall": {
+   "name": "태양 낙하",
+   "cd": 35,
+   "desc": "[궁극기] 거대한 불덩이 5개가 연달아 떨어져요 (각 공격력 3.5배)"
+  },
+  "clone": {
+   "name": "그림자 분신",
+   "cd": 18,
+   "desc": "그림자 분신 3명이 15초 동안 함께 싸워요"
+  },
+  "eclipse": {
+   "name": "일식",
+   "cd": 36,
+   "desc": "[궁극기] 넓은 범위의 모든 적에게 공격력 4배 피해와 둔화"
+  },
+  "midas": {
+   "name": "미다스의 손",
+   "cd": 14,
+   "desc": "주변에서 체력 30% 이하인 적(보스 제외)을 금으로 바꿔요 (+5G). 나머지는 공격력 2배 피해"
+  },
+  "treasury": {
+   "name": "보물고 개방",
+   "cd": 36,
+   "desc": "[궁극기] 10초 동안 처치 금화 3배, 공격력 +50%"
+  },
+  "packcall": {
+   "name": "무리 부르기",
+   "cd": 16,
+   "desc": "늑대 3마리를 20초 동안 불러요"
+  },
+  "roar": {
+   "name": "포효",
+   "cd": 14,
+   "desc": "주변 적을 2초 기절시키고 6초 동안 공격력 +20%"
+  },
+  "primal": {
+   "name": "태고의 각성",
+   "cd": 40,
+   "desc": "[궁극기] 12초 동안 거대한 야수가 돼요: 공격력 2배, 체력 +30%, 늑대 3마리"
+  },
+  "heal": {
+   "name": "치유",
+   "cd": 12,
+   "desc": "내 체력 35%와 화톳불 5%를 회복해요"
+  },
+  "holybolt": {
+   "name": "신성한 일격",
+   "cd": 7,
+   "desc": "가까운 적에게 빛을 내려 공격력 4배 피해·1초 기절"
+  },
+  "sanctuary": {
+   "name": "성역",
+   "cd": 18,
+   "desc": "6초 동안 빛의 성역: 안에 있으면 체력이 차고, 들어온 적은 피해를 받아요"
+  },
+  "divine": {
+   "name": "신의 축복",
+   "cd": 38,
+   "desc": "[궁극기] 화톳불 25%·내 체력 전부 회복, 넓은 범위에 공격력 3배 피해와 기절"
+  },
+  "frostnova": {
+   "name": "서리 폭발",
+   "cd": 14,
+   "desc": "주변 적을 1초 얼리고 4초 동안 느리게 해요 (공격력 2배)"
+  },
+  "chainbolt": {
+   "name": "연쇄 번개",
+   "cd": 9,
+   "desc": "번개가 적 6명을 차례로 튀어요 (공격력 2.5배부터)"
+  },
+  "venomblade": {
+   "name": "독 바르기",
+   "cd": 16,
+   "desc": "8초 동안 내 공격이 독과 둔화를 걸어요"
+  },
+  "smokebomb": {
+   "name": "연막탄",
+   "cd": 15,
+   "desc": "주변 적을 2초 기절시키고 4초 동안 받는 피해 -70%"
+  },
+  "execute": {
+   "name": "처형",
+   "cd": 34,
+   "desc": "[궁극기] 주변에서 체력 40% 이하인 적(보스 제외)을 즉사시키고, 나머지에게 공격력 5배 피해"
+  },
+  "hymn": {
+   "name": "전투의 찬가",
+   "cd": 18,
+   "desc": "10초 동안 나와 동료의 공격력 +25%"
+  },
+  "lullaby": {
+   "name": "자장가",
+   "cd": 16,
+   "desc": "넓은 범위의 적을 3.5초 재워요"
+  },
+  "march": {
+   "name": "행진곡",
+   "cd": 18,
+   "desc": "8초 동안 공격력 +30%, 이동 속도 +20%"
+  },
+  "encore": {
+   "name": "앙코르",
+   "cd": 36,
+   "desc": "[궁극기] 다른 스킬 재사용 대기 초기화, 15초 동안 찬가 효과, 체력 30% 회복"
+  }
+ },
+ "en": {
+  "flame": {
+   "name": "Flame Slash",
+   "cd": 7,
+   "desc": "3x ATK damage and burn to nearby enemies"
+  },
+  "rain": {
+   "name": "Arrow Rain",
+   "cd": 9,
+   "desc": "Rains 14 arrows around the nearest enemy"
+  },
+  "blizzard": {
+   "name": "Blizzard",
+   "cd": 12,
+   "desc": "2x ATK damage to nearby enemies, slowed for 5s"
+  },
+  "summon": {
+   "name": "Spirit Wolves",
+   "cd": 25,
+   "desc": "3 spirit wolves fight with you for 20s"
+  },
+  "fan": {
+   "name": "Blade Storm",
+   "cd": 8,
+   "desc": "Throws shurikens at every nearby enemy (up to 12)"
+  },
+  "multi": {
+   "name": "Triple Throw",
+   "cd": 9,
+   "desc": "3 boomerangs bounce 6 times each"
+  },
+  "charge": {
+   "name": "Charge",
+   "cd": 8,
+   "desc": "Dash forward dealing 3x ATK to enemies in your path"
+  },
+  "quake": {
+   "name": "Earthquake",
+   "cd": 12,
+   "desc": "2.5x ATK damage to nearby enemies, 2s stun"
+  },
+  "spark": {
+   "name": "Chain Lightning",
+   "cd": 6,
+   "desc": "Strikes the nearest enemy and jumps to up to 5 (2x ATK)"
+  },
+  "fireball": {
+   "name": "Fireball",
+   "cd": 8,
+   "desc": "Hurls an exploding fireball: 3x ATK and burn around it"
+  },
+  "meteor": {
+   "name": "Meteor",
+   "cd": 16,
+   "desc": "Drops 3 meteors, each dealing 4x ATK and smashing rocks"
+  },
+  "inferno": {
+   "name": "Inferno",
+   "cd": 18,
+   "desc": "Flames surround you for 5s, dealing damage and burn"
+  },
+  "thunder": {
+   "name": "Thunderstorm",
+   "cd": 12,
+   "desc": "Lightning pours on a group of enemies for 2s"
+  },
+  "overload": {
+   "name": "Overload",
+   "cd": 20,
+   "desc": "Lightning sparks from you for 6s, frying nearby enemies"
+  },
+  "iceshard": {
+   "name": "Ice Lance",
+   "cd": 6,
+   "desc": "Fires 5 ice lances that slow what they hit (2x ATK)"
+  },
+  "glacier": {
+   "name": "Ice Age",
+   "cd": 22,
+   "desc": "Freezes all nearby enemies: 3x ATK and 2.5s stun"
+  },
+  "whirl": {
+   "name": "Spin Slash",
+   "cd": 7,
+   "desc": "Spin to deal 2.6x ATK to nearby enemies"
+  },
+  "skyblade": {
+   "name": "Sky Splitter",
+   "cd": 11,
+   "desc": "Sends a sword wave forward: 4x ATK in a line"
+  },
+  "pierce": {
+   "name": "Piercing Arrow",
+   "cd": 8,
+   "desc": "An arrow that pierces in a line: 3.5x ATK"
+  },
+  "shadow": {
+   "name": "Shadow Raid",
+   "cd": 9,
+   "desc": "Flash between the 4 nearest enemies for 2.5x ATK each"
+  },
+  "tornado": {
+   "name": "Tornado",
+   "cd": 12,
+   "desc": "Creates a tornado that pulls enemies in for 4s"
+  },
+  "skewer": {
+   "name": "Skewer",
+   "cd": 9,
+   "desc": "A long thrust: 4.5x ATK in a line and stun"
+  },
+  "smash": {
+   "name": "Ground Slam",
+   "cd": 14,
+   "desc": "Slam the ground: 4x ATK in a wide area and 2.5s stun"
+  },
+  "sgolem": {
+   "name": "Summon Stone Golem",
+   "cd": 30,
+   "desc": "A stone golem pounds nearby enemies for 25s"
+  },
+  "sfairy": {
+   "name": "Summon Healing Fairies",
+   "cd": 28,
+   "desc": "Two fairies heal you and shoot enemies for 18s"
+  },
+  "warcry": {
+   "name": "War Cry",
+   "cd": 14,
+   "desc": "Stuns nearby foes 1.5s and boosts defense for 6s"
+  },
+  "judgment": {
+   "name": "Judgment",
+   "cd": 30,
+   "desc": "[Ultimate] Holy light: 6× ATK in a wide area + stun. Heals you 40% and the fire 10%"
+  },
+  "snipe": {
+   "name": "Snipe",
+   "cd": 10,
+   "desc": "A 7× ATK shot at the toughest enemy in range"
+  },
+  "arrowstorm": {
+   "name": "Arrow Storm",
+   "cd": 28,
+   "desc": "[Ultimate] Arrows pour over a wide area for 5s"
+  },
+  "turret": {
+   "name": "Deploy Turret",
+   "cd": 12,
+   "desc": "Drops an auto-turret where you stand (up to 3)"
+  },
+  "repair": {
+   "name": "Quick Repair",
+   "cd": 18,
+   "desc": "Repairs every building by 40% and heals the fire 8%"
+  },
+  "overclock": {
+   "name": "Overclock",
+   "cd": 22,
+   "desc": "For 8s your turrets fire twice as fast and you attack 30% faster"
+  },
+  "mech": {
+   "name": "Siege Cannon",
+   "cd": 35,
+   "desc": "[Ultimate] A siege cannon firing explosive shells for 15s"
+  },
+  "gobsum": {
+   "name": "Goblin Call",
+   "cd": 12,
+   "desc": "Calls 2 goblins for 18s"
+  },
+  "gobbomb": {
+   "name": "Goblin Bombs",
+   "cd": 9,
+   "desc": "Throws bombs at 4 nearby foes (1.6× ATK splash)"
+  },
+  "gobhorde": {
+   "name": "Goblin Horde",
+   "cd": 20,
+   "desc": "Calls 5 goblins for 20s"
+  },
+  "gobking": {
+   "name": "Goblin King",
+   "cd": 40,
+   "desc": "[Ultimate] A giant goblin king and 3 goblins fight for 30s"
+  },
+  "coinshot": {
+   "name": "Coin Toss",
+   "cd": 4,
+   "desc": "Spend 3G to hit 3 nearby foes (1.3× ATK)"
+  },
+  "hire": {
+   "name": "Hire Mercs",
+   "cd": 15,
+   "desc": "Spend 25G to hire 2 mercenaries for 25s"
+  },
+  "bribe": {
+   "name": "Bribe",
+   "cd": 16,
+   "desc": "Stuns nearby foes 3s; +2G per enemy hit"
+  },
+  "goldrain": {
+   "name": "Golden Rain",
+   "cd": 30,
+   "desc": "[Ultimate] Scatter 10% of your gold as damage. More gold, more damage"
+  },
+  "rage": {
+   "name": "Rage",
+   "cd": 16,
+   "desc": "Pay 10% HP: +50% ATK and +25% speed for 7s"
+  },
+  "bloodlust": {
+   "name": "Bloodlust",
+   "cd": 20,
+   "desc": "Heal 25% of damage dealt for 8s"
+  },
+  "ragnarok": {
+   "name": "Ragnarok",
+   "cd": 40,
+   "desc": "[Ultimate] 8s: 2× ATK, −65% damage taken, burning aura"
+  },
+  "wolfform": {
+   "name": "Wolf Form",
+   "cd": 14,
+   "desc": "Wolf for 10s: +40% ATK, +45% speed"
+  },
+  "bearform": {
+   "name": "Bear Form",
+   "cd": 16,
+   "desc": "Bear for 10s: +50% HP, +10 DEF, −20% damage taken"
+  },
+  "thornfield": {
+   "name": "Thornfield",
+   "cd": 14,
+   "desc": "Thorns slow and poison enemies for 6s"
+  },
+  "dragonform": {
+   "name": "Dragon Form",
+   "cd": 38,
+   "desc": "[Ultimate] Dragon for 12s: +80% ATK with a fire aura"
+  },
+  "legion": {
+   "name": "Legion",
+   "cd": 38,
+   "desc": "[Ultimate] Summons 4 spirits, a golem and a fairy at once"
+  },
+  "emberwall": {
+   "name": "Ember Ring",
+   "cd": 18,
+   "desc": "Burns around you (2× ATK + burn) and heals the fire 6%"
+  },
+  "sunfall": {
+   "name": "Sunfall",
+   "cd": 35,
+   "desc": "[Ultimate] Five great fireballs fall in a row (3.5× ATK each)"
+  },
+  "clone": {
+   "name": "Shadow Clones",
+   "cd": 18,
+   "desc": "3 shadow clones fight for 15s"
+  },
+  "eclipse": {
+   "name": "Eclipse",
+   "cd": 36,
+   "desc": "[Ultimate] 4× ATK and slow on every enemy in a wide area"
+  },
+  "midas": {
+   "name": "Midas Touch",
+   "cd": 14,
+   "desc": "Turns nearby foes under 30% HP (not bosses) to gold (+5G). Others take 2× ATK"
+  },
+  "treasury": {
+   "name": "Open the Vault",
+   "cd": 36,
+   "desc": "[Ultimate] Triple kill gold and +50% ATK for 10s"
+  },
+  "packcall": {
+   "name": "Call the Pack",
+   "cd": 16,
+   "desc": "Calls 3 wolves for 20s"
+  },
+  "roar": {
+   "name": "Roar",
+   "cd": 14,
+   "desc": "Stuns nearby foes 2s and +20% ATK for 6s"
+  },
+  "primal": {
+   "name": "Primal Awakening",
+   "cd": 40,
+   "desc": "[Ultimate] Become a great beast for 12s: 2× ATK, +30% HP, 3 wolves"
+  },
+  "heal": {
+   "name": "Heal",
+   "cd": 12,
+   "desc": "Heals you 35% and the campfire 5%"
+  },
+  "holybolt": {
+   "name": "Holy Smite",
+   "cd": 7,
+   "desc": "Smites the nearest foe for 4× ATK and a 1s stun"
+  },
+  "sanctuary": {
+   "name": "Sanctuary",
+   "cd": 18,
+   "desc": "A 6s sanctuary: heals you inside and burns foes that enter"
+  },
+  "divine": {
+   "name": "Divine Grace",
+   "cd": 38,
+   "desc": "[Ultimate] Heals the fire 25% and you fully; 3× ATK and stun in a wide area"
+  },
+  "frostnova": {
+   "name": "Frost Nova",
+   "cd": 14,
+   "desc": "Freezes nearby foes 1s and slows them 4s (2× ATK)"
+  },
+  "chainbolt": {
+   "name": "Chain Lightning",
+   "cd": 9,
+   "desc": "Lightning bounces through 6 foes (from 2.5× ATK)"
+  },
+  "venomblade": {
+   "name": "Venom Blades",
+   "cd": 16,
+   "desc": "For 8s your hits poison and slow"
+  },
+  "smokebomb": {
+   "name": "Smoke Bomb",
+   "cd": 15,
+   "desc": "Stuns nearby foes 2s; −70% damage taken for 4s"
+  },
+  "execute": {
+   "name": "Execute",
+   "cd": 34,
+   "desc": "[Ultimate] Instantly kills nearby non-boss foes under 40% HP; 5× ATK to the rest"
+  },
+  "hymn": {
+   "name": "Battle Hymn",
+   "cd": 18,
+   "desc": "+25% ATK for you and allies for 10s"
+  },
+  "lullaby": {
+   "name": "Lullaby",
+   "cd": 16,
+   "desc": "Puts foes in a wide area to sleep for 3.5s"
+  },
+  "march": {
+   "name": "War March",
+   "cd": 18,
+   "desc": "+30% ATK and +20% speed for 8s"
+  },
+  "encore": {
+   "name": "Encore",
+   "cd": 36,
+   "desc": "[Ultimate] Resets other cooldowns, Battle Hymn for 15s, heals 30%"
+  }
+ },
+ "zh": {
+  "flame": {
+   "name": "烈焰斩",
+   "cd": 7,
+   "desc": "对附近敌人造成 3 倍攻击力伤害并灼烧"
+  },
+  "rain": {
+   "name": "箭雨",
+   "cd": 9,
+   "desc": "在最近的敌人周围降下 14 支箭"
+  },
+  "blizzard": {
+   "name": "暴风雪",
+   "cd": 12,
+   "desc": "对附近敌人造成 2 倍攻击力伤害，减速 5 秒"
+  },
+  "summon": {
+   "name": "灵狼",
+   "cd": 25,
+   "desc": "3 只灵狼与你并肩作战 20 秒"
+  },
+  "fan": {
+   "name": "刃之风暴",
+   "cd": 8,
+   "desc": "向附近每个敌人投掷飞镖（最多 12 个）"
+  },
+  "multi": {
+   "name": "三重投掷",
+   "cd": 9,
+   "desc": "3 个回旋镖各弹射 6 次"
+  },
+  "charge": {
+   "name": "冲锋",
+   "cd": 8,
+   "desc": "向前冲刺，对路径上的敌人造成 3 倍攻击力伤害"
+  },
+  "quake": {
+   "name": "地震",
+   "cd": 12,
+   "desc": "对附近敌人造成 2.5 倍攻击力伤害，眩晕 2 秒"
+  },
+  "spark": {
+   "name": "连锁闪电",
+   "cd": 6,
+   "desc": "击中最近的敌人并跳跃至最多 5 个目标（2 倍攻击力）"
+  },
+  "fireball": {
+   "name": "火球",
+   "cd": 8,
+   "desc": "投出会爆炸的火球：周围 3 倍攻击力伤害并灼烧"
+  },
+  "meteor": {
+   "name": "陨石",
+   "cd": 16,
+   "desc": "降下 3 颗陨石，每颗造成 4 倍攻击力伤害并击碎岩石"
+  },
+  "inferno": {
+   "name": "炼狱",
+   "cd": 18,
+   "desc": "火焰环绕你 5 秒，造成伤害并灼烧"
+  },
+  "thunder": {
+   "name": "雷暴",
+   "cd": 12,
+   "desc": "闪电倾泻在一群敌人身上 2 秒"
+  },
+  "overload": {
+   "name": "超载",
+   "cd": 20,
+   "desc": "你身上迸发闪电 6 秒，电击附近的敌人"
+  },
+  "iceshard": {
+   "name": "冰枪",
+   "cd": 6,
+   "desc": "射出 5 根冰枪，使命中目标减速（2 倍攻击力）"
+  },
+  "glacier": {
+   "name": "冰河时代",
+   "cd": 22,
+   "desc": "冻结附近所有敌人：3 倍攻击力伤害并眩晕 2.5 秒"
+  },
+  "whirl": {
+   "name": "回旋斩",
+   "cd": 7,
+   "desc": "旋转攻击，对附近敌人造成 2.6 倍攻击力伤害"
+  },
+  "skyblade": {
+   "name": "裂空斩",
+   "cd": 11,
+   "desc": "向前发出剑气：直线 4 倍攻击力伤害"
+  },
+  "pierce": {
+   "name": "穿透之箭",
+   "cd": 8,
+   "desc": "直线穿透的箭：3.5 倍攻击力伤害"
+  },
+  "shadow": {
+   "name": "暗影突袭",
+   "cd": 9,
+   "desc": "在最近的 4 个敌人之间闪现，各造成 2.5 倍攻击力伤害"
+  },
+  "tornado": {
+   "name": "龙卷风",
+   "cd": 12,
+   "desc": "制造龙卷风，将敌人吸入 4 秒"
+  },
+  "skewer": {
+   "name": "贯刺",
+   "cd": 9,
+   "desc": "长距离突刺：直线 4.5 倍攻击力伤害并眩晕"
+  },
+  "smash": {
+   "name": "大地猛击",
+   "cd": 14,
+   "desc": "猛击地面：大范围 4 倍攻击力伤害并眩晕 2.5 秒"
+  },
+  "sgolem": {
+   "name": "召唤石魔像",
+   "cd": 30,
+   "desc": "石魔像在附近猛击敌人 25 秒"
+  },
+  "sfairy": {
+   "name": "召唤治愈妖精",
+   "cd": 28,
+   "desc": "两只妖精为你治疗并攻击敌人 18 秒"
+  },
+  "warcry": {
+   "name": "战吼",
+   "cd": 14,
+   "desc": "击晕周围敌人1.5秒，6秒内大幅提升防御"
+  },
+  "judgment": {
+   "name": "审判",
+   "cd": 30,
+   "desc": "[终极] 圣光降临：大范围6倍伤害并击晕。回复自身40%和篝火10%"
+  },
+  "snipe": {
+   "name": "狙击",
+   "cd": 10,
+   "desc": "向范围内最强的敌人射出7倍伤害的箭"
+  },
+  "arrowstorm": {
+   "name": "箭雨风暴",
+   "cd": 28,
+   "desc": "[终极] 5秒内大范围箭雨倾泻"
+  },
+  "turret": {
+   "name": "部署炮塔",
+   "cd": 12,
+   "desc": "在原地放置自动炮塔（最多3座）"
+  },
+  "repair": {
+   "name": "紧急修理",
+   "cd": 18,
+   "desc": "修复所有建筑40%，篝火回复8%"
+  },
+  "overclock": {
+   "name": "超频",
+   "cd": 22,
+   "desc": "8秒内炮塔射速翻倍，自身攻速+30%"
+  },
+  "mech": {
+   "name": "攻城巨炮",
+   "cd": 35,
+   "desc": "[终极] 放置一门发射爆炸炮弹的巨炮，持续15秒"
+  },
+  "gobsum": {
+   "name": "哥布林召唤",
+   "cd": 12,
+   "desc": "召唤2只哥布林，持续18秒"
+  },
+  "gobbomb": {
+   "name": "哥布林炸弹",
+   "cd": 9,
+   "desc": "向附近4个敌人投掷炸弹（1.6倍范围伤害）"
+  },
+  "gobhorde": {
+   "name": "哥布林大军",
+   "cd": 20,
+   "desc": "召唤5只哥布林，持续20秒"
+  },
+  "gobking": {
+   "name": "哥布林王降临",
+   "cd": 40,
+   "desc": "[终极] 巨大的哥布林王和3只部下战斗30秒"
+  },
+  "coinshot": {
+   "name": "掷币",
+   "cd": 4,
+   "desc": "花费3G击中附近3个敌人（1.3倍攻击）"
+  },
+  "hire": {
+   "name": "雇佣兵",
+   "cd": 15,
+   "desc": "花费25G雇佣2名佣兵，持续25秒"
+  },
+  "bribe": {
+   "name": "贿赂",
+   "cd": 16,
+   "desc": "击晕周围敌人3秒；每命中一个+2G"
+  },
+  "goldrain": {
+   "name": "黄金雨",
+   "cd": 30,
+   "desc": "[终极] 撒出10%的金币造成伤害。撒得越多越强"
+  },
+  "rage": {
+   "name": "狂怒",
+   "cd": 16,
+   "desc": "消耗10%生命：7秒内攻击+50%，移速+25%"
+  },
+  "bloodlust": {
+   "name": "嗜血",
+   "cd": 20,
+   "desc": "8秒内回复造成伤害的25%"
+  },
+  "ragnarok": {
+   "name": "诸神黄昏",
+   "cd": 40,
+   "desc": "[终极] 8秒：攻击翻倍，受到伤害-65%，周身燃烧"
+  },
+  "wolfform": {
+   "name": "狼形态",
+   "cd": 14,
+   "desc": "变身为狼10秒：攻击+40%，移速+45%"
+  },
+  "bearform": {
+   "name": "熊形态",
+   "cd": 16,
+   "desc": "变身为熊10秒：生命+50%，防御+10，受伤-20%"
+  },
+  "thornfield": {
+   "name": "荆棘丛",
+   "cd": 14,
+   "desc": "荆棘减速并使敌人中毒6秒"
+  },
+  "dragonform": {
+   "name": "龙形态",
+   "cd": 38,
+   "desc": "[终极] 变身为龙12秒：攻击+80%，周身火焰"
+  },
+  "legion": {
+   "name": "军团召唤",
+   "cd": 38,
+   "desc": "[终极] 同时召唤4个灵体、石像和妖精"
+  },
+  "emberwall": {
+   "name": "余烬之环",
+   "cd": 18,
+   "desc": "灼烧周围（2倍攻击并灼烧），篝火回复6%"
+  },
+  "sunfall": {
+   "name": "坠日",
+   "cd": 35,
+   "desc": "[终极] 五颗巨大火球接连坠落（每颗3.5倍攻击）"
+  },
+  "clone": {
+   "name": "暗影分身",
+   "cd": 18,
+   "desc": "3个暗影分身战斗15秒"
+  },
+  "eclipse": {
+   "name": "日蚀",
+   "cd": 36,
+   "desc": "[终极] 对大范围内所有敌人造成4倍伤害并减速"
+  },
+  "midas": {
+   "name": "点金手",
+   "cd": 14,
+   "desc": "将附近生命低于30%的敌人（首领除外）化为黄金（+5G）。其余受到2倍伤害"
+  },
+  "treasury": {
+   "name": "宝库大开",
+   "cd": 36,
+   "desc": "[终极] 10秒内击杀金币×3，攻击+50%"
+  },
+  "packcall": {
+   "name": "唤狼群",
+   "cd": 16,
+   "desc": "召唤3只狼，持续20秒"
+  },
+  "roar": {
+   "name": "咆哮",
+   "cd": 14,
+   "desc": "击晕周围敌人2秒，6秒内攻击+20%"
+  },
+  "primal": {
+   "name": "太古觉醒",
+   "cd": 40,
+   "desc": "[终极] 化身巨兽12秒：攻击翻倍，生命+30%，召唤3只狼"
+  },
+  "heal": {
+   "name": "治愈",
+   "cd": 12,
+   "desc": "回复自身35%生命和篝火5%"
+  },
+  "holybolt": {
+   "name": "神圣惩击",
+   "cd": 7,
+   "desc": "对最近的敌人降下圣光，4倍伤害并击晕1秒"
+  },
+  "sanctuary": {
+   "name": "圣域",
+   "cd": 18,
+   "desc": "6秒圣域：身处其中回血，进入的敌人受到伤害"
+  },
+  "divine": {
+   "name": "神之恩典",
+   "cd": 38,
+   "desc": "[终极] 篝火回复25%、自身回满；大范围3倍伤害并击晕"
+  },
+  "frostnova": {
+   "name": "冰霜新星",
+   "cd": 14,
+   "desc": "冻结周围敌人1秒并减速4秒（2倍攻击）"
+  },
+  "chainbolt": {
+   "name": "连锁闪电",
+   "cd": 9,
+   "desc": "闪电依次弹射6个敌人（从2.5倍攻击起）"
+  },
+  "venomblade": {
+   "name": "淬毒",
+   "cd": 16,
+   "desc": "8秒内攻击附带中毒和减速"
+  },
+  "smokebomb": {
+   "name": "烟雾弹",
+   "cd": 15,
+   "desc": "击晕周围敌人2秒；4秒内受到伤害-70%"
+  },
+  "execute": {
+   "name": "处决",
+   "cd": 34,
+   "desc": "[终极] 秒杀附近生命低于40%的非首领敌人；其余受到5倍伤害"
+  },
+  "hymn": {
+   "name": "战斗赞歌",
+   "cd": 18,
+   "desc": "10秒内自身与同伴攻击+25%"
+  },
+  "lullaby": {
+   "name": "摇篮曲",
+   "cd": 16,
+   "desc": "让大范围的敌人沉睡3.5秒"
+  },
+  "march": {
+   "name": "进行曲",
+   "cd": 18,
+   "desc": "8秒内攻击+30%，移速+20%"
+  },
+  "encore": {
+   "name": "安可",
+   "cd": 36,
+   "desc": "[终极] 重置其他技能冷却，15秒战斗赞歌，回复30%生命"
+  }
+ }
+}
