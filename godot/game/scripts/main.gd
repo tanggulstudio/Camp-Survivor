@@ -16,6 +16,8 @@
 ##   --econ  in --rounds: on day 2, hand out gold / stones / souls and try upgrade, fuse, bless and promotion
 ##   --hunt=N  in --rounds: on day N, go and beat the nearest forest lord before calling the night
 ##   --lang=ko|en|zh
+##   --fx-test  in --rounds: print the stage-6 effect counters (sounds, shakes, hit-stops, darkness) each phase
+## Effects (stage 6): M sound on / off · O enhanced graphics (glow, colour, vignette) · U screen shake on / off.
 extends Node2D
 
 const START_GOLD := 75          # classes.js applyClass (tuning.json start_gold)
@@ -38,6 +40,17 @@ const START_STONES := 2
 @onready var tower: Tower = $Tower
 @onready var build: Build = $Build
 var _touch0 := {}               # touch index -> [start position, start time] (taps place buildings)
+var sfx: Sfx
+var lights: NightLights
+var post: ColorRect             # fx.js post-processing (bloom, grading, vignette)
+var gfx_on := true
+var shake_on := true            # web SET.shake: screen shake and hit-stop
+var shake_amt := 0.0
+var shakes := 0                 # test counters
+var stops := 0
+var _hstop := 0                 # hit-stop: the game stands still until this tick (ms)
+var _post_night := 0.0
+var _slow := 0.0
 
 var director: RoundDirector
 var touch_ui: TouchUI
@@ -81,6 +94,7 @@ var _build_test := false
 var _built := {}
 var _s5_top := 5
 var _floor_t := 0.0
+var _fx_test := false
 
 
 func _ready() -> void:
@@ -102,6 +116,24 @@ func _ready() -> void:
 	tower.game = self
 	build.game = self
 	build.place_town_torches()
+	sfx = Sfx.new()
+	sfx.game = self
+	add_child(sfx)
+	lights = NightLights.new()
+	lights.game = self
+	add_child(lights)
+	# post-processing sits between the world and the HUD
+	var pl := CanvasLayer.new()
+	pl.layer = 1
+	add_child(pl)
+	hud.layer = 2
+	post = ColorRect.new()
+	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	post.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/post.gdshader")
+	post.material = sm
+	pl.add_child(post)
 	director = RoundDirector.new()
 	director.game = self
 	add_child(director)
@@ -186,6 +218,9 @@ func _parse_args() -> void:
 			_hunt_day = int(a.substr(7))
 		elif a == "--build":
 			_build_test = true
+		elif a == "--fx-test":
+			_fx_test = true
+
 		elif a.begins_with("--s5"):
 			_s5_test = true
 			if a.begins_with("--s5="):
@@ -245,7 +280,9 @@ func _process(dt: float) -> void:
 				hud.close_any()
 	if _rounds > 0 and not menu_open():
 		_autopilot(dt)
-	if director.phase != "over" and not menu_open() and cls.cls != "":
+	# rounds.js hitStop: a heavy kill freezes the action for a blink
+	var stopped := Time.get_ticks_msec() < _hstop
+	if director.phase != "over" and not menu_open() and cls.cls != "" and not stopped:
 		# update.js: time outside stands still while the hero climbs the tower (solo)
 		if not tower.active():
 			director.tick(dt)
@@ -267,8 +304,10 @@ func _process(dt: float) -> void:
 			if e is Enemy and not e.dead and (e.arena or not tower.active()):
 				e.step(dt)
 		_separate()
-	if not menu_open():
+	if not menu_open() and not stopped:
 		fx.step(dt)
+	lights.step(dt)
+	_post_step(dt)
 	if build.open:
 		build.aim = world.cell_of(get_global_mouse_position()) if build.mouse_aim and not Controls.touch_mode else build.front_cell()
 	_follow(dt)
@@ -307,6 +346,72 @@ func _follow(dt: float) -> void:
 	else:
 		_cam_pos += (tgt - _cam_pos) * (1.0 - exp(-dt * 9.0))
 	cam.position = _cam_pos
+	# art.js: the camera jumps by up to ±shake/2 each frame; update.js: shake fades 18 a second
+	if shake_amt > 0.0:
+		cam.offset = Vector2(randf() - 0.5, randf() - 0.5) * shake_amt
+		shake_amt = maxf(0.0, shake_amt - dt * 18.0)
+	else:
+		cam.offset = Vector2.ZERO
+
+
+## combat.js shake(n): the strongest shake wins; off with the shake setting.
+func shake(n: float) -> void:
+	if not shake_on:
+		return
+	shake_amt = maxf(shake_amt, n)
+	shakes += 1
+
+
+## rounds.js hitStop(ms).
+func hit_stop(ms: int) -> void:
+	if not shake_on:
+		return
+	_hstop = maxi(_hstop, Time.get_ticks_msec() + ms)
+	stops += 1
+
+
+## fx.js gfxRender: night eases in (×1.5 a second); drops back to the plain picture if frames stay slow (> 34 ms
+## for 3 s), as the web does.
+func _post_step(dt: float) -> void:
+	post.visible = gfx_on
+	if not gfx_on:
+		return
+	var tn := 1.0 if director.phase == "night" else 0.0
+	_post_night += (tn - _post_night) * minf(1.0, dt * 1.5)
+	var sm := post.material as ShaderMaterial
+	sm.set_shader_parameter("nt", _post_night)
+	var real := dt / maxf(0.01, Engine.time_scale)
+	if _rounds > 0 or _shot != "":
+		return
+	if real > 0.034:
+		_slow += real
+	else:
+		_slow = maxf(0.0, _slow - real * 0.5)
+	if _slow > 3.0:
+		set_gfx(false)
+		toast(Data.L3("화면이 느려서 고급 그래픽을 껐어요 (O키로 다시 켤 수 있어요)", "Enhanced graphics turned off to keep things smooth (O to turn back on)", "画面卡顿，已关闭高级画质（按O重新开启）"), 3.6)
+
+
+func set_gfx(on: bool) -> void:
+	gfx_on = on
+	_slow = 0.0
+	post.visible = on
+
+
+func toggle_opt(k: String) -> void:
+	match k:
+		"sound":
+			sfx.on = not sfx.on
+			toast(Data.L3("소리 켬", "Sound on", "声音 开") if sfx.on else Data.L3("소리 끔", "Sound off", "声音 关"), 1.2)
+		"gfx":
+			set_gfx(not gfx_on)
+			toast(Data.L3("고급 그래픽 켬", "Enhanced graphics on", "高级画质 开") if gfx_on else Data.L3("고급 그래픽 끔", "Enhanced graphics off", "高级画质 关"), 1.2)
+		"shake":
+			shake_on = not shake_on
+			shake_amt = 0.0
+			toast(Data.L3("화면 흔들림 켬", "Screen shake on", "屏幕震动 开") if shake_on else Data.L3("화면 흔들림 끔", "Screen shake off", "屏幕震动 关"), 1.2)
+	sfx.play("tab")
+	hud.refresh()
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -326,6 +431,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 				hud.toggle_panel()
 				return
 			KEY_ESCAPE:
+				if hud.opts_open():
+					hud.toggle_opts()
+					return
 				if not menu_open() and build.open:
 					if build.tool != "":
 						build.select(build.tool)
@@ -376,12 +484,18 @@ func _unhandled_input(ev: InputEvent) -> void:
 				shops.throw_bomb()
 			KEY_F1:
 				_spawn_test(5)
+			KEY_M:
+				toggle_opt("sound")
+			KEY_O:
+				toggle_opt("gfx")
+			KEY_U:
+				toggle_opt("shake")
 	elif ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION:
 		build.mouse_aim = true
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT 			and ev.device != InputEvent.DEVICE_ID_EMULATION and not Controls.touch_mode:
 		if build.open and build.tool != "" and not menu_open():
 			build.mouse_aim = true
-			build.place_at(world.cell_of(get_global_mouse_position()))
+			build.tap(world.cell_of(get_global_mouse_position()))
 	elif ev is InputEventScreenTouch:
 		# a short tap without dragging places the chosen building on that tile
 		if ev.pressed:
@@ -390,7 +504,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			var t0: Array = _touch0[ev.index]
 			_touch0.erase(ev.index)
 			if build.open and build.tool != "" and not menu_open() and ev.position.distance_to(t0[0]) < 14.0 					and Time.get_ticks_msec() - int(t0[1]) < 400:
-				build.place_at(world.cell_of(get_canvas_transform().affine_inverse() * ev.position))
+				build.tap(world.cell_of(get_canvas_transform().affine_inverse() * ev.position))
 	elif ev is InputEventJoypadButton and ev.pressed:
 		if hud.pick_open() or menu_open():
 			return
@@ -518,6 +632,17 @@ func alive_raiders() -> int:
 ## net.js killEnemy + the Defense drop rules (materials become gold) + classes.js stones and souls.
 func _on_enemy_died(e: Enemy) -> void:
 	var day := director.day
+	# net.js killEnemy: hit-stop for bosses and lords (220 ms) and elites (90 ms), the kill sound, smoke and sparks
+	if e.night_boss or e.awak or e.fb != "":
+		hit_stop(220)
+	elif e.elite:
+		hit_stop(90)
+	sfx.play(sfx.kill_sound(e.t), e.position)
+	fx.smoke(e.position, 16 if e.fb != "" else 5)
+	if e.fb != "":
+		shake(10)
+		fx.burst(e.position, Color("#ffe08a"), 30)
+	fx.burst(e.position, Color("#9fc06a"), 8)
 	var g0 := gold
 	add_gold(Rules.kill_gold(Data.kill_gold(e.t), day), e.position + Vector2(10, -26))
 	kills += 1
@@ -593,6 +718,19 @@ func _apply_speed() -> void:
 
 func _on_phase(ph: String) -> void:
 	_apply_speed()
+	if ph == "night":
+		sfx.play("night")
+	elif ph == "day" and director.day > 1:
+		sfx.play("dawn")
+	if _fx_test and _rounds > 0:
+		if ph == "day" and director.day == 2:
+			hud.toggle_opts()
+			await _snap("opts")
+			(hud._opt["shake"] as Button).pressed.emit()
+			print("[fx] settings box shake_on=%s (pressed once)" % shake_on)
+			(hud._opt["shake"] as Button).pressed.emit()
+			hud.toggle_opts()
+		print("[fx] %s day=%d sounds=%d shakes=%d stops=%d dark=%.2f lights=%d" % [ph, director.day, sfx.played, shakes, stops, lights.dark, lights.count()])
 	if _rounds > 0:
 		print("[round] day=%d phase=%s gold=%d stones=%d kills=%d core=%d/%d lvl=%d plan=%s" % [director.day, ph, gold, estone,
 			kills, core.hp, core.max_hp, player.lvl, director.plan_line() if ph == "day" else str(director.spawn_q.size())])
@@ -600,6 +738,7 @@ func _on_phase(ph: String) -> void:
 
 func _on_core_out() -> void:
 	director.game_over()
+	sfx.play("death")
 	toast(Data.L3("화톳불이 꺼졌다", "The bonfire went out", "篝火熄灭了"), 2.3)
 	_over_t = 2.3
 
@@ -823,6 +962,23 @@ func _build_auto(d: RoundDirector) -> void:
 			print("[build] day2 north wall lv=%d hp=%d/%d  east demolished=%s path %s" % [build.bld.get(world.idx(WorldMap.CX, WorldMap.CY - 12), {}).get("lv", 0),
 				build.bld.get(world.idx(WorldMap.CX, WorldMap.CY - 12), {}).get("hp", 0), build.bld.get(world.idx(WorldMap.CX, WorldMap.CY - 12), {}).get("max", 0),
 				not build.bld.has(world.idx(WorldMap.CX + 12, WorldMap.CY)), spawn_d.call()])
+			# manage tab: evolve a west wall, repair a south wall with two taps, move the campfire
+			var wi := world.idx(WorldMap.CX - 12, WorldMap.CY - 1)
+			var ge := build.evo_cost("wall", "swall")
+			at.call(-12, -1, "evolve")
+			print("[build] evolve wall->%s hp=%d cost=%d" % [build.bld[wi]["t"], build.bld[wi]["max"], ge])
+			var si := world.idx(WorldMap.CX, WorldMap.CY + 12)
+			build.damage(si, 50.0)
+			player.position = world.cell_center(si) + Vector2(0, -2.2 * T)
+			build.tool = "repair"
+			var g0 := gold
+			build.tap(si)
+			var after1: float = build.bld[si]["hp"]
+			build.tap(si)
+			print("[build] repair hp after 1st tap=%d after 2nd=%d/%d paid=%d" % [after1, build.bld[si]["hp"], build.bld[si]["max"], g0 - gold])
+			at.call(1, -9, "move")
+			at.call(3, -9, "move")
+			print("[build] move fire: old=%s new=%s" % [build.bld.has(world.idx(WorldMap.CX + 1, WorldMap.CY - 9)), build.bld.get(world.idx(WorldMap.CX + 3, WorldMap.CY - 9), {}).get("t", "")])
 		3:
 			at.call(0, -16, "scarecrow")
 			print("[build] day3 scarecrow=%s" % build.bld.has(world.idx(WorldMap.CX, WorldMap.CY - 16)))
@@ -832,6 +988,8 @@ func _build_auto(d: RoundDirector) -> void:
 		6:
 			at.call(-2, -9, "healfire")
 			print("[build] day6 healfire=%s" % build.bld.has(world.idx(WorldMap.CX - 2, WorldMap.CY - 9)))
+			at.call(3, -9, "evolve")
+			print("[build] evolve fire->%s" % build.bld.get(world.idx(WorldMap.CX + 3, WorldMap.CY - 9), {}).get("t", ""))
 	var ws := []
 	for sd in [[0, -12], [0, 12], [-12, 0]]:
 		for o in [-1, 0, 1]:

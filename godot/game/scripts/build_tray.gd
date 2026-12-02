@@ -92,17 +92,40 @@ func refresh() -> void:
 		var b := _btn(key + Build.bname(t) + (" %dG" % g if g >= 0 else ""), t == bs.tool, g > game.gold)
 		b.pressed.connect(func(): bs.select(t))
 		_tools.add_child(b)
-	var tip := ""
-	if bs.tool != "":
-		tip = Build.bname(bs.tool) + " — " + Build.bdesc(bs.tool) + " · "
-		tip += Data.L3("땅을 눌러 지어요 (7칸 안)", "Tap the ground to place (within 7 tiles)", "点击地面放置（7格内）") if Controls.touch_mode \
-			else Data.L3("마우스로 누르거나 Enter로 앞 칸에 지어요 (7칸 안)", "Click, or Enter for the tile in front (within 7 tiles)", "鼠标点击或按Enter放在前方格子（7格内）")
-	else:
-		tip = Data.L3("금화로만 지어요. 라운드가 오르면 새 건물이 열려요 · B 닫기", "Gold only. New buildings open as rounds go up · B to close", "只用金币建造。回合提升会解锁新建筑 · B 关闭")
-	_info.text = Hud.clean(tip)
+	_info.text = _tip()
 	_fit()
 	# the flow rows and wrapped text only know their height once laid out at the final width
 	_fit.call_deferred()
+
+
+## The info line: what the chosen tool does, and for a manage tool what it would do to the building under aim
+## (input.js bInfo / manageInfo).
+func _tip() -> String:
+	var bs: Build = game.build
+	var tip := ""
+	if bs.tool == "":
+		tip = Data.L3("금화로만 지어요. 라운드가 오르면 새 건물이 열려요 · B 닫기", "Gold only. New buildings open as rounds go up · B to close", "只用金币建造。回合提升会解锁新建筑 · B 关闭")
+		return Hud.clean(tip)
+	var m := bs.manage_info(bs.tool, bs.aim) if Build.MANAGE.has(bs.tool) else {}
+	if not m.is_empty():
+		tip = m["title"] + (" · " + m["lines"] if m["lines"] != "" else "")
+	elif bs.tool == "move" and bs.mv_from >= 0 and bs.bld.has(bs.mv_from):
+		tip = Data.L3("[%s] 들고 있어요 · 놓을 자리를 고르세요 (같은 건물을 다시 고르면 취소)", "Holding %s · pick where it goes (pick it again to cancel)", "拿着[%s] · 选择放置位置（再选同一建筑取消）") % Build.bname(bs.bld[bs.mv_from]["t"])
+	else:
+		tip = Build.bname(bs.tool) + " — " + Build.bdesc(bs.tool)
+	tip += " · "
+	tip += Data.L3("땅을 눌러요 (7칸 안)", "Tap the ground (within 7 tiles)", "点击地面（7格内）") if Controls.touch_mode \
+		else Data.L3("마우스로 누르거나 Enter로 앞 칸 (7칸 안)", "Click, or Enter for the tile in front (within 7 tiles)", "鼠标点击或按Enter选前方格子（7格内）")
+	return Hud.clean(tip)
+
+
+func _process(_dt: float) -> void:
+	if not visible or game == null:
+		return
+	var t := _tip()
+	if t != _info.text:
+		_info.text = t
+		_fit.call_deferred()
 
 
 func _fit() -> void:

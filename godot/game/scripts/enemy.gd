@@ -77,6 +77,7 @@ func hit(d: float) -> void:
 		d *= 0.1
 	hp -= d
 	hurt_t = 0.12
+	game.sfx.play("hit", position)
 	game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
 	if hp <= 0.0:
 		_die()

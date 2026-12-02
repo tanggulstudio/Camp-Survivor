@@ -13,6 +13,16 @@ const KEYS := ["R", "T", "C", "V"]
 const CODEX_M := [25, 100, 300]
 ## Summoner books: familiars by the book's material rank (combat.js updAllies, wTier / gearTier)
 const BOOK_FAM := {"book_w": 1, "book_u": 1, "book_a": 2, "book_e": 2, "book_d": 3, "book_m": 3}
+## Each skill's sound and screen shake, as in combat.js castW / classes.js dSk (skills without one sound like magic).
+const SKILL_FX := {"frostnova": ["freeze", 5], "erupt": ["explode", 9], "inferno": ["explode", 0], "overload": ["zap", 0],
+	"iceshard": ["freeze", 0], "glacier": ["freeze", 8], "whirl": ["swing", 0], "skyblade": ["swing", 4], "pierce": ["shoot", 0],
+	"skewer": ["swing", 3], "shadow": ["swing", 0], "smash": ["explode", 10], "sgolem": ["magic", 4], "spark": ["zap", 0],
+	"fireball": ["shoot", 0], "charge": ["swing", 0], "warcry": ["horn", 0], "judgment": ["explode", 8], "snipe": ["hit", 0],
+	"turret": ["build", 0], "repair": ["build", 0], "overclock": ["zap", 0], "mech": ["build", 4], "gobbomb": ["shoot", 0],
+	"gobking": ["magic", 6], "coinshot": ["coin", 0], "rage": ["horn", 0], "ragnarok": ["explode", 6], "legion": ["magic", 5],
+	"eclipse": ["magic", 7], "treasury": ["coin", 0], "roar": ["horn", 0], "primal": ["zap", 0], "heal": ["level", 0],
+	"divine": ["level", 6], "chainbolt": ["zap", 0], "execute": ["swing", 6], "hymn": ["horn", 0], "march": ["horn", 0],
+	"encore": ["magic", 4], "thunder": ["zap", 0], "rain": ["shoot", 0], "arrowstorm": ["shoot", 0], "fan": ["shoot", 0]}
 const AWAK_F := {"hydra": 1.0, "golem": 0.8, "flame": 0.55, "frost": 0.4, "abyss": 0.7}
 
 var game: Node
@@ -451,6 +461,11 @@ func cast(n: int) -> void:
 	game.phit = false
 	if left != null:
 		acd[sk] = left
+	else:
+		var sf: Array = SKILL_FX.get(sk, ["magic", 0])
+		game.sfx.play(sf[0])
+		if sf[1] > 0:
+			game.shake(sf[1])
 	skm = 1.0
 
 

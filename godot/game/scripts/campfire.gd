@@ -22,6 +22,8 @@ func hurt(d: float) -> void:
 	hp -= d
 	hit_flash = 0.25
 	if game:
+		game.sfx.play("alarm")
+	if game:
 		game.fx.float_text(position + Vector2(0, -24), "-" + str(roundi(d)), Color("#ffb27a"))
 	if hp <= 0.0:
 		hp = 0.0

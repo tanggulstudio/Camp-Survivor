@@ -197,6 +197,7 @@ func left() -> int:
 func _clear() -> void:
 	var f := flr
 	state = "clear"
+	game.sfx.play("achieve")
 	best = maxi(best, f)
 	var tok := 1 + f / 5 + (2 if f % 5 == 0 else 0)
 	var g := roundi(20 + f * 7)

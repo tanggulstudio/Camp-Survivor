@@ -68,6 +68,8 @@ func tick(dt: float) -> void:
 				var at: Vector2 = e.slam["p"]
 				e.slam = {}
 				game.fx.ring(at, 2.2 * T, Color("#ff8a5a"), 0.3)
+				game.fx.burst(at, Color("#ff8a5a"), 18)
+				game.shake(4)
 				if p.dead <= 0.0 and p.position.distance_to(at) < 2.2 * T:
 					p.hurt(float(e.st.get("dmg", 5)) * e.m * 1.8)
 

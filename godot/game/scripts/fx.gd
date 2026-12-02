@@ -1,11 +1,39 @@
 ## Fx — floating numbers and words over the world (engine.js float: rises 24 px/s),
-## plus the web's short-lived shapes (fx.js): rings, lightning lines, thrusts and slashes.
+## plus the web's short-lived shapes (fx.js): rings, lightning lines, thrusts and slashes, and its particles:
+## burst (engine.js: sparks flying out at 30–120 px/s, 0.4–0.8 s, slowing ×0.9 a frame) and smoke
+## (combat.js: soft puffs drifting up, 0.5–0.9 s). Drawn unshaded, so they glow through the night.
 class_name Fx
 extends Node2D
 
 const LIFE := 0.9
 var _items: Array[Dictionary] = []
 var _shapes: Array[Dictionary] = []
+var _parts: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	var m := CanvasItemMaterial.new()
+	m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = m
+
+
+func burst(at: Vector2, col: Color, n: int) -> void:
+	for k in n:
+		if _parts.size() > 400:
+			_parts.pop_front()
+		var a := randf() * TAU
+		var v := 30.0 + randf() * 90.0
+		_parts.append({"k": "p", "p": at, "v": Vector2.from_angle(a) * v, "c": col, "t": 0.0, "life": 0.4 + randf() * 0.4})
+
+
+func smoke(at: Vector2, n: int, col := Color(0.78, 0.75, 0.67)) -> void:
+	for k in n:
+		if _parts.size() > 400:
+			_parts.pop_front()
+		var a := randf() * TAU
+		var v := 10.0 + randf() * 30.0
+		_parts.append({"k": "s", "p": at + Vector2.from_angle(a) * 6.0, "v": Vector2.from_angle(a) * v + Vector2(0, -12),
+			"c": col, "t": 0.0, "life": 0.5 + randf() * 0.4, "r": 5.0 + randf() * 5.0})
 
 
 func float_text(pos: Vector2, text: String, col: Color) -> void:
@@ -41,6 +69,7 @@ func _add(d: Dictionary) -> void:
 func clear() -> void:
 	_items.clear()
 	_shapes.clear()
+	_parts.clear()
 
 
 func step(dt: float) -> void:
@@ -57,10 +86,27 @@ func step(dt: float) -> void:
 		if f["t"] < f["life"]:
 			keep2.append(f)
 	_shapes = keep2
+	var keep3: Array[Dictionary] = []
+	var damp := pow(0.9, dt * 60.0)
+	for f in _parts:
+		f["t"] += dt
+		f["p"] += f["v"] * dt
+		f["v"] *= damp
+		if f["t"] < f["life"]:
+			keep3.append(f)
+	_parts = keep3
 	queue_redraw()
 
 
 func _draw() -> void:
+	for f in _parts:
+		var a: float = 1.0 - f["t"] / f["life"]
+		var c: Color = f["c"]
+		if f["k"] == "p":
+			draw_circle(f["p"], 4.0 + 3.0 * a, Color(c, a * 0.25))
+			draw_circle(f["p"], 1.0 + 2.2 * a, Color(c, a))
+		else:
+			draw_circle(f["p"], f["r"] * (1.6 - a * 0.6), Color(c, a * 0.45))
 	for f in _shapes:
 		var k: float = f["t"] / f["life"]
 		match f["k"]:

@@ -90,8 +90,10 @@ func buy(id: String, k: String) -> void:
 		if o["k"] == k:
 			it = o
 	if it.is_empty() or it.get("off", false) or game.gold < it["g"]:
+		game.sfx.play("err")
 		return
 	game.gold -= it["g"]
+	game.sfx.play("coin")
 	buys[k] = buys.get(k, 0) + 1
 	var p: Player = game.player
 	var core: Campfire = game.core

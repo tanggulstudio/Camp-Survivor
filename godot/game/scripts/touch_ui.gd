@@ -148,7 +148,8 @@ func _draw() -> void:
 		draw_arc(c, BTN / 2.0, 0.0, TAU, 40, Color(EDGE, 0.9) if on else EDGE, 1.5, true)
 		var off: bool = locked.is_valid() and locked.call(i)
 		var cdf: float = cooldown.call(i) if cooldown.is_valid() else 0.0
-		if cdf > 0.0:
+		# a sliver of a pie has no area to fill (the triangulation fails), so skip the last 1 %
+		if cdf > 0.01:
 			var pts := PackedVector2Array([c])
 			for k in 25:
 				pts.append(c + Vector2.from_angle(-PI / 2.0 + TAU * cdf * k / 24.0) * (BTN / 2.0 - 1.0))

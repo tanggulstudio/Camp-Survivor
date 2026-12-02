@@ -113,6 +113,10 @@ func _attack(e: Enemy, wc: String) -> void:
 	face = (e.position - position).angle()
 	var T := WorldMap.T
 	var from := position + Vector2(0, -6)
+	# combat.js: bows, stars and boomerangs shoot, staves and books cast, the rest swing; hammers shake
+	game.sfx.play("shoot" if wc in ["bow", "star", "boom"] else "magic" if wc in ["staff", "book"] else "swing")
+	if wc == "hammer":
+		game.shake(4)
 	match wc:
 		"bow":
 			game.shots.shoot(from, e, attack_power(), "parrow")
@@ -185,7 +189,10 @@ func hurt(d: float) -> void:
 	d *= game.cls.hurt_mul()
 	d *= 100.0 / (100.0 + pdef() * 8.0) * (1.0 - game.gear.sum("dr"))
 	hp -= d
-
+	# net.js hurtPlayer: the hurt sound, and a shake for big hits
+	game.sfx.play("hurt")
+	if d > 15.0:
+		game.shake(minf(9.0, d / 5.0))
 	game.fx.float_text(position + Vector2(0, -18), "-" + str(roundi(d)), Color("#ff9a8a"))
 	if hp <= 0.0 and game.tower.active():
 		# net.js: falling in the tower only throws you out, at half HP
@@ -197,6 +204,7 @@ func hurt(d: float) -> void:
 	if hp <= 0.0:
 		hp = 0.0
 		dead = Rules.RESPAWN
+		game.sfx.play("death")
 		game.toast(Data.L3("으윽… 쓰러지고 말았어", "Ugh... you went down", "呜……你倒下了"), 3.2)
 
 
@@ -217,6 +225,9 @@ func gain_xp(n: float) -> void:
 		max_hp += 12.0
 		dmg += 2.0
 		hp = pmax()
+		game.sfx.play("level")
+		game.fx.burst(position + Vector2(0, -6), Color("#ffd27a"), 18)
+		game.shake(3)
 		game.fx.float_text(position + Vector2(0, -34), Data.L3("레벨 업! Lv ", "LEVEL UP! Lv ", "升级！Lv ") + str(lvl), Color("#ffd27a"))
 		game.toast(Data.L3("레벨 %d — 체력과 공격력이 올랐다", "Level %d — HP and attack went up", "等级 %d — 生命和攻击提升了") % lvl, 2.6)
 

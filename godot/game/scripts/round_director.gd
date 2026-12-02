@@ -221,6 +221,8 @@ func tick(dt: float) -> void:
 		t += dt
 		if day % 5 == 0 and not boss_warn and t > day_len() - 35.0:
 			boss_warn = true
+			game.sfx.play("horn")
+			game.shake(3)
 			game.toast(Data.L3("⚠ 보스의 밤이 다가와요! 캠프로 돌아와 벽과 탑을 정비하고 체력을 채워 두세요",
 				"⚠ The boss night is coming! Return to camp, repair walls and towers, and heal up",
 				"⚠ 首领之夜即将到来！回到营地，修好墙壁和炮塔，恢复生命"), 5.0)
@@ -239,6 +241,8 @@ func tick(dt: float) -> void:
 		if not surge.is_empty():
 			if surge["st"] == 0 and night_t >= surge["at"] - 5.0:
 				surge["st"] = 1
+				game.sfx.play("horn")
+				game.shake(3)
 				var sn := Names.side(surge["side"])
 				game.toast(Data.L3("%s쪽에서 뿔피리 소리가… 큰 무리가 몰려와요! 대비해요!" % sn,
 					"A war horn from the %s... a big pack is coming! Get ready!" % sn,

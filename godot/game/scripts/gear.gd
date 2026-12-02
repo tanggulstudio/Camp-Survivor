@@ -198,8 +198,11 @@ func _clamp_hp() -> void:
 
 func buy(id: String, price: int) -> void:
 	if game.gold < price:
+		game.sfx.play("err")
 		return
 	game.gold -= price
+	game.sfx.play("coin")
+	game.fx.burst(game.player.position, Color("#ffd27a"), 16)
 	var cs: ClassSys = game.cls
 	var wi := cs.wline().find(id)
 	if wi > cs.wt:
@@ -230,6 +233,7 @@ func enhance(id: String) -> void:
 	game.gold -= c["g"]
 	game.estone -= c["es"]
 	game.cls.enh[id] = lv(id) + 1
+	game.sfx.play("upgrade")
 
 
 # ---------- drops ----------
@@ -304,6 +308,7 @@ func step(dt: float) -> void:
 func collect(id: String, at: Vector2) -> void:
 	inv.append(id)
 	var e := item(id)
+	game.sfx.play("rare" if e.get("rare", "") == "set" else "pickup")
 	game.fx.float_text(at + Vector2(0, -16), e.get("n", id), Color("#ffd27a"))
 	var head := Data.L3("세트 장비 획득! ", "Set gear! ", "获得套装！") if e.get("rare", "") == "set" else Data.L3("장비 획득: ", "Gear: ", "获得装备：")
 	game.toast(head + "[" + slot_name(e.get("slot", "")) + "] " + e.get("n", id) + Data.L3(" — 가방(I)에서 장착하세요", " — equip it from the bag (I)", " — 在背包 (I) 中装备"), 3.4)

@@ -20,6 +20,10 @@ var _head: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# ui.js: windows make a soft sound when they open and close
+	visibility_changed.connect(func():
+		if game and game.sfx:
+			game.sfx.play("open" if visible else "close"))
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.55)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

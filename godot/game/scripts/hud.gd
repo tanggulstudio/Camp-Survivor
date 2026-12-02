@@ -29,6 +29,9 @@ var bag_btn: Button
 var bomb_btn: Button
 var talk_btn: Button
 var build_btn: Button
+var opt_btn: Button
+var opt_box: PanelContainer      # settings: sound, enhanced graphics, screen shake (keys M · O · U)
+var _opt := {}
 var tray: BuildTray
 var _tray_sig := []
 var skillbar: Control
@@ -72,6 +75,9 @@ func _ready() -> void:
 	talk_btn.pressed.connect(func(): game.shops.open_talk())
 	build_btn = _button()
 	build_btn.pressed.connect(func(): game.build.set_open(not game.build.open))
+	opt_btn = _button()
+	opt_btn.pressed.connect(toggle_opts)
+	_build_opts()
 	tray = BuildTray.new()
 	add_child(tray)
 	skillbar = Control.new()
@@ -131,6 +137,39 @@ func _button() -> Button:
 	b.add_theme_stylebox_override("focus", hv)
 	add_child(b)
 	return b
+
+
+func _build_opts() -> void:
+	opt_box = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.09, 0.07, 0.94)
+	sb.border_color = Color(1, 1, 1, 0.14)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(8)
+	opt_box.add_theme_stylebox_override("panel", sb)
+	opt_box.visible = false
+	add_child(opt_box)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	opt_box.add_child(v)
+	for k in ["sound", "gfx", "shake"]:
+		var b := _button()
+		remove_child(b)
+		v.add_child(b)
+		b.pressed.connect(func(): game.toggle_opt(k))
+		_opt[k] = b
+
+
+func toggle_opts() -> void:
+	opt_box.visible = not opt_box.visible
+	refresh()
+	if opt_box.visible:
+		(_opt["sound"] as Button).grab_focus.call_deferred()
+
+
+func opts_open() -> bool:
+	return opt_box.visible
 
 
 func _build_over() -> void:
@@ -359,13 +398,26 @@ func refresh() -> void:
 	minimap.size = Vector2(mm, mm)
 	minimap.position = Vector2(right - mm, 44)
 	var y := 44.0 + mm + 10.0
-	for b in [talk_btn, night_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn]:
+	opt_btn.text = Data.L3("설정", "Settings", "设置")
+	var on_off := func(on: bool) -> String:
+		return Data.L3("켬", "on", "开") if on else Data.L3("끔", "off", "关")
+	(_opt["sound"] as Button).text = Data.L3("소리", "Sound", "声音") + ": " + on_off.call(game.sfx.on) + " (M)"
+	(_opt["gfx"] as Button).text = Data.L3("고급 그래픽 (빛 번짐·색감)", "Enhanced graphics (glow, colour)", "高级画质（光晕、色调）") + ": " + on_off.call(game.gfx_on) + " (O)"
+	(_opt["shake"] as Button).text = Data.L3("화면 흔들림·멈칫", "Screen shake · hit-stop", "屏幕震动·顿帧") + ": " + on_off.call(game.shake_on) + " (U)"
+	var colw := 0.0
+	for b in [talk_btn, night_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn]:
 		if not b.visible:
 			continue
 		b.size = Vector2.ZERO
 		var w: float = b.get_combined_minimum_size().x
 		b.position = Vector2(right - w, y)
+		colw = maxf(colw, w)
 		y += 40.0
+	if opt_box.visible:
+		# left of the button column, its bottom level with the Settings button
+		opt_box.reset_size()
+		var osz := opt_box.get_combined_minimum_size()
+		opt_box.position = Vector2(maxf(8.0, right - colw - osz.x - 8.0), opt_btn.position.y + opt_btn.size.y - osz.y)
 	if Controls.touch_mode:
 		hint.text = Data.L3("화면을 누르고 끌어서 이동 · 가까운 적을 자동으로 공격해요",
 			"Press and drag anywhere to move · Attacks the nearest foe on its own",
@@ -374,6 +426,7 @@ func refresh() -> void:
 		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · B 건설 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
 			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · B build · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
 			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · B 建造 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림", " · M sound · O graphics · U shake", " · M 声音 · O 画质 · U 震动")
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
 	skillbar.size = Vector2(4 * 132.0, 44)

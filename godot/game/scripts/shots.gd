@@ -171,6 +171,10 @@ func _land2(a: Dictionary) -> bool:
 func _bomb_blast(at: Vector2) -> void:
 	var R := 1.9 * WorldMap.T
 	var dm: float = game.player.attack_power() * 2.5 + 25.0
+	game.sfx.play("explode", at)
+	game.shake(7)
+	game.fx.burst(at, Color("#ffa047"), 22)
+	game.fx.smoke(at, 6)
 	for e in game.live_enemies():
 		if e.position.distance_to(at) < R + e.r:
 			e.hit(dm)
@@ -180,6 +184,9 @@ func _bomb_blast(at: Vector2) -> void:
 func _fire_blast(at: Vector2) -> void:
 	var R := 1.8 * WorldMap.T
 	var dm: float = game.player.attack_power() * 3.0
+	game.sfx.play("explode", at)
+	game.shake(5)
+	game.fx.burst(at, Color("#ff8a3a"), 16)
 	for e in game.live_enemies():
 		if e.position.distance_to(at) < R + e.r:
 			e.hit(dm)

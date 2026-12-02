@@ -24,7 +24,10 @@ const DEF := {
 	"healfire": [38, 120, true, false, false, 6],
 }
 const CATS := [["wall", ["wall", "swall", "iwall", "door", "spike", "scarecrow"]],
-	["make", ["torch", "fire", "repairer", "healfire"]], ["manage", ["upgrade", "demolish"]]]
+	["make", ["torch", "fire", "repairer", "healfire"]], ["manage", ["move", "repair", "upgrade", "evolve", "demolish"]]]
+## input.js MANAGE (tools that act on a building already there; a tap first shows what they would do) and EVOLVE.
+const MANAGE := ["upgrade", "evolve", "repair", "demolish"]
+const EVOLVE := {"wall": "swall", "swall": "iwall", "fire": "healfire"}
 ## data.js UPG[lv] in gold (DGV): Lv1→2 w6 u4, Lv2→3 i4 a3, Lv3→4 a2 o3, Lv4→5 e3 d3.
 const UPG := [0, 18, 34, 36, 84]
 const COL := {"wall": "#8a6440", "swall": "#8f969c", "iwall": "#5d6670", "door": "#a0703c", "spike": "#b0b8a0",
@@ -38,6 +41,10 @@ var tool := ""
 var aim := -1                 # the cell the ghost shows
 var mouse_aim := false        # the last aim came from the mouse
 var flow_dirty := false
+var mv_from := -1             # move: the building picked up, or -1
+var msel := -1                # manage tools: the cell whose info a tap showed (the next tap acts)
+var msel_t := ""
+var _free := false            # move: the destination check ignores the price
 var hits := 0                 # test counters: building hits and buildings lost
 var lost := 0
 
@@ -55,6 +62,9 @@ static func bname(t: String) -> String:
 		"repairer": return Data.L3("자동 수리기", "Auto Repairer", "自动修理器")
 		"healfire": return Data.L3("치유의 화로", "Healing Brazier", "治愈火炉")
 		"upgrade": return Data.L3("업그레이드", "Upgrade", "升级")
+		"move": return Data.L3("옮기기", "Move", "移动")
+		"repair": return Data.L3("수리", "Repair", "修理")
+		"evolve": return Data.L3("진화", "Evolve", "进化")
 		_: return Data.L3("철거", "Demolish", "拆除")
 
 
@@ -69,6 +79,9 @@ static func bdesc(t: String) -> String:
 		"repairer": return Data.L3("4칸 안의 건물과 화톳불을 고쳐요", "Repairs buildings and the fire within 4 tiles", "修理4格内的建筑和篝火")
 		"healfire": return Data.L3("3칸 안에서 매초 체력 회복", "Heals you every second within 3 tiles", "3格内每秒回复生命")
 		"upgrade": return Data.L3("건물·화톳불 레벨 올리기 (최대 Lv5)", "Raise a building or the fire (max Lv5)", "提升建筑或篝火等级（最高Lv5）")
+		"move": return Data.L3("건물을 누른 다음 놓을 자리를 눌러요 (무료)", "Tap a building, then where it should go (free)", "点建筑，再点要放的位置（免费）")
+		"repair": return Data.L3("깎인 내구도를 채워요 (잃은 비율 × 반값)", "Refills lost durability (half price × share lost)", "补满耐久（损失比例×半价）")
+		"evolve": return Data.L3("나무 벽→돌 벽→철벽, 모닥불→치유의 화로 (레벨 유지)", "Wood→stone→iron wall, campfire→healing brazier (keeps level)", "木墙→石墙→铁墙，篝火→治愈火炉（保留等级）")
 		_: return Data.L3("절반을 돌려받아요", "Refunds half", "返还一半")
 
 
@@ -95,6 +108,17 @@ func cost(t: String) -> int:
 	return ceili(float(DEF[t][0]) * (1.0 - game.cls.pv("cheap")))
 
 
+## input.js repairCost: half the price, times the share of durability lost.
+func repair_cost(i: int) -> int:
+	var b: Dictionary = bld[i]
+	return ceili(cost(b["t"]) * 0.5 * (1.0 - b["hp"] / b["max"]))
+
+
+## input.js evoCost: the new building's price less 60 % of the old one's.
+func evo_cost(from: String, to: String) -> int:
+	return maxi(0, cost(to) - floori(cost(from) * 0.6))
+
+
 func is_solid(i: int) -> bool:
 	return bld.has(i) and DEF[bld[i]["t"]][2]
 
@@ -111,11 +135,16 @@ func set_open(on: bool) -> void:
 func set_cat(k: int) -> void:
 	cat = (k + CATS.size()) % CATS.size()
 	tool = ""
+	mv_from = -1
 	game.hud.refresh_build()
 
 
 func select(t: String) -> void:
 	tool = "" if tool == t else t
+	mv_from = -1
+	msel = -1
+	if tool == "move":
+		game.toast(Data.L3("옮길 건물을 누른 다음, 놓을 자리를 눌러 주세요", "Tap a building, then tap where it should go", "先点要移动的建筑，再点要放的位置"), 2.6)
 	if not open:
 		open = true
 	game.hud.refresh_build()
@@ -141,10 +170,21 @@ func check(t: String, i: int) -> Dictionary:
 		return {"ok": false}
 	var p: Player = game.player
 	var far := w.cell_center(i).distance_to(p.position) > 7.0 * WorldMap.T
+	if t == "move":
+		if mv_from < 0 or not bld.has(mv_from):
+			mv_from = -1
+			return {"ok": bld.has(i) and not far, "why": "far" if far and bld.has(i) else "pick", "pick": true}
+		if i == mv_from:
+			return {"ok": true, "cancel": true}
+		_free = true
+		var ck := check(bld[mv_from]["t"], i)
+		_free = false
+		ck["dest"] = true
+		return ck
 	# keep the tower's spot clear (3×3 round it)
 	var tx := WorldMap.CX - 2
 	var ty := WorldMap.CY - 5
-	if absi(i % WorldMap.N - tx) <= 1 and absi(i / WorldMap.N - ty) <= 1 and t != "upgrade" and t != "demolish":
+	if absi(i % WorldMap.N - tx) <= 1 and absi(i / WorldMap.N - ty) <= 1 and not MANAGE.has(t):
 		return {"ok": false, "why": "site"}
 	if t == "upgrade":
 		var lv: int = game.core.core_lv if i == w.ci() else (bld[i]["lv"] if bld.has(i) else 0)
@@ -153,10 +193,25 @@ func check(t: String, i: int) -> Dictionary:
 		if lv >= 5:
 			return {"ok": false, "why": "max"}
 		return {"ok": game.gold >= UPG[lv] and not far, "why": "far" if far else "gold", "g": UPG[lv]}
+	if t == "evolve":
+		if not bld.has(i) or not EVOLVE.has(bld[i]["t"]):
+			return {"ok": false, "why": "noevo" if i != w.ci() else ""}
+		var to: String = EVOLVE[bld[i]["t"]]
+		if not unlocked(to):
+			return {"ok": false, "why": "lockevo", "to": to}
+		var ge := evo_cost(bld[i]["t"], to)
+		return {"ok": game.gold >= ge and not far, "why": "far" if far else "gold", "g": ge}
 	if i == w.ci():
 		return {"ok": false}
 	if t == "demolish":
 		return {"ok": bld.has(i) and not far, "why": "far" if far else ""}
+	if t == "repair":
+		if not bld.has(i):
+			return {"ok": false}
+		var gr := repair_cost(i)
+		if bld[i]["hp"] >= bld[i]["max"]:
+			return {"ok": false, "why": "whole", "g": gr}
+		return {"ok": game.gold >= gr and not far, "why": "far" if far else "gold", "g": gr}
 	if w.rock[i] or w.npc[i] or w.twall[i] or bld.has(i):
 		return {"ok": false}
 	var g := cost(t)
@@ -171,11 +226,71 @@ func check(t: String, i: int) -> Dictionary:
 		for e in game.live_enemies():
 			if occ.call(e.position, e.r):
 				return {"ok": false, "g": g}
-	return {"ok": game.gold >= g, "why": "gold", "g": g}
+	return {"ok": _free or game.gold >= g, "why": "gold", "g": g}
+
+
+## input.js manageInfo: what a manage tool would do to the building at i — {title, lines, ok}, or {} if nothing.
+func manage_info(t: String, i: int) -> Dictionary:
+	var w: WorldMap = game.world
+	if i < 0 or (i != w.ci() and not bld.has(i)):
+		return {}
+	var nm := Data.L3("화톳불", "Campfire", "篝火") if i == w.ci() else bname(bld[i]["t"])
+	var gl := func(g: int) -> String:
+		return Data.L3("금화 %d", "%d gold", "金币 %d") % g + (Data.L3(" (보유 %d)", " (have %d)", "（持有 %d）") % game.gold if game.gold < g else "")
+	if t == "upgrade":
+		var lv: int = game.core.core_lv if i == w.ci() else bld[i]["lv"]
+		if lv >= 5:
+			return {"title": nm + " Lv%d" % lv + Data.L3(" · 최고 단계", " · top level", " · 最高等级"), "lines": "", "ok": false}
+		var sub := Data.L3("최대 체력 +150", "max HP +150", "最大生命+150") if i == w.ci() else Data.L3("내구도 ×1.5", "durability ×1.5", "耐久×1.5")
+		return {"title": nm + " Lv%d → Lv%d" % [lv, lv + 1] + " · " + sub, "lines": gl.call(UPG[lv]), "ok": game.gold >= UPG[lv]}
+	if i == w.ci():
+		return {}
+	var b: Dictionary = bld[i]
+	match t:
+		"repair":
+			if b["hp"] >= b["max"]:
+				return {"title": nm + Data.L3(" · 멀쩡해요", " · in good shape", " · 完好无损"), "lines": "", "ok": false}
+			var g := repair_cost(i)
+			return {"title": nm + Data.L3(" 수리 (%d/%d)", " repair (%d/%d)", " 修理（%d/%d）") % [roundi(b["hp"]), roundi(b["max"])], "lines": gl.call(g), "ok": game.gold >= g}
+		"evolve":
+			if not EVOLVE.has(b["t"]):
+				return {"title": nm + Data.L3(" · 더 위 단계 건물이 없어요", " · nothing higher", " · 没有更高阶的建筑"), "lines": "", "ok": false}
+			var to: String = EVOLVE[b["t"]]
+			if not unlocked(to):
+				return {"title": nm + " → " + bname(to), "lines": Data.L3("아직 %s이(가) 열리지 않았어요", "%s is not open yet", "%s尚未解锁") % bname(to), "ok": false}
+			var g := evo_cost(b["t"], to)
+			return {"title": nm + " → " + bname(to) + Data.L3(" · 레벨 유지", " · keeps its level", " · 保留等级"), "lines": gl.call(g), "ok": game.gold >= g}
+		"demolish":
+			return {"title": nm + Data.L3(" 철거 · 돌려받는 금화", " demolish · gold back", " 拆除 · 返还金币"), "lines": "+%d" % (cost(b["t"]) / 2), "ok": true}
+	return {}
+
+
+## A tap or click (input.js tap): manage tools show what they would do first and act on the second tap.
+func tap(i: int) -> void:
+	if MANAGE.has(tool):
+		var m := manage_info(tool, i)
+		if m.is_empty():
+			msel = -1
+			queue_redraw()
+			return
+		if msel != i or msel_t != tool:
+			msel = i
+			msel_t = tool
+			var msg: String = m["title"] + (" · " + m["lines"] if m["lines"] != "" else "")
+			if m["ok"]:
+				msg += Data.L3(" — 한 번 더 누르면 ", " — tap again to ", " — 再点一次") + bname(tool)
+			game.toast(msg, 2.6)
+			queue_redraw()
+			return
+		msel = -1
+	place_at(i)
 
 
 func place_at(i: int) -> void:
 	if tool == "":
+		return
+	if tool == "move":
+		_move_tap(i)
 		return
 	var ck := check(tool, i)
 	if not ck["ok"]:
@@ -186,8 +301,12 @@ func place_at(i: int) -> void:
 			"max": msg = Data.L3("이미 더 올릴 수 없을 만큼 튼튼해", "It can't go any higher", "已经无法再提升了")
 			"far": msg = Data.L3("조금 더 가까이 가서 지어 볼까?", "Step a little closer to build", "再靠近一点来建造吧")
 			"gold": msg = Data.L3("금화가 조금 모자라", "Not quite enough gold", "金币有点不够")
+			"noevo": msg = Data.L3("이 건물은 더 위 단계가 없어요", "This building has no higher stage", "这个建筑没有更高阶")
+			"lockevo": msg = Data.L3("%s은(는) 아직 열리지 않았어요", "%s is not open yet", "%s尚未解锁") % bname(ck["to"])
+			"whole": msg = Data.L3("멀쩡해요", "It's in good shape", "完好无损")
 		if msg != "":
 			game.toast(msg, 1.4)
+			game.sfx.play("err")
 		return
 	var w: WorldMap = game.world
 	var c := w.cell_center(i)
@@ -206,34 +325,106 @@ func place_at(i: int) -> void:
 				b["hp"] = b["max"]
 				game.toast(bname(b["t"]) + " Lv%d" % b["lv"] + Data.L3(" · 내구도 증가", " · sturdier", " · 耐久提升"), 2.0)
 			game.fx.ring(c, 26.0, Color("#ffe08a"), 0.4)
+			game.fx.burst(c, Color("#ffe08a"), 14)
+			game.sfx.play("upgrade")
 		"demolish":
 			var b: Dictionary = bld[i]
 			game.gold += cost(b["t"]) / 2
 			_remove(i)
+			game.fx.burst(c, Color("#a06a3c"), 6)
+			game.sfx.play("build")
+		"repair":
+			game.gold -= ck["g"]
+			bld[i]["hp"] = bld[i]["max"]
+			game.fx.float_text(c + Vector2(0, -12), Data.L3("수리", "Repaired", "修理"), Color("#bfe3a8"))
+			game.sfx.play("build")
+		"evolve":
+			# input.js placeAt evolve: the level stays, HP is the new building's × wall multiplier × 1.5^(lv−1)
+			var b: Dictionary = bld[i]
+			var to: String = EVOLVE[b["t"]]
+			game.gold -= ck["g"]
+			var lv: int = b["lv"]
+			var hp := roundf(float(DEF[to][1]) * (game.nights.wall_hp if DEF[to][3] else 1.0) * pow(1.5, lv - 1))
+			bld[i] = {"t": to, "hp": hp, "max": hp, "lv": lv, "cd": 0.0, "hurt": 0.0}
+			_flags(i)
+			game.fx.ring(c, float(WorldMap.T), Color("#7fe8aa"), 0.5)
+			game.fx.burst(c, Color("#7fe8aa"), 20)
+			game.sfx.play("upgrade")
+			game.toast(bname(b["t"]) + Data.L3("이(가) %s(으)로 바뀌었어요! 레벨은 그대로예요", " became a %s! Its level stays", "变成了%s！等级不变") % bname(to), 2.6)
 		_:
 			game.gold -= ck["g"]
 			var hp := float(DEF[tool][1])
 			if DEF[tool][3]:
 				hp = roundf(hp * game.nights.wall_hp)
 			bld[i] = {"t": tool, "hp": hp, "max": hp, "lv": 1, "cd": 0.0, "hurt": 0.0}
-			if DEF[tool][3] and not DEF[tool][4]:
-				w.solid[i] = 1
-			if DEF[tool][2]:
-				w.bsolid[i] = 1
-				flow_dirty = true
+			_flags(i)
 			game.fx.ring(c, 18.0, Color("#e8d6a8"), 0.3)
+			game.fx.burst(c, Color("#e8d6a8"), 5)
+			game.sfx.play("build")
+	queue_redraw()
+
+
+## Sets the map flags for cell i from what stands there: walls (not doors) stop the hero, solid buildings
+## stop monsters and change the path field.
+func _flags(i: int) -> void:
+	var w: WorldMap = game.world
+	var t: String = bld[i]["t"] if bld.has(i) else ""
+	var was := w.bsolid[i]
+	w.solid[i] = 1 if t != "" and DEF[t][3] and not DEF[t][4] else 0
+	w.bsolid[i] = 1 if t != "" and DEF[t][2] else 0
+	if was != w.bsolid[i]:
+		flow_dirty = true
+
+
+## input.js moveTap / moveBld: pick a building up, then tap the new spot (same building again cancels). Free.
+func _move_tap(i: int) -> void:
+	var ck := check("move", i)
+	if ck.has("pick"):
+		if not ck["ok"]:
+			if ck["why"] == "far":
+				game.toast(Data.L3("조금 더 가까이 가서 지어 볼까?", "Step a little closer to build", "再靠近一点来建造吧"), 1.5)
+			else:
+				game.toast(Data.L3("옮길 건물을 눌러 주세요", "Tap the building you want to move", "请点击要移动的建筑"), 1.5)
+			return
+		mv_from = i
+		game.toast(Data.L3("[%s] 건물을 집었어요. 옮길 자리를 눌러 주세요 (같은 건물을 다시 누르면 취소)", "Picked up %s. Tap where it should go (tap it again to cancel)", "拿起了[%s]。请点击要放的位置（再点同一建筑取消）") % bname(bld[i]["t"]), 3.2)
+		queue_redraw()
+		return
+	if ck.has("cancel"):
+		mv_from = -1
+		game.toast(Data.L3("옮기기를 취소했어요", "Move cancelled", "已取消移动"), 1.4)
+		queue_redraw()
+		return
+	if not ck["ok"]:
+		var why: String = ck.get("why", "")
+		if why == "far":
+			game.toast(Data.L3("너무 멀어요. 조금 더 가까이 가서 놓아 주세요", "Too far. Step closer to place it", "太远了，请靠近一点再放"), 1.8)
+		elif why == "site":
+			game.toast(Data.L3("여긴 탑이 다시 세워질 자리라 비워 두자", "Keep the tower's spot clear", "这里是塔的位置，空着吧"), 1.8)
+		else:
+			game.toast(Data.L3("여기에는 놓을 수 없어요. 빈 땅을 골라 주세요", "It cannot go here. Pick an empty spot", "这里放不了，请选空地"), 1.8)
+		return
+	var from := mv_from
+	mv_from = -1
+	var nm := bname(bld[from]["t"])
+	bld[i] = bld[from]
+	bld.erase(from)
+	_flags(from)
+	_flags(i)
+	game.fx.ring(game.world.cell_center(i), WorldMap.T * 0.8, Color("#8ad0ff"), 0.4)
+	game.fx.burst(game.world.cell_center(i), Color("#e8d6a8"), 10)
+	game.sfx.play("build")
+	game.toast(Data.L3("[%s] 건물을 옮겼어요", "Moved %s", "已移动[%s]") % nm, 2.0)
 	queue_redraw()
 
 
 func _remove(i: int) -> void:
 	if not bld.has(i):
 		return
-	var t: String = bld[i]["t"]
 	bld.erase(i)
-	game.world.solid[i] = 0
-	game.world.bsolid[i] = 0
-	if DEF[t][2]:
-		flow_dirty = true
+	if mv_from == i:
+		mv_from = -1
+	_flags(i)
 	queue_redraw()
 
 
@@ -245,8 +436,11 @@ func damage(i: int, d: float) -> void:
 	b["hp"] -= d
 	b["hurt"] = 0.12
 	hits += 1
+	game.sfx.play("thud", game.world.cell_center(i))
 	if b["hp"] <= 0.0:
 		game.fx.ring(game.world.cell_center(i), 16.0, Color("#a06a3c"), 0.3)
+		game.fx.burst(game.world.cell_center(i), Color("#a06a3c"), 10)
+		game.fx.smoke(game.world.cell_center(i), 4)
 		lost += 1
 		_remove(i)
 
@@ -387,6 +581,12 @@ func _draw() -> void:
 			draw_rect(Rect2(c + Vector2(-T / 2 + 3, T / 2 - 5), Vector2(T - 6, 3)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(c + Vector2(-T / 2 + 3, T / 2 - 5), Vector2((T - 6) * fr, 3)), Color("#7fe87a"))
 	# the ghost for the chosen tool
+	if open and tool == "move" and mv_from >= 0 and bld.has(mv_from):
+		var mc := w.cell_center(mv_from)
+		draw_rect(Rect2(mc - Vector2(T, T) / 2.0, Vector2(T, T)), Color("#8ad0ff"), false, 2.5)
+	if open and MANAGE.has(tool) and msel >= 0:
+		var sc := w.cell_center(msel)
+		draw_rect(Rect2(sc - Vector2(T, T) / 2.0, Vector2(T, T)), Color("#ffe08a"), false, 2.5)
 	if open and tool != "" and aim >= 0:
 		var ck := check(tool, aim)
 		var c := w.cell_center(aim)
