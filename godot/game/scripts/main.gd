@@ -16,6 +16,7 @@
 ##   --econ  in --rounds: on day 2, hand out gold / stones / souls and try upgrade, fuse, bless and promotion
 ##   --hunt=N  in --rounds: on day N, go and beat the nearest forest lord before calling the night
 ##   --lang=ko|en|zh
+##   --host / --join=<address> [--name=<name>]  multiplayer: open a room, or join one (stage 7, see net.gd)
 ##   --fx-test  in --rounds: print the stage-6 effect counters (sounds, shakes, hit-stops, darkness) each phase
 ## Effects (stage 6): M sound on / off · O enhanced graphics (glow, colour, vignette) · U screen shake on / off.
 extends Node2D
@@ -41,6 +42,7 @@ const START_STONES := 2
 @onready var build: Build = $Build
 var _touch0 := {}               # touch index -> [start position, start time] (taps place buildings)
 var sfx: Sfx
+var net: Net
 var lights: NightLights
 var post: ColorRect             # fx.js post-processing (bloom, grading, vignette)
 var gfx_on := true
@@ -51,6 +53,9 @@ var stops := 0
 var _hstop := 0                 # hit-stop: the game stands still until this tick (ms)
 var _post_night := 0.0
 var _slow := 0.0
+## Settings kept on the device (the web keeps cs-audio-v1 / csd-gfx / cs-set-v1 in localStorage; the web export
+## of this port keeps this file in the browser's IndexedDB under /userfs). Only these three switches.
+const SETTINGS := "user://settings.cfg"
 
 var director: RoundDirector
 var touch_ui: TouchUI
@@ -95,6 +100,10 @@ var _built := {}
 var _s5_top := 5
 var _floor_t := 0.0
 var _fx_test := false
+var _host_arg := false
+var _join_arg := ""
+var _name_arg := ""
+var _client_kill := false       # on_client_kill: the world-side parts belong to the host
 
 
 func _ready() -> void:
@@ -122,6 +131,12 @@ func _ready() -> void:
 	lights = NightLights.new()
 	lights.game = self
 	add_child(lights)
+	net = Net.new()
+	net.name = "Net"
+	net.game = self
+	add_child(net)
+	# other players are drawn with the hero, under shots and effects
+	move_child(net, player.get_index() + 1)
 	# post-processing sits between the world and the HUD
 	var pl := CanvasLayer.new()
 	pl.layer = 1
@@ -134,6 +149,7 @@ func _ready() -> void:
 	sm.shader = load("res://shaders/post.gdshader")
 	post.material = sm
 	pl.add_child(post)
+	_load_settings()
 	director = RoundDirector.new()
 	director.game = self
 	add_child(director)
@@ -154,6 +170,10 @@ func _ready() -> void:
 		_start(_class_arg)
 	else:
 		hud.open_pick()
+	if _host_arg:
+		net.host_game(_name_arg if _name_arg != "" else "호스트")
+	elif _join_arg != "":
+		net.join(_join_arg, _name_arg if _name_arg != "" else "친구")
 
 
 ## After the pick screen (classes.js dStartNew): class, start gold and stones, then round 1 begins.
@@ -220,6 +240,12 @@ func _parse_args() -> void:
 			_build_test = true
 		elif a == "--fx-test":
 			_fx_test = true
+		elif a == "--host":
+			_host_arg = true
+		elif a.begins_with("--join="):
+			_join_arg = a.trim_prefix("--join=")
+		elif a.begins_with("--name="):
+			_name_arg = a.trim_prefix("--name=")
 
 		elif a.begins_with("--s5"):
 			_s5_test = true
@@ -282,28 +308,36 @@ func _process(dt: float) -> void:
 		_autopilot(dt)
 	# rounds.js hitStop: a heavy kill freezes the action for a blink
 	var stopped := Time.get_ticks_msec() < _hstop
-	if director.phase != "over" and not menu_open() and cls.cls != "" and not stopped:
+	# dmp.js: in multiplayer a menu must not freeze everyone else
+	var paused := menu_open() and not net.active()
+	# a friend's game only moves its own hero; the world comes from the host (net.gd)
+	var cl := net.is_client()
+	if director.phase != "over" and not paused and cls.cls != "" and not stopped:
 		# update.js: time outside stands still while the hero climbs the tower (solo)
-		if not tower.active():
+		if not tower.active() and not cl:
 			director.tick(dt)
 			core.step(dt, director.phase, director.day)
 		player.step(dt, director.phase)
 		cls.tick(dt)
-		if not tower.active():
+		if not tower.active() and not cl:
 			nights.tick(dt)
 			lords.tick(dt)
-		tower.tick(dt)
-		if not tower.active():
+		if not cl:
+			tower.tick(dt)
+		if not tower.active() and not cl:
 			build.tick(dt)
 		shops.tick(dt)
 		gear.step(dt)
 		allies.step(dt)
 		shots.step(dt)
-		for e in enemies.get_children():
-			# outside the arena everything stands still while the hero is in the tower
-			if e is Enemy and not e.dead and (e.arena or not tower.active()):
-				e.step(dt)
-		_separate()
+		if not cl:
+			for e in enemies.get_children():
+				# outside the arena everything stands still while the hero is in the tower
+				if e is Enemy and not e.dead and (e.arena or not tower.active()):
+					e.step(dt)
+			_separate()
+	if net.active():
+		net.tick(dt)
 	if not menu_open() and not stopped:
 		fx.step(dt)
 	lights.step(dt)
@@ -398,6 +432,35 @@ func set_gfx(on: bool) -> void:
 	post.visible = on
 
 
+func _load_settings() -> void:
+	var c := ConfigFile.new()
+	if c.load(SETTINGS) != OK:
+		return
+	sfx.on = bool(c.get_value("fx", "sound", true))
+	gfx_on = bool(c.get_value("fx", "gfx", true))
+	shake_on = bool(c.get_value("fx", "shake", true))
+	post.visible = gfx_on
+
+
+func _save_settings() -> void:
+	var c := ConfigFile.new()
+	c.set_value("fx", "sound", sfx.on)
+	c.set_value("fx", "gfx", gfx_on)
+	c.set_value("fx", "shake", shake_on)
+	c.save(SETTINGS)
+
+
+## Settings box "Clear my settings" (after an in-page confirmation): deletes the file, back to the defaults.
+func clear_settings() -> void:
+	if FileAccess.file_exists(SETTINGS):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
+	sfx.on = true
+	shake_on = true
+	set_gfx(true)
+	toast(Data.L3("이 기기에 저장된 설정을 지웠어요", "Settings saved on this device were deleted", "已删除保存在本设备上的设置"), 2.4)
+	hud.refresh()
+
+
 func toggle_opt(k: String) -> void:
 	match k:
 		"sound":
@@ -411,6 +474,7 @@ func toggle_opt(k: String) -> void:
 			shake_amt = 0.0
 			toast(Data.L3("화면 흔들림 켬", "Screen shake on", "屏幕震动 开") if shake_on else Data.L3("화면 흔들림 끔", "Screen shake off", "屏幕震动 关"), 1.2)
 	sfx.play("tab")
+	_save_settings()
 	hud.refresh()
 
 
@@ -419,6 +483,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if ev.keycode == KEY_F2:
 			var i := Data.LANGS.find(Data.lang)
 			Data.set_lang(Data.LANGS[(i + 1) % Data.LANGS.size()])
+			return
+		if ev.keycode == KEY_J and not (get_viewport().gui_get_focus_owner() is LineEdit):
+			hud.toggle_net()
+			return
+		if hud.net_panel.visible:
+			if ev.keycode == KEY_ESCAPE:
+				hud.toggle_net()
 			return
 		if hud.pick_open():
 			return
@@ -630,6 +701,41 @@ func alive_raiders() -> int:
 
 
 ## net.js killEnemy + the Defense drop rules (materials become gold) + classes.js stones and souls.
+## net.js killEnemy on the host: a friend's kill only changes the world here; the rewards go to them.
+func _remote_kill(e: Enemy) -> void:
+	lords.on_kill(e, true, false)
+	nights.on_kill(e, true, false)
+	if e.awak:
+		director.awak_k += 1
+	net.credit(e)
+	e.queue_free()
+
+
+## dmp.js clientKill: the host credited us with this kill — the same rewards as a solo kill, without the
+## world-side parts (lord levels, Splitting Night goblins), which the host already did.
+func on_client_kill(e: Enemy) -> void:
+	_client_kill = true
+	_on_enemy_died(e)
+	_client_kill = false
+
+
+func minimap_reset() -> void:
+	hud.minimap._tex = null
+	hud.minimap.queue_redraw()
+
+
+func snap_camera() -> void:
+	_cam_pos = Vector2.INF
+	_follow(0.0)
+
+
+## The host's campfire went out: the run ends for everyone.
+func on_core_out_client() -> void:
+	sfx.play("death")
+	toast(Data.L3("화톳불이 꺼졌다", "The bonfire went out", "篝火熄灭了"), 2.3)
+	_over_t = 2.3
+
+
 func _on_enemy_died(e: Enemy) -> void:
 	var day := director.day
 	# net.js killEnemy: hit-stop for bosses and lords (220 ms) and elites (90 ms), the kill sound, smoke and sparks
@@ -643,6 +749,9 @@ func _on_enemy_died(e: Enemy) -> void:
 		shake(10)
 		fx.burst(e.position, Color("#ffe08a"), 30)
 	fx.burst(e.position, Color("#9fc06a"), 8)
+	if net.is_host() and e.last_by != 0 and net.ghosts.has(e.last_by):
+		_remote_kill(e)
+		return
 	var g0 := gold
 	add_gold(Rules.kill_gold(Data.kill_gold(e.t), day), e.position + Vector2(10, -26))
 	kills += 1
@@ -681,8 +790,8 @@ func _on_enemy_died(e: Enemy) -> void:
 	add_gold(g, e.position + Vector2(0, -40))
 	# classes.js: kill-gold passives, boss souls and upgrade stones, quest counters, the beast piece
 	cls.on_kill(e, gold - g0)
-	lords.on_kill(e)
-	nights.on_kill(e)
+	lords.on_kill(e, not _client_kill, true)
+	nights.on_kill(e, not _client_kill, true)
 	# classes.js giveTicket: lords and raid bosses 1, awakened bosses 2
 	if e.fb != "" or (e.night_boss and not e.wild) or e.awak:
 		var n := 2 if e.awak else 1
@@ -705,6 +814,9 @@ func _spawn_test(n: int) -> void:
 # ---------- flow ----------
 
 func toggle_fast() -> void:
+	if net.active() and not fast:
+		toast(Data.L3("함께하기 중에는 2배속을 쓸 수 없어요", "2× speed is off in multiplayer", "联机时无法使用2倍速"), 1.8)
+		return
 	fast = not fast
 	toast(Data.L3("밤 2배속", "Night speed 2×", "夜晚2倍速") if fast else Data.L3("보통 속도", "Normal speed", "正常速度"), 1.2)
 	_apply_speed()
@@ -723,6 +835,11 @@ func _on_phase(ph: String) -> void:
 	elif ph == "day" and director.day > 1:
 		sfx.play("dawn")
 	if _fx_test and _rounds > 0:
+		if ph == "day" and director.day == 2 and net.active():
+			# the Play together window with the people in the room
+			hud.toggle_net()
+			await _snap("net_panel")
+			hud.toggle_net()
 		if ph == "day" and director.day == 2:
 			hud.toggle_opts()
 			await _snap("opts")
@@ -875,6 +992,9 @@ func _autopilot(dt: float) -> void:
 	if d.day > _rounds or (d.phase == "over" and _over_t <= 0.0 and _shots_taken.has("game_over")):
 		_snap("end")
 		print("[round] done day=%d gold=%d kills=%d core=%d errors=%d" % [d.day, gold, kills, core.hp, Data.errors.size()])
+		if net.active() or _join_arg != "" or _host_arg:
+			print("[net] role=%s players=%s hits_in=%d kills_out=%d kills_in=%d snaps=%d lvl=%d aug=%s stones=%d" % [net.role, net.names(),
+				net.hits_in, net.kills_out, net.kills_in, net.snaps, player.lvl, nights.aug, estone])
 		_rounds = 0
 		Engine.time_scale = 1.0
 		await get_tree().create_timer(0.3).timeout
@@ -966,7 +1086,7 @@ func _build_auto(d: RoundDirector) -> void:
 			var wi := world.idx(WorldMap.CX - 12, WorldMap.CY - 1)
 			var ge := build.evo_cost("wall", "swall")
 			at.call(-12, -1, "evolve")
-			print("[build] evolve wall->%s hp=%d cost=%d" % [build.bld[wi]["t"], build.bld[wi]["max"], ge])
+			print("[build] evolve wall->%s hp=%d cost=%d" % [build.bld.get(wi, {}).get("t", "(gone)"), build.bld.get(wi, {}).get("max", 0), ge])
 			var si := world.idx(WorldMap.CX, WorldMap.CY + 12)
 			build.damage(si, 50.0)
 			player.position = world.cell_center(si) + Vector2(0, -2.2 * T)

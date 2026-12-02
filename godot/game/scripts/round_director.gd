@@ -52,7 +52,8 @@ func time_left() -> float:
 
 
 func begin() -> void:
-	_setup_day()
+	if not game.net.is_client():
+		_setup_day()
 	game.toast(Data.L3("밤이 오면 화톳불을 지키세요! 가까운 적은 저절로 공격해요. 준비가 되면 N(또는 밤 부르기)으로 바로 밤을 불러요",
 		"When night falls, guard the campfire! You attack nearby foes on your own. Ready early? Press N (or Call night)",
 		"夜幕降临时守护篝火！会自动攻击附近的敌人。准备好了就按 N（或呼唤夜晚）"), 4.2)
@@ -66,7 +67,11 @@ func _setup_day() -> void:
 	var before := Rules.prog_for(day - 1)
 	prog = maxi(prog, Rules.prog_for(day))
 	blood = day >= 6 and day % 5 != 0 and randf() < 0.15
-	sides = [randi() % 4]
+	# defense.js setupDay: as many sides as players (1–4), all different
+	sides.clear()
+	var pool := [0, 1, 2, 3]
+	for k in game.net.players():
+		sides.append(pool.pop_at(randi() % pool.size()))
 	if Rules.prog_for(day) > before:
 		game.toast_later(Data.L3("더 강한 종족이 몰려오기 시작해요!", "Tougher monsters are joining the raids!", "更强的怪物开始来袭！"), 4.2, 3.4)
 	if day % 5 == 0:
@@ -77,6 +82,7 @@ func _setup_day() -> void:
 		game.banner_later(Data.L3("제%d장" % (c + 1), "Chapter %d" % (c + 1), "第%d章" % (c + 1)), ch[0], true, 2.2)
 	game.nights.on_setup_day(day)
 	_plan_night()
+	game.net.on_setup_day()
 	phase_changed.emit(phase)
 
 
@@ -115,7 +121,12 @@ func side_summary() -> Array[Dictionary]:
 			_plan_night()
 		var q: Array = plan["q"]
 		for k in q.size():
-			add.call(sides[k % sides.size()], q[k], false)
+			if sides.size() >= 2:
+				# defense.js planNight: with friends every side brings the whole wave
+				for sd in sides:
+					add.call(sd, q[k], false)
+			else:
+				add.call(sides[k % sides.size()], q[k], false)
 		if day % 5 == 0:
 			add.call(sides[0], "chief", true)
 	elif phase == "night":
@@ -145,6 +156,10 @@ func plan_line() -> String:
 ## N key, pad D-pad up or the Call night button; also when the day timer runs out.
 func start_night() -> void:
 	if phase != "day":
+		return
+	if game.net.is_client():
+		# only the host can call the night; a friend asks
+		game.net.send_host({"night": 1})
 		return
 	var left := time_left()
 	core_n = game.core.hp
@@ -193,6 +208,10 @@ func start_night() -> void:
 	_str_pull = 0.0
 	_str_msg = 0
 	spawn_q = game.nights.on_start_night(spawn_q)
+	if sides.size() >= 2:
+		_split_waves()
+	if game._rounds > 0 and game.net.active():
+		print("[net] night %d sides=%s queue=%d" % [day, sides, spawn_q.size()])
 	var sub := Data.L3("보스의 밤", "Boss night", "首领之夜") if d % 5 == 0 else L(NIGHTEV[night_ev][0]) if night_ev != "" else plan_line()
 	game.banner(Data.L3("라운드 %d" % d, "Round %d" % d, "第%d回合" % d), sub, d % 5 == 0)
 	# Defense: calling the night early pays 0.6 G per second left (not on round 1)
@@ -210,6 +229,55 @@ func start_night() -> void:
 		var nm := Names.enemy(tp)
 		game.toast_later(Data.L3("⚠ 각성한 %s이(가) 온다!" % nm, "⚠ The awakened %s is coming!" % nm, "⚠ 觉醒的%s来了！" % nm), 3.0, 4.2)
 	phase_changed.emit(phase)
+
+
+## defense.js dSplitWaves: every side gets the whole solo wave over min(38, 12 + n·1.1) s, a little staggered,
+## and the boss and elites come from every side too.
+func _split_waves() -> void:
+	# the solo wave as tonight's rule and event left it (kinds, elites, fog), and the boss group apart
+	var extra: Array = spawn_q.filter(func(x): return x.get("boss", false) or x.get("el", false))
+	var solo: Array = spawn_q.filter(func(x): return not (x.get("boss", false) or x.get("el", false)))
+	var n := solo.size()
+	var win := minf(38.0, 12.0 + n * 1.1)
+	var out: Array[Dictionary] = []
+	for si in sides.size():
+		var sd: int = sides[si]
+		for k in n:
+			var c: Dictionary = solo[k].duplicate()
+			c["at"] = float(k) / maxf(1.0, n) * win + si * 0.2
+			c["side"] = sd
+			out.append(c)
+		for x in extra:
+			var c: Dictionary = x.duplicate()
+			c["side"] = sd
+			c["at"] = float(x["at"]) + si * 0.3
+			out.append(c)
+	spawn_q = out
+	_sort_q()
+
+
+## dmp.js clientDawn: a friend's own rewards when the host clears a round (the world moved on at the host).
+func client_dawn(r: int, held: bool) -> void:
+	var g0: int = game.gold
+	game.cls.on_dawn(r, -INF if held else INF)
+	var rew := Rules.round_reward(r)
+	var intr := Rules.interest(game.gold, r, game.cls.interest_mul())
+	var es := Rules.dawn_stones(r)
+	game.gold += rew + intr
+	game.estone += es
+	game.player.gain_xp(Rules.dawn_xp(r) * game.xp_mul())
+	game.toast(Data.L3("라운드 %d 방어 성공! 보상 +%dG · 이자 +%dG · 강화석 +%d" % [r, rew, intr, es],
+		"Round %d cleared! Reward +%dG · Interest +%dG · Upgrade stones +%d" % [r, rew, intr, es],
+		"第%d回合防守成功！奖励 +%dG · 利息 +%dG · 强化石 +%d" % [r, rew, intr, es]), 4.2)
+	game.cls.after_dawn()
+	var extra := roundi(g0 * game.nights.irate)
+	if extra > 0:
+		game.gold += extra
+	if day > 1 and day % 10 == 1 and day <= 91:
+		game.nights.extra_aug += 1
+	game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
+		if phase == "day" and game.net.is_client():
+			game.nights.open_aug())
 
 
 func _sort_q() -> void:
@@ -347,6 +415,7 @@ func _dawn() -> void:
 		"Round %d cleared! Reward +%dG · Interest +%dG · Upgrade stones +%d" % [r, rew, intr, es],
 		"第%d回合防守成功！奖励 +%dG · 利息 +%dG · 强化石 +%d" % [r, rew, intr, es]), 0.3, 4.2)
 	game.cls.after_dawn()
+	game.net.on_dawn(r, game.core.hp >= core_n - 0.5)
 	# nights.js: Compound Interest pays on the gold held before the dawn, then the upgrade pick
 	var extra := roundi(g0 * game.nights.irate)
 	if extra > 0:

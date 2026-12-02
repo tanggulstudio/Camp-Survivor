@@ -46,6 +46,10 @@ var fb_lv := 1
 var fb_t := 0.0                # seconds to the next slam
 var slam := {}                 # {p, t} while a slam is coming down
 var sum_t := 0.0
+var nid := 0                   # multiplayer: the monster's id on the host
+var last_by := 0               # host: the friend who hit it last (0 = the host's side)
+var puppet := false            # a friend's copy that only follows the host (net.gd)
+var tp := Vector2.INF          # puppet: where the host has it
 var sum_n := 0
 
 
@@ -72,8 +76,22 @@ func set_max(v: float) -> void:
 func hit(d: float) -> void:
 	if dead:
 		return
-	d *= game.codex_mul(t)
-	if (thief or totem) and not game.phit:
+	if puppet:
+		# net.js hitEnemy on a client: our bestiary bonus, then the host applies it
+		d *= game.codex_mul(t)
+		game.net.send_hit(self, d)
+		hurt_t = 0.12
+		game.sfx.play("hit", position)
+		game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
+		return
+	var rh: int = game.net.remote_hitter if game.net else 0
+	if rh != 0:
+		last_by = rh
+	else:
+		d *= game.codex_mul(t)
+		if game.phit:
+			last_by = 0
+	if (thief or totem) and not game.phit and rh == 0:
 		d *= 0.1
 	hp -= d
 	hurt_t = 0.12
@@ -85,7 +103,7 @@ func hit(d: float) -> void:
 
 ## Damage over time (poison) without a number popping up (update.js hitEnemyDot).
 func hit_dot(d: float) -> void:
-	if dead:
+	if dead or puppet:
 		return
 	hp -= d
 	if hp <= 0.0:
@@ -98,7 +116,8 @@ func _die() -> void:
 
 
 func step(dt: float) -> void:
-	var p: Player = game.player
+	# net.js: with friends, monsters go for the nearest hero
+	var p: Player = game.net.target_for(position)
 	var core: Campfire = game.core
 	var w: WorldMap = game.world
 	cd -= dt
@@ -257,7 +276,7 @@ func step(dt: float) -> void:
 ## combat.js wildAI (melee kinds): chase the hero inside the aggro range while it stays within 11 tiles of
 ## home, else wander within 3 tiles of home at 45 % speed, picking a new spot every 2–5 s.
 func _wild_ai(dt: float, slow_f: float) -> void:
-	var p: Player = game.player
+	var p: Player = game.net.target_for(position)
 	var T := WorldMap.T
 	var dp := 1e9 if p.dead > 0.0 else position.distance_to(p.position)
 	var ag := 40.0 if arena else float(st.get("aggro", 0))

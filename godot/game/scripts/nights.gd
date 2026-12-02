@@ -57,6 +57,9 @@ func open_aug() -> void:
 	if game.director.phase != "day" or game.cls.cls == "":
 		return
 	var pool: Array = augs().filter(func(a): return (not a.has("max") or aug_n(a["id"]) < int(a["max"])) and (not a.has("min") or game.director.day >= int(a["min"])))
+	# dmp.js: a friend's picks leave out the upgrades that change the shared world
+	if game.net.is_client():
+		pool = pool.filter(func(a): return not Net.WORLD_AUG.has(a["id"]))
 	offer = []
 	while offer.size() < 3 and not pool.is_empty():
 		offer.append(pool.pop_at(randi() % pool.size()))
@@ -173,16 +176,17 @@ func on_make(e: Enemy) -> void:
 
 
 ## killEnemy: Splitting Night makes two small goblins; a caught thief pays out.
-func on_kill(e: Enemy) -> void:
+## world: Splitting Night goblins (host); reward: the thief's bounty (the killer).
+func on_kill(e: Enemy, world := true, reward := true) -> void:
 	if e.wild:
 		return
-	if aff == "split" and game.director.phase == "night" and not e.small and not e.night_boss and not e.awak and not e.thief:
+	if world and aff == "split" and game.director.phase == "night" and not e.small and not e.night_boss and not e.awak and not e.thief:
 		for k in 2:
 			var s: Enemy = game.make_enemy("goblin", e.position + Vector2(8.0 if k else -8.0, 0))
 			s.small = true
 			s.sz = 0.7
 			s.set_max(s.max_hp * 0.35)
-	if e.thief:
+	if e.thief and reward:
 		var g: int = 25 + game.director.day * 3
 		game.gold += g
 		game.estone += 1

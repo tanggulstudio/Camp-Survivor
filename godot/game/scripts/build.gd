@@ -45,6 +45,8 @@ var mv_from := -1             # move: the building picked up, or -1
 var msel := -1                # manage tools: the cell whose info a tap showed (the next tap acts)
 var msel_t := ""
 var _free := false            # move: the destination check ignores the price
+var _remote := false          # placing for a friend (multiplayer): they paid already, the host's gold stays
+var _from := Vector2.INF      # placing for a friend: their position decides "too far"
 var hits := 0                 # test counters: building hits and buildings lost
 var lost := 0
 
@@ -169,7 +171,7 @@ func check(t: String, i: int) -> Dictionary:
 	if i < 0 or game.tower.active():
 		return {"ok": false}
 	var p: Player = game.player
-	var far := w.cell_center(i).distance_to(p.position) > 7.0 * WorldMap.T
+	var far := w.cell_center(i).distance_to(p.position if _from == Vector2.INF else _from) > 7.0 * WorldMap.T
 	if t == "move":
 		if mv_from < 0 or not bld.has(mv_from):
 			mv_from = -1
@@ -192,7 +194,7 @@ func check(t: String, i: int) -> Dictionary:
 			return {"ok": false}
 		if lv >= 5:
 			return {"ok": false, "why": "max"}
-		return {"ok": game.gold >= UPG[lv] and not far, "why": "far" if far else "gold", "g": UPG[lv]}
+		return {"ok": _afford(UPG[lv]) and not far, "why": "far" if far else "gold", "g": UPG[lv]}
 	if t == "evolve":
 		if not bld.has(i) or not EVOLVE.has(bld[i]["t"]):
 			return {"ok": false, "why": "noevo" if i != w.ci() else ""}
@@ -200,7 +202,7 @@ func check(t: String, i: int) -> Dictionary:
 		if not unlocked(to):
 			return {"ok": false, "why": "lockevo", "to": to}
 		var ge := evo_cost(bld[i]["t"], to)
-		return {"ok": game.gold >= ge and not far, "why": "far" if far else "gold", "g": ge}
+		return {"ok": _afford(ge) and not far, "why": "far" if far else "gold", "g": ge}
 	if i == w.ci():
 		return {"ok": false}
 	if t == "demolish":
@@ -211,7 +213,7 @@ func check(t: String, i: int) -> Dictionary:
 		var gr := repair_cost(i)
 		if bld[i]["hp"] >= bld[i]["max"]:
 			return {"ok": false, "why": "whole", "g": gr}
-		return {"ok": game.gold >= gr and not far, "why": "far" if far else "gold", "g": gr}
+		return {"ok": _afford(gr) and not far, "why": "far" if far else "gold", "g": gr}
 	if w.rock[i] or w.npc[i] or w.twall[i] or bld.has(i):
 		return {"ok": false}
 	var g := cost(t)
@@ -226,7 +228,54 @@ func check(t: String, i: int) -> Dictionary:
 		for e in game.live_enemies():
 			if occ.call(e.position, e.r):
 				return {"ok": false, "g": g}
-	return {"ok": _free or game.gold >= g, "why": "gold", "g": g}
+	return {"ok": _afford(g), "why": "gold", "g": g}
+
+
+func _afford(g: int) -> bool:
+	return _free or _remote or game.gold >= g
+
+
+func _pay(g: int) -> void:
+	if not _remote:
+		game.gold -= g
+
+
+func flags_at(i: int) -> void:
+	_flags(i)
+	queue_redraw()
+
+
+## net.js: a friend's build request, placed by the host where they stand. Returns false if it can't go there.
+func remote_place(i: int, at: Vector2) -> bool:
+	_remote = true
+	_from = at
+	var ok: bool = check(tool, i)["ok"]
+	if ok:
+		place_at(i)
+	_remote = false
+	_from = Vector2.INF
+	return ok
+
+
+## net.js move request from a friend.
+func remote_move(f: int, to: int, at: Vector2) -> bool:
+	if not bld.has(f) or f == to:
+		return false
+	_from = at
+	var keep := mv_from
+	mv_from = f
+	var ck := check("move", to)
+	mv_from = keep
+	_from = Vector2.INF
+	if not ck["ok"] or not ck.has("dest"):
+		return false
+	bld[to] = bld[f]
+	bld.erase(f)
+	_flags(f)
+	_flags(to)
+	game.fx.ring(game.world.cell_center(to), WorldMap.T * 0.8, Color("#8ad0ff"), 0.4)
+	queue_redraw()
+	return true
 
 
 ## input.js manageInfo: what a manage tool would do to the building at i — {title, lines, ok}, or {} if nothing.
@@ -310,9 +359,19 @@ func place_at(i: int) -> void:
 		return
 	var w: WorldMap = game.world
 	var c := w.cell_center(i)
+	if game.net.is_client():
+		# a friend pays from their own gold and asks the host to do it (refunded if the host can't)
+		var g: int = int(ck.get("g", 0))
+		if tool == "demolish":
+			g = -(cost(bld[i]["t"]) / 2)
+		game.gold -= g
+		game.net.send_host({"build": tool, "i": i, "g": g})
+		game.sfx.play("upgrade" if tool in ["upgrade", "evolve"] else "build")
+		game.fx.ring(c, 18.0, Color("#e8d6a8"), 0.3)
+		return
 	match tool:
 		"upgrade":
-			game.gold -= ck["g"]
+			_pay(ck["g"])
 			if i == w.ci():
 				game.core.core_lv += 1
 				game.core.max_hp += 150
@@ -329,12 +388,12 @@ func place_at(i: int) -> void:
 			game.sfx.play("upgrade")
 		"demolish":
 			var b: Dictionary = bld[i]
-			game.gold += cost(b["t"]) / 2
+			_pay(-(cost(b["t"]) / 2))
 			_remove(i)
 			game.fx.burst(c, Color("#a06a3c"), 6)
 			game.sfx.play("build")
 		"repair":
-			game.gold -= ck["g"]
+			_pay(ck["g"])
 			bld[i]["hp"] = bld[i]["max"]
 			game.fx.float_text(c + Vector2(0, -12), Data.L3("수리", "Repaired", "修理"), Color("#bfe3a8"))
 			game.sfx.play("build")
@@ -342,7 +401,7 @@ func place_at(i: int) -> void:
 			# input.js placeAt evolve: the level stays, HP is the new building's × wall multiplier × 1.5^(lv−1)
 			var b: Dictionary = bld[i]
 			var to: String = EVOLVE[b["t"]]
-			game.gold -= ck["g"]
+			_pay(ck["g"])
 			var lv: int = b["lv"]
 			var hp := roundf(float(DEF[to][1]) * (game.nights.wall_hp if DEF[to][3] else 1.0) * pow(1.5, lv - 1))
 			bld[i] = {"t": to, "hp": hp, "max": hp, "lv": lv, "cd": 0.0, "hurt": 0.0}
@@ -352,7 +411,7 @@ func place_at(i: int) -> void:
 			game.sfx.play("upgrade")
 			game.toast(bname(b["t"]) + Data.L3("이(가) %s(으)로 바뀌었어요! 레벨은 그대로예요", " became a %s! Its level stays", "变成了%s！等级不变") % bname(to), 2.6)
 		_:
-			game.gold -= ck["g"]
+			_pay(ck["g"])
 			var hp := float(DEF[tool][1])
 			if DEF[tool][3]:
 				hp = roundf(hp * game.nights.wall_hp)
@@ -407,6 +466,11 @@ func _move_tap(i: int) -> void:
 	var from := mv_from
 	mv_from = -1
 	var nm := bname(bld[from]["t"])
+	if game.net.is_client():
+		game.net.send_host({"mv": [from, i]})
+		game.sfx.play("build")
+		queue_redraw()
+		return
 	bld[i] = bld[from]
 	bld.erase(from)
 	_flags(from)

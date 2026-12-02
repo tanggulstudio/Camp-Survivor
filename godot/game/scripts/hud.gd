@@ -30,8 +30,11 @@ var bomb_btn: Button
 var talk_btn: Button
 var build_btn: Button
 var opt_btn: Button
+var net_btn: Button
+var net_panel: NetPanel
 var opt_box: PanelContainer      # settings: sound, enhanced graphics, screen shake (keys M · O · U)
 var _opt := {}
+var _clear_ask := false          # the Clear settings button asks once before deleting
 var tray: BuildTray
 var _tray_sig := []
 var skillbar: Control
@@ -77,6 +80,8 @@ func _ready() -> void:
 	build_btn.pressed.connect(func(): game.build.set_open(not game.build.open))
 	opt_btn = _button()
 	opt_btn.pressed.connect(toggle_opts)
+	net_btn = _button()
+	net_btn.pressed.connect(toggle_net)
 	_build_opts()
 	tray = BuildTray.new()
 	add_child(tray)
@@ -100,6 +105,9 @@ func _ready() -> void:
 	pick.visible = false
 	pick.picked.connect(func(c): game.pick_class(c))
 	add_child(pick)
+	net_panel = NetPanel.new()
+	net_panel.game = game
+	add_child(net_panel)
 	get_viewport().size_changed.connect(_fit)
 	Data.lang_changed.connect(func(_l): refresh())
 	_fit()
@@ -159,10 +167,22 @@ func _build_opts() -> void:
 		v.add_child(b)
 		b.pressed.connect(func(): game.toggle_opt(k))
 		_opt[k] = b
+	var cb := _button()
+	remove_child(cb)
+	v.add_child(cb)
+	cb.pressed.connect(func():
+		if _clear_ask:
+			_clear_ask = false
+			game.clear_settings()
+		else:
+			_clear_ask = true
+		refresh())
+	_opt["clear"] = cb
 
 
 func toggle_opts() -> void:
 	opt_box.visible = not opt_box.visible
+	_clear_ask = false
 	refresh()
 	if opt_box.visible:
 		(_opt["sound"] as Button).grab_focus.call_deferred()
@@ -274,7 +294,7 @@ func show_over(text: String) -> void:
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, aug, panel, shop, pick]:
+	for n in [over, aug, panel, shop, pick, net_panel]:
 		move_child(n, get_child_count() - 1)
 
 
@@ -288,7 +308,12 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return pick.visible or panel.visible or aug.visible or shop.visible
+	return pick.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+
+
+func toggle_net() -> void:
+	net_panel.game = game
+	net_panel.toggle()
 
 
 func aug_open() -> bool:
@@ -353,7 +378,9 @@ func refresh_build() -> void:
 
 ## Esc: close whichever window is up (on the floor card that means leaving the tower).
 func close_any() -> void:
-	if shop.visible:
+	if net_panel.visible:
+		net_panel.toggle()
+	elif shop.visible:
 		shop.close()
 	else:
 		panel.close()
@@ -399,13 +426,17 @@ func refresh() -> void:
 	minimap.position = Vector2(right - mm, 44)
 	var y := 44.0 + mm + 10.0
 	opt_btn.text = Data.L3("설정", "Settings", "设置")
+	net_btn.visible = d.phase != "over"
+	net_btn.text = Data.L3("함께하기 (J)", "Together (J)", "一起玩 (J)") + (" · %d" % (game.net.names().size()) if game.net.active() else "")
+	fast_btn.visible = not game.net.active()
 	var on_off := func(on: bool) -> String:
 		return Data.L3("켬", "on", "开") if on else Data.L3("끔", "off", "关")
 	(_opt["sound"] as Button).text = Data.L3("소리", "Sound", "声音") + ": " + on_off.call(game.sfx.on) + " (M)"
 	(_opt["gfx"] as Button).text = Data.L3("고급 그래픽 (빛 번짐·색감)", "Enhanced graphics (glow, colour)", "高级画质（光晕、色调）") + ": " + on_off.call(game.gfx_on) + " (O)"
+	(_opt["clear"] as Button).text = Data.L3("정말 지울까요? 한 번 더 누르면 지워요", "Really delete? Press again to delete", "确定删除吗？再按一次删除") if _clear_ask 		else Data.L3("이 기기에 저장된 설정 지우기", "Delete settings saved on this device", "删除保存在本设备上的设置")
 	(_opt["shake"] as Button).text = Data.L3("화면 흔들림·멈칫", "Screen shake · hit-stop", "屏幕震动·顿帧") + ": " + on_off.call(game.shake_on) + " (U)"
 	var colw := 0.0
-	for b in [talk_btn, night_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn]:
+	for b in [talk_btn, night_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
 		if not b.visible:
 			continue
 		b.size = Vector2.ZERO
@@ -426,7 +457,7 @@ func refresh() -> void:
 		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · B 건설 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
 			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · B build · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
 			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · B 建造 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
-		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림", " · M sound · O graphics · U shake", " · M 声音 · O 画质 · U 震动")
+		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
 	skillbar.size = Vector2(4 * 132.0, 44)

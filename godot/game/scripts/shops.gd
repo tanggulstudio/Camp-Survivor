@@ -81,6 +81,12 @@ func items(id: String) -> Array:
 			var cs: ClassSys = game.cls
 			L.append({"k": "bless", "n": Data.L3("화톳불 축복", "Campfire Blessing", "篝火祝福") + (" Lv %d" % cs.bless if cs.bless > 0 else ""), "d": Data.L3("화톳불 최대 체력 +12%, 내 공격력 +3%", "+12% campfire max HP, +3% ATK", "篝火最大生命+12%，攻击+3%"), "g": cs.bless_cost()})
 			L.append({"k": "soul", "n": Data.L3("보스의 혼", "Boss Soul", "首领之魂") + " ×1", "d": Data.L3("금화로 보스의 혼을 사요. 살 때마다 비싸져요", "Buy a boss soul with gold. Price rises each time", "用金币购买首领之魂。每次涨价"), "g": price("soul", 400, 1.5)})
+	# dmp.js: the campfire belongs to the host, so a friend can't buy what changes it
+	if game.net.is_client():
+		for o in L:
+			if o["k"] in ["kit", "bless"]:
+				o["off"] = true
+				o["d"] = Data.L3("호스트만 쓸 수 있어요", "Only the host can use this", "只有房主可以使用")
 	return L
 
 

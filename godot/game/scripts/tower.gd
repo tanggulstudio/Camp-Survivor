@@ -95,6 +95,10 @@ func buy_token(i: int) -> void:
 
 ## enterTower + the Defense ticket rule.
 func enter(f: int) -> void:
+	if game.net.active():
+		# the tower stops time outside, which can't happen while others play on
+		game.toast(Data.L3("함께하기 중에는 도전의 탑에 들어갈 수 없어요", "The Challenge Tower is closed in multiplayer", "联机时无法进入挑战之塔"), 2.2)
+		return
 	if game.director.phase != "day":
 		game.toast(Data.L3("밤에는 탑 문이 닫혀 있어. 낮에 다시 오자", "The tower is closed at night. Come back by day", "夜里塔门关闭。白天再来吧"), 1.8)
 		return

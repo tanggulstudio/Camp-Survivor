@@ -76,14 +76,19 @@ func tick(dt: float) -> void:
 
 ## killEnemy wrapper: level up, back in 2 rounds; stones 3 + lv, a soul, 40·lv·(1 + day × 0.1) gold,
 ## a tower-style gear roll for floor min(60, 4 + 5·lv + day / 3), and from Lv 2 a set piece (or 30 gold).
-func on_kill(e: Enemy) -> void:
+## world: the lord's level and return (host); reward: the killer's rewards (multiplayer splits the two).
+func on_kill(e: Enemy, world := true, reward := true) -> void:
 	if e.fb == "":
 		return
-	var s := _st(e.fb)
-	var lv: int = s["lv"]
-	s["lv"] = lv + 1
-	s["at"] = game.director.day + 2
-	kills += 1
+	var lv: int = e.fb_lv
+	if world:
+		var s := _st(e.fb)
+		lv = s["lv"]
+		s["lv"] = lv + 1
+		s["at"] = game.director.day + 2
+		kills += 1
+	if not reward:
+		return
 	game.cls.stt["lord"][e.fb] = game.cls.stt["lord"].get(e.fb, 0) + 1
 	var es := 3 + lv
 	var g := roundi(40.0 * lv * (1.0 + game.director.day * 0.1))
@@ -95,7 +100,7 @@ func on_kill(e: Enemy) -> void:
 		game.gear.drop_rare(e.position)
 	game.fx.ring(e.position, 60.0, Color("#ffe08a"), 0.5)
 	if game._rounds > 0:
-		print("[lord] %s lv%d killed day=%d stones+%d soul+1 gold+%d next lv%d at day %d" % [e.fb, lv, game.director.day, es, g, s["lv"], s["at"]])
+		print("[lord] %s lv%d killed day=%d stones+%d soul+1 gold+%d" % [e.fb, lv, game.director.day, es, g])
 	game.toast(Nights.lord_name(e.fb) + " Lv %d" % lv + Data.L3("을(를) 쓰러뜨렸어요! ", " defeated! ", "被击败了！")
 		+ Data.L3("보스의 혼", "Boss Soul", "首领之魂") + " +1 · " + Data.L3("강화석", "Upgrade Stone", "强化石") + " +%d · +%dG · " % [es, g]
 		+ Data.L3("2라운드 뒤 더 강해져 돌아와요", "Returns stronger in 2 rounds", "2回合后变得更强回来"), 5.2)
