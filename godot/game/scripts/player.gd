@@ -1,6 +1,7 @@
 ## Player — movement, auto-attack, damage, death and levels, following update.js (player block),
 ## combat.js (playerAttack) and net.js (hurtPlayer, gainXp).
-## Until stage 3 gives a class, the hero swings the web build's fallback weapon (sword).
+## Until stage 3 gives a class, the hero swings the web build's fallback weapon (sword) and wears the
+## warrior tier-1 picture. Drawing follows classes.js clsSpriteDraw; without a picture it falls back to shapes.
 class_name Player
 extends Node2D
 
@@ -21,6 +22,16 @@ var moving := false
 var dead := 0.0               # seconds until respawn
 var wake := 0.0               # fade-in after respawn (art.js)
 var target: Enemy
+var cls := "warrior"          # class id (classes.json); stage 3 sets it from the pick screen
+var tier := 1                 # promotion tier 1–3 → which picture
+var dir := 1                  # 1 faces right, -1 faces left
+var hurt_t := 0.0             # white flash after a hit
+var _now := 0.0               # ms clock for the walk bob, like the web's performance.now()
+
+
+func _ready() -> void:
+	# the pictures are ~210 px tall drawn at 68 px: smooth filtering with mipmaps keeps them clean
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func step(dt: float, phase: String) -> void:
@@ -34,6 +45,11 @@ func step(dt: float, phase: String) -> void:
 		if phase == "day":
 			hp = minf(pmax(), hp + 2.0 * dt)
 	wake = maxf(0.0, wake - dt)
+	hurt_t = maxf(0.0, hurt_t - dt)
+	_now += dt * 1000.0
+	# face left or right: by the walking direction, or by the aim when it is clearly sideways
+	if moving or absf(cos(face)) > 0.2:
+		dir = -1 if cos(face) < 0.0 else 1
 	queue_redraw()
 
 
@@ -93,6 +109,7 @@ func hurt(d: float) -> void:
 	if dead > 0.0:
 		return
 	hp -= d
+	hurt_t = 0.15
 	game.fx.float_text(position + Vector2(0, -18), "-" + str(roundi(d)), Color("#ff9a8a"))
 	if hp <= 0.0:
 		hp = 0.0
@@ -137,12 +154,53 @@ func _los_clear(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+## Class name over the head (the web shows the player name; solo play has none, so the class tier name).
+func display_name() -> String:
+	var c: Dictionary = Data.get_table("classes").get(cls, {})
+	var n: Array = c.get("n", [])
+	return n[tier - 1] if n.size() >= tier else ""
+
+
 func _draw() -> void:
+	var tex := ClassArt.tex(cls, tier)
+	if tex == null:
+		_draw_shapes()
+		return
+	# classes.js clsSpriteDraw: feet at the hero's position + 13, bob while walking, lean in on attack
+	var mv := moving and dead <= 0.0
+	var w := tex.get_width() * ClassArt.SCALE
+	var h := tex.get_height() * ClassArt.SCALE
+	var bob := absf(sin(_now / 90.0)) * 2.2 if mv else sin(_now / 600.0) * 0.6
+	var atk := minf(1.0, atk_t * 4.0) if atk_t > 0.0 else 0.0
+	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1, 4.0 / 12.0))
+	draw_circle(Vector2.ZERO, 12, Color(0, 0, 0, 0.3))
+	draw_set_transform(Vector2(dir * atk * 3.0, 13.0 - bob), dir * atk * 0.12,
+		Vector2(-dir, 1.0 + (sin(_now / 90.0) * 0.02 if mv else 0.0)))
+	var col := Color(1, 1, 1, 1.0 - wake / 1.6 * 0.7)
+	if dead > 0.0:
+		col.a = 0.35
+	elif hurt_t > 0.0:
+		col = Color(1.8, 1.8, 1.8, col.a)     # brightness(1.8)
+	draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, col)
+	draw_set_transform(Vector2.ZERO)
+	if dead <= 0.0:
+		var nm := display_name()
+		if nm != "":
+			var f := ThemeDB.fallback_font
+			var y := 13.0 - minf(h, 64.0) - 4.0
+			var tw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(f, Vector2(-tw / 2.0 + 1.0, y + 1.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
+			draw_string(f, Vector2(-tw / 2.0, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe6a8"))
+
+
+## Stage 1 placeholder shapes, used when the class picture cannot be read.
+func _draw_shapes() -> void:
 	if dead > 0.0:
 		return
 	var a := 1.0 - wake / 1.6 * 0.7
+	var body := Color("#3a6ad8").lerp(Color.WHITE, 0.6) if hurt_t > 0.0 else Color("#3a6ad8")
 	draw_circle(Vector2(0, 3), 11, Color(0, 0, 0, 0.3 * a))
-	draw_circle(Vector2.ZERO, 11, Color(Color("#3a6ad8"), a))
+	draw_circle(Vector2.ZERO, 11, Color(body, a))
 	draw_circle(Vector2(0, -4), 6, Color(Color("#f0d0a8"), a))
 	draw_line(Vector2.ZERO, Vector2.from_angle(face) * 16, Color(Color("#f0eedf"), a), 2.0)
 	if atk_t > 0.0:
