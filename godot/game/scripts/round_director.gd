@@ -1,0 +1,297 @@
+## RoundDirector — day (prepare) → night (raid) → dawn (rewards), following the web Defense build:
+## defense.js (setupDay, dayLen, rollFoe, startNight / dawn wrappers), engine.js (startNight, dawn),
+## rounds.js (planNight, sideSummary) and update.js (day / night ticks).
+## Solo play: one random side per round. Every 5th round brings the Goblin Chief, from round 10 an awakened boss.
+class_name RoundDirector
+extends Node
+
+signal phase_changed(phase: String)
+
+const NIGHTEV := {
+	"fog": [["🌫 안개 낀 밤", "🌫 Foggy night", "🌫 雾夜"],
+		["짙은 안개가 깔렸어… 앞이 잘 안 보여. 대신 오늘 밤 경험치 +30%", "A thick fog rolls in... hard to see. +30% XP tonight", "浓雾弥漫……看不清楚。今晚经验 +30%"]],
+	"elite": [["⚔ 정예의 밤", "⚔ Elite night", "⚔ 精英之夜"],
+		["정예 몬스터가 섞여 와! 쓰러뜨리면 금화를 떨어뜨려", "Elite monsters are among them! They drop gold", "敌人中混有精英怪物！它们会掉落金币"]],
+	"bats": [["🦇 박쥐 떼의 밤", "🦇 Bat swarm", "🦇 蝙蝠群"],
+		["박쥐 떼가 벽을 넘어 날아와! 화톳불을 지키자", "A bat swarm flies over the walls! Guard the fire", "一群蝙蝠飞越城墙！守护篝火"]],
+}
+
+var game: Node
+var day := 1
+var phase := "day"            # day | night | over
+var t := 0.0                  # seconds into the day
+var night_t := 0.0
+var sides: Array[int] = [0]
+var plan := {}                # {day, q} rolled each morning so the preview tells the truth
+var spawn_q: Array[Dictionary] = []
+var surge := {}
+var night_ev := ""
+var blood := false            # blood moon (×1.5 monsters)
+var prog := 0
+var warned := false
+var boss_warn := false
+var awak_k := 0
+var core_n := 0.0             # campfire HP when the night began
+var won := false
+
+
+static func L(a: Array) -> String:
+	return Data.L3(a[0], a[1], a[2])
+
+
+func day_len() -> float:
+	return Rules.day_len(day)
+
+
+func time_left() -> float:
+	return maxf(0.0, day_len() - t)
+
+
+func begin() -> void:
+	_setup_day()
+	game.toast(Data.L3("밤이 오면 화톳불을 지키세요! 가까운 적은 저절로 공격해요. 준비가 되면 N(또는 밤 부르기)으로 바로 밤을 불러요",
+		"When night falls, guard the campfire! You attack nearby foes on your own. Ready early? Press N (or Call night)",
+		"夜幕降临时守护篝火！会自动攻击附近的敌人。准备好了就按 N（或呼唤夜晚）"), 4.2)
+
+
+func _setup_day() -> void:
+	phase = "day"
+	t = 0.0
+	warned = false
+	boss_warn = false
+	var before := Rules.prog_for(day - 1)
+	prog = maxi(prog, Rules.prog_for(day))
+	blood = day >= 6 and day % 5 != 0 and randf() < 0.15
+	sides = [randi() % 4]
+	if Rules.prog_for(day) > before:
+		game.toast_later(Data.L3("더 강한 종족이 몰려오기 시작해요!", "Tougher monsters are joining the raids!", "更强的怪物开始来袭！"), 4.2, 3.4)
+	if day % 5 == 0:
+		game.toast_later(Data.L3("⚠ 보스 라운드! 장비와 벽을 정비하고 체력을 채워 두세요", "⚠ Boss round! Gear up, fix walls and top up HP", "⚠ 首领回合！整顿装备和墙，补满生命"), 1.2, 4.2)
+	if day > 1 and day % 10 == 1 and day <= 91:
+		var c := Rules.chapter_of(day)
+		var ch: Array = Data.get_table("chapters")[c]
+		game.banner_later(Data.L3("제%d장" % (c + 1), "Chapter %d" % (c + 1), "第%d章" % (c + 1)), ch[0], true, 2.2)
+	_plan_night()
+	phase_changed.emit(phase)
+
+
+func _plan_night() -> void:
+	var howl := day % 7 == 0
+	var n := Rules.night_count(day, blood)
+	var q: Array[String] = []
+	for k in n:
+		q.append(Rules.roll_foe(day, howl))
+	plan = {"day": day, "q": q}
+
+
+func _plan_queue(n: int) -> Array[String]:
+	if plan.is_empty() or plan["day"] != day:
+		_plan_night()
+	var q: Array[String] = []
+	q.assign((plan["q"] as Array).slice(0, n))
+	while q.size() < n:
+		q.append(Rules.roll_foe(day, day % 7 == 0))
+	plan = {}
+	return q
+
+
+## What is still to come from each side: the morning plan by day, the spawn queue by night (rounds.js).
+func side_summary() -> Array[Dictionary]:
+	var m := {}
+	var add := func(sd: int, tp: String, boss: bool) -> void:
+		if not m.has(sd):
+			m[sd] = {"sd": sd, "c": {}, "n": 0, "boss": false}
+		m[sd]["c"][tp] = m[sd]["c"].get(tp, 0) + 1
+		m[sd]["n"] += 1
+		if boss:
+			m[sd]["boss"] = true
+	if phase == "day":
+		if plan.is_empty() or plan["day"] != day:
+			_plan_night()
+		var q: Array = plan["q"]
+		for k in q.size():
+			add.call(sides[k % sides.size()], q[k], false)
+		if day % 5 == 0:
+			add.call(sides[0], "chief", true)
+	elif phase == "night":
+		for s in spawn_q:
+			add.call(s["side"], s["t"], s.get("boss", false) or s.get("awak", false))
+	var out: Array[Dictionary] = []
+	for k in m:
+		out.append(m[k])
+	return out
+
+
+## Text like "북쪽 · 고블린 ×9, 늑대 ×3".
+func plan_line() -> String:
+	var parts: Array[String] = []
+	for s in side_summary():
+		var list: Array = []
+		for tp in s["c"]:
+			list.append([tp, s["c"][tp]])
+		list.sort_custom(func(a, b): return (a[0] == "chief") if (a[0] == "chief") != (b[0] == "chief") else a[1] > b[1])
+		var names: Array[String] = []
+		for it in list:
+			names.append("%s ×%d" % [Names.enemy(it[0]), it[1]])
+		parts.append(Data.L3("%s쪽 · " % Names.side(s["sd"]), "%s · " % Names.side(s["sd"]), "%s方 · " % Names.side(s["sd"])) + ", ".join(names))
+	return " / ".join(parts)
+
+
+## N key, pad D-pad up or the Call night button; also when the day timer runs out.
+func start_night() -> void:
+	if phase != "day":
+		return
+	var left := time_left()
+	core_n = game.core.hp
+	phase = "night"
+	night_t = 0.0
+	var d := day
+	var howl := d % 7 == 0
+	var n := Rules.night_count(d, blood)
+	var q := _plan_queue(n)
+	var win := Rules.spawn_window(n)
+	spawn_q.clear()
+	for k in q.size():
+		spawn_q.append({"t": q[k], "at": float(k) / q.size() * win, "side": sides[k % sides.size()]})
+	if d % 5 == 0:
+		spawn_q.append({"t": "chief", "at": win * 0.5, "side": sides[0], "boss": true})
+		if d >= 10:
+			spawn_q.append({"t": "wolf", "at": win * 0.5 + 0.6, "side": sides[0], "el": true})
+			spawn_q.append({"t": "wolf", "at": win * 0.5 + 1.2, "side": sides[0], "el": true})
+		if d >= 20:
+			spawn_q.append({"t": "boar", "at": win * 0.5 + 1.8, "side": sides[0], "el": true})
+		_sort_q()
+		game.toast(Data.L3("땅이 쿵쿵 울려… 고블린 족장이 오고 있어!", "The ground shakes... the Goblin Chief is coming!", "大地在震动……哥布林酋长要来了！"), 3.2)
+	elif blood:
+		game.toast(Data.L3("달이 핏빛으로 물들었어… 오늘 밤은 길겠는데", "The moon turned blood red... it'll be a long night", "月亮变成了血红色……今晚会很漫长"), 3.2)
+	elif howl:
+		game.toast(Data.L3("늑대 울음소리가 사방에서 들려… 늑대 떼가 몰려와!", "Wolves howl all around... a pack is coming!", "四面八方传来狼嚎……狼群来了！"), 3.2)
+	else:
+		# web text after dRoundTxt: "N일째 밤이 왔어" → "라운드 N이 왔어"
+		game.toast(Data.L3("라운드 %d이 왔어. 불을 지키자!" % d, "Round %d has come. Protect the fire!" % d, "第%d回合降临了。守护篝火！" % d), 3.0)
+	surge = {"at": win * 0.62, "side": sides[randi() % sides.size()], "n": roundi(n * 0.35), "st": 0} if d >= 3 else {}
+	night_ev = ""
+	if d >= 4 and d % 5 != 0 and not blood and randf() < 0.4:
+		night_ev = ["fog", "elite", "bats"][randi() % 3]
+	if night_ev == "elite":
+		for s in spawn_q:
+			if not s.get("boss", false) and randf() < 0.22:
+				s["el"] = true
+	if night_ev == "bats":
+		for k in roundi(n * 0.6):
+			spawn_q.append({"t": "bat", "at": randf() * win, "side": randi() % 4})
+		_sort_q()
+	if night_ev != "":
+		var ev: Array = NIGHTEV[night_ev]
+		game.toast_later(L(ev[0]) + " · " + L(ev[1]), 1.8, 3.8)
+	var sub := Data.L3("보스의 밤", "Boss night", "首领之夜") if d % 5 == 0 else L(NIGHTEV[night_ev][0]) if night_ev != "" else plan_line()
+	game.banner(Data.L3("라운드 %d" % d, "Round %d" % d, "第%d回合" % d), sub, d % 5 == 0)
+	# Defense: calling the night early pays 0.6 G per second left (not on round 1)
+	if d > 1 and left > 4.0:
+		var b := roundi(left * 0.6)
+		game.add_gold(b, game.player.position + Vector2(0, -40))
+		game.toast_later(Data.L3("빨리 부른 보너스 +%dG" % b, "Early call bonus +%dG" % b, "提前开战奖励 +%dG" % b), 0.4, 2.2)
+	# Defense: an awakened boss joins every boss round from round 10
+	if d % 5 == 0 and d >= 10:
+		var i := d / 5 - 2
+		var tp: String = "abyss" if d >= Rules.DWIN else Rules.AWAK[i % Rules.AWAK.size()]
+		var last: float = spawn_q[spawn_q.size() - 1]["at"] if not spawn_q.is_empty() else 10.0
+		spawn_q.append({"t": tp, "at": last * 0.6, "side": sides[0], "awak": true})
+		_sort_q()
+		var nm := Names.enemy(tp)
+		game.toast_later(Data.L3("⚠ 각성한 %s이(가) 온다!" % nm, "⚠ The awakened %s is coming!" % nm, "⚠ 觉醒的%s来了！" % nm), 3.0, 4.2)
+	phase_changed.emit(phase)
+
+
+func _sort_q() -> void:
+	spawn_q.sort_custom(func(a, b): return a["at"] < b["at"])
+
+
+func tick(dt: float) -> void:
+	if phase == "day":
+		t += dt
+		if day % 5 == 0 and not boss_warn and t > day_len() - 35.0:
+			boss_warn = true
+			game.toast(Data.L3("⚠ 보스의 밤이 다가와요! 캠프로 돌아와 벽과 탑을 정비하고 체력을 채워 두세요",
+				"⚠ The boss night is coming! Return to camp, repair walls and towers, and heal up",
+				"⚠ 首领之夜即将到来！回到营地，修好墙壁和炮塔，恢复生命"), 5.0)
+		if not warned and t > day_len() - 15.0:
+			warned = true
+			var ns: Array[String] = []
+			for s in sides:
+				ns.append(Names.side(s))
+			game.toast(Data.L3("해가 지고 있어! %s쪽에서 발소리가 들려" % "·".join(ns),
+				"The sun is setting! Footsteps from the %s" % "·".join(ns),
+				"太阳快落山了！%s — 那边传来了脚步声" % "·".join(ns)), 3.2)
+		if t >= day_len():
+			start_night()
+	elif phase == "night":
+		night_t += dt
+		if not surge.is_empty():
+			if surge["st"] == 0 and night_t >= surge["at"] - 5.0:
+				surge["st"] = 1
+				var sn := Names.side(surge["side"])
+				game.toast(Data.L3("%s쪽에서 뿔피리 소리가… 큰 무리가 몰려와요! 대비해요!" % sn,
+					"A war horn from the %s... a big pack is coming! Get ready!" % sn,
+					"%s — 战争号角响起……一大群怪物来了！准备好！" % sn), 3.6)
+			if surge["st"] == 1 and night_t >= surge["at"]:
+				surge["st"] = 2
+				var pool: Array = []
+				for s in spawn_q:
+					pool.append(s["t"])
+				if pool.is_empty():
+					pool = ["goblin", "wolf"]
+				for k in surge["n"]:
+					spawn_q.append({"t": pool[randi() % pool.size()], "at": night_t + k * 0.18, "side": surge["side"]})
+				_sort_q()
+		while not spawn_q.is_empty() and spawn_q[0]["at"] <= night_t:
+			_spawn(spawn_q.pop_front())
+		if spawn_q.is_empty() and game.alive_raiders() == 0 and night_t > 15.0:
+			_dawn()
+
+
+func _spawn(q: Dictionary) -> void:
+	var e: Enemy = game.spawn_enemy(q["t"], q["side"])
+	if q.get("awak", false):
+		var k := awak_k
+		e.awak = true
+		e.night_boss = true
+		e.set_max(float(e.st.get("hp", 1000)) * (0.5 + 0.12 * k) * (1.0 + day * 0.02))
+		e.m = 1.3 + 0.1 * k
+		e.sz = 1.12
+	if q.get("boss", false):
+		e.set_max(e.hp * (1.0 + (day / 10) * 0.6))
+		e.night_boss = true
+	elif q.get("el", false):
+		e.elite = true
+		e.sz = 1.35
+		e.set_max(e.hp * 3.0)
+		e.m *= 1.4
+
+
+func _dawn() -> void:
+	var r := day
+	var rew := Rules.round_reward(r)
+	var intr := Rules.interest(game.gold, r)
+	var es := Rules.dawn_stones(r)
+	game.gold += rew + intr
+	game.estone += es
+	game.player.gain_xp(Rules.dawn_xp(r) * game.xp_mul())
+	day += 1
+	night_ev = ""
+	_setup_day()
+	game.toast(Data.L3("휴, 살아남았어! 라운드 %d 아침." % day, "Phew, we survived! Round %d morning." % day, "呼，我们活下来了！第%d回合早晨。" % day), 4.0)
+	game.core.dawn_grow()
+	game.toast_later(Data.L3("라운드 %d 방어 성공! 보상 +%dG · 이자 +%dG · 강화석 +%d" % [r, rew, intr, es],
+		"Round %d cleared! Reward +%dG · Interest +%dG · Upgrade stones +%d" % [r, rew, intr, es],
+		"第%d回合防守成功！奖励 +%dG · 利息 +%dG · 强化石 +%d" % [r, rew, intr, es]), 0.3, 4.2)
+	if r == Rules.DWIN and not won:
+		won = true
+		game.banner_later(Data.L3("승리!", "VICTORY!", "胜利！"),
+			Data.L3("100라운드를 모두 막아 냈어요. 이제부터는 무한 라운드!", "All 100 rounds held. Endless rounds from here!", "守住了全部100回合。之后是无尽回合！"), true, 1.2)
+
+
+func game_over() -> void:
+	phase = "over"
+	spawn_q.clear()
+	phase_changed.emit(phase)

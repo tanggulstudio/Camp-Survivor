@@ -1,73 +1,254 @@
-## Enemy — stats from data/enemies.json. Stage 1: walks straight at the campfire and hits it.
-## Round waves, lanes and path finding (NavigationServer2D) come in stage 2.
+## Enemy — a night raider, following update.js updEnemy (non-wild monsters) and engine.js makeEnemy.
+## Stats come from data/enemies.json. Kinds with their own moves: bat (flies straight), burrower (digs to the fire),
+## archer (shoots from 4.5 tiles). Everyone else follows the path field to the campfire, hits the hero when
+## touching, hits the fire when next to it, and chases the hero inside its aggro range (+4 tiles while angry).
 class_name Enemy
 extends Node2D
 
 signal died(e: Enemy)
 
+var game: Node                 # main.gd: player, core, world, enemy arrows
 var t := "goblin"
+var st := {}                   # enemies.json row
 var hp := 1.0
 var max_hp := 1.0
-var dmg_mul := 1.0
+var m := 1.0                   # damage multiplier (web e.m)
 var spd := 50.0
-var r := 10.0
+var r := 10.0                  # body radius from the table (hit tests use this, not the drawn size)
+var sz := 1.0                  # drawn size (elites 1.35, awakened 1.12)
 var cd := 0.0
 var hurt_t := 0.0
+var face := 0.0
+var angry := 0.0
+var poison := 0.0
+var slow := 0.0
 var dead := false
-var stats := {}
-var target: Campfire
+var elite := false
+var night_boss := false
+var awak := false
+var dig := true                # burrower still underground
 
 
-func setup(type: String, day: int, core: Campfire) -> void:
+## engine.js makeEnemy + the Defense HP growth.
+func setup(type: String, day: int, g: Node) -> void:
+	game = g
 	t = type
-	stats = Data.enemy(type)
+	st = Data.enemy(type)
 	var d: Dictionary = Rules.DIFF["normal"]
-	var m := Rules.enemy_hp_mul(day, d["hp"])
-	max_hp = float(stats.get("hp", 30)) * m
+	max_hp = float(st.get("hp", 30)) * Rules.enemy_hp_mul(day, d["hp"])
 	hp = max_hp
-	dmg_mul = Rules.enemy_dmg_mul(day, d["dmg"])
-	spd = float(stats.get("spd", 50)) * randf_range(0.9, 1.1)    # web: spd*(.9+rand*.2)
-	r = float(stats.get("r", 10))
+	m = Rules.enemy_dmg_mul(day, d["dmg"])
+	spd = float(st.get("spd", 50)) * randf_range(0.9, 1.1)
+	r = float(st.get("r", 10))
 	cd = randf()
-	target = core
 
 
+func set_max(v: float) -> void:
+	max_hp = v
+	hp = v
+
+
+## Damage from the hero, allies or the fire (net.js hitEnemyRaw).
 func hit(d: float) -> void:
 	if dead:
 		return
 	hp -= d
 	hurt_t = 0.12
+	game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
 	if hp <= 0.0:
-		dead = true
-		died.emit(self)
+		_die()
 
 
-func _process(dt: float) -> void:
-	dt = minf(dt, Rules.MAX_DT)
-	hurt_t = maxf(0.0, hurt_t - dt)
-	if dead or target == null:
+## Damage over time (poison) without a number popping up (update.js hitEnemyDot).
+func hit_dot(d: float) -> void:
+	if dead:
 		return
-	var to := target.position - position
-	var reach := r + 18.0
-	if to.length() > reach:
-		position += to.normalized() * spd * dt
-	else:
-		cd -= dt
+	hp -= d
+	if hp <= 0.0:
+		_die()
+
+
+func _die() -> void:
+	dead = true
+	died.emit(self)
+
+
+func step(dt: float) -> void:
+	var p: Player = game.player
+	var core: Campfire = game.core
+	var w: WorldMap = game.world
+	cd -= dt
+	hurt_t = maxf(0.0, hurt_t - dt)
+	if poison > 0.0:
+		poison -= dt
+		hit_dot(6.0 * dt)
+		if dead:
+			return
+	if slow > 0.0:
+		slow -= dt
+	var slow_f := 0.6 if slow > 0.0 else 1.0
+	if angry > 0.0:
+		angry -= dt
+	var dmg := float(st.get("dmg", 5))
+	var bdmg := float(st.get("bdmg", 5))
+	var ecd := float(st.get("cd", 1))
+	var dp := 1e9 if p.dead > 0.0 else position.distance_to(p.position)
+	var kp := core.position
+
+	if t == "bat":
+		var tp := dp < 5.0 * WorldMap.T
+		var tg := p.position if tp else kp
+		var d := position.distance_to(tg)
+		face = (tg - position).angle()
+		if d < (r + 14.0 if tp else WorldMap.T * 0.9):
+			if cd <= 0.0:
+				if tp:
+					p.hurt(dmg * m)
+				else:
+					core.hurt(bdmg * m)
+				cd = ecd
+		else:
+			position += (tg - position) / d * spd * slow_f * dt
+		return
+
+	if t == "burrower":
+		# no player buildings yet, so the target is always the fire (engine.js burrowTarget)
+		var d := position.distance_to(kp)
+		face = (kp - position).angle()
+		if dig:
+			if d < WorldMap.T * 0.95:
+				dig = false
+			else:
+				position += (kp - position) / d * spd * slow_f * dt
+			return
 		if cd <= 0.0:
-			cd = float(stats.get("cd", 1))
-			target.hurt(float(stats.get("bdmg", 5)) * dmg_mul)
+			core.hurt(bdmg * m * 0.6)
+			cd = ecd
+		return
+
+	if t == "archer":
+		var rng := 4.5 * WorldMap.T
+		var tg := Vector2.INF
+		var kind := ""
+		if dp < rng:
+			tg = p.position
+			kind = "p"
+		elif position.distance_to(kp) < rng:
+			tg = kp
+			kind = "core"
+		if kind != "":
+			face = (tg - position).angle()
+			if cd <= 0.0:
+				game.shots.enemy_arrow(position, tg, kind, dmg * m)
+				cd = ecd
+			return
+
+	if dp < r + 16.0:
+		if cd <= 0.0:
+			p.hurt(dmg * m)
+			cd = ecd
+			face = (p.position - position).angle()
+		return
+	if position.distance_to(kp) < WorldMap.T * 0.5 + r + 8.0:
+		if cd <= 0.0:
+			core.hurt(dmg * m * 1.2)
+			cd = ecd
+		face = (kp - position).angle()
+		return
+
+	var tgt := Vector2.INF
+	var aggro := float(st.get("aggro", 0))
+	if dp < (aggro + (4.0 if angry > 0.0 else 0.0)) * WorldMap.T:
+		var a := (p.position - position).angle()
+		var li := w.cell_of(position + Vector2.from_angle(a) * (r + 8.0))
+		if li >= 0 and not w.rock[li] and li != w.ci():
+			tgt = p.position
+	if tgt == Vector2.INF:
+		tgt = _flow_target(w, kp)
+
+	var dv := tgt - position
+	var d := dv.length()
+	if d > 1.0:
+		var sp := spd * slow_f * dt
+		var u := dv / d
+		face = u.angle()
+		var nx := position.x + u.x * minf(sp, d)
+		var ny := position.y + u.y * minf(sp, d)
+		if not w.blocked_hard(Vector2(nx, position.y)):
+			position.x = nx
+		if not w.blocked_hard(Vector2(position.x, ny)):
+			position.y = ny
+
+
+## Next cell toward the fire along the path field; off the network, head for the nearest path cell.
+func _flow_target(w: WorldMap, kp: Vector2) -> Vector2:
+	var cx := floori(position.x / WorldMap.T)
+	var cy := floori(position.y / WorldMap.T)
+	var best := -1
+	var bd := INF
+	for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var x: int = cx + o.x
+		var y: int = cy + o.y
+		if x < 0 or y < 0 or x >= WorldMap.N or y >= WorldMap.N:
+			continue
+		var n := w.idx(x, y)
+		if w.rock[n]:
+			continue
+		var v := w.dist[n] + (0.0 if n == w.ci() else 1.0)
+		if v < bd:
+			bd = v
+			best = n
+	if best >= 0:
+		return w.cell_center(best)
+	var here := w.idx(cx, cy) if cx >= 0 and cy >= 0 and cx < WorldMap.N and cy < WorldMap.N else -1
+	if here >= 0 and w.dist[here] < INF:
+		return w.cell_center(here)
+	var rb := -1
+	var rv := 1e9
+	for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var x: int = cx + o.x
+		var y: int = cy + o.y
+		if x < 0 or y < 0 or x >= WorldMap.N or y >= WorldMap.N:
+			continue
+		var n := w.idx(x, y)
+		if w.rock[n]:
+			continue
+		if w.road_d[n] < rv:
+			rv = w.road_d[n]
+			rb = n
+	return w.cell_center(rb) if rb >= 0 else kp
+
+
+func _process(_dt: float) -> void:
 	queue_redraw()
 
 
+const COL := {
+	"goblin": "#5f8a3a", "wolf": "#8a8a90", "boar": "#7a4d2a", "archer": "#4f7a3a", "burrower": "#6b4a2c",
+	"toad": "#4a8a5a", "shard": "#9ad8e8", "imp": "#c0473a", "magma": "#d8602a", "yeti": "#e8f0f4",
+	"wisp": "#b8a0ff", "bat": "#4a3a5a", "chief": "#3f6a2a", "hydra": "#3a7a5a", "golem": "#8a7a66",
+	"flame": "#ff7a2a", "frost": "#bfeeff", "abyss": "#3a1a4a",
+}
+
+
 func _draw() -> void:
-	var body := Color("#5f8a3a") if t == "goblin" else Color("#8a7a6a")
+	var rad := r * sz
+	if t == "burrower" and dig:
+		draw_circle(Vector2(0, 2), rad * 0.9, Color(0.42, 0.29, 0.17, 0.8))   # mound of dirt
+		return
+	var body := Color(COL.get(t, "#8a7a6a"))
 	if hurt_t > 0.0:
 		body = Color.WHITE
-	draw_circle(Vector2(0, 2), r, Color(0, 0, 0, 0.3))
-	draw_circle(Vector2.ZERO, r, body)
-	draw_circle(Vector2(-3, -2), 1.8, Color("#ffe08a"))
-	draw_circle(Vector2(3, -2), 1.8, Color("#ffe08a"))
+	draw_circle(Vector2(0, 3), rad, Color(0, 0, 0, 0.3))
+	if elite or night_boss or awak:
+		draw_circle(Vector2.ZERO, rad + 3.0, Color("#ffd27a") if not awak else Color("#ff6a5a"))
+	draw_circle(Vector2.ZERO, rad, body)
+	var e := Vector2.from_angle(face) * rad * 0.35
+	draw_circle(e + Vector2(-3, -2), 1.8, Color("#ffe08a"))
+	draw_circle(e + Vector2(3, -2), 1.8, Color("#ffe08a"))
+	if poison > 0.0:
+		draw_arc(Vector2.ZERO, rad + 1.5, 0.0, TAU, 16, Color(1.0, 0.55, 0.2, 0.7), 1.5)
 	if hp < max_hp:
-		var w := r * 2.2
-		draw_rect(Rect2(-w / 2, -r - 8, w, 3), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-w / 2, -r - 8, w * maxf(0.0, hp / max_hp), 3), Color("#e0573f"))
+		var w := maxf(22.0, rad * 2.2)
+		draw_rect(Rect2(-w / 2, -rad - 8, w, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(-w / 2, -rad - 8, w * maxf(0.0, hp / max_hp), 3), Color("#e0573f"))

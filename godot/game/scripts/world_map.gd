@@ -1,6 +1,7 @@
 ## WorldMap — the 400×400 Defense map (web: setWorld(400, seed) in ui.js, geometry in data.js / world.js).
-## Stage 1 keeps the shape only: five region rings, the rock rim past R5, the town square and the four roads,
-## with the campfire cell blocked. Trees, rocks, ponds and lord clearings come with later stages.
+## Five region rings, the rock rim past R5, the town square with its wall and four gates, the four roads,
+## the shop spots (solid, opened in stage 5) and the campfire cell. Trees, rocks, ponds and lord clearings come later.
+## Monsters follow a path field like the web (engine.js computeFlow): only road and town cells lead to the fire.
 class_name WorldMap
 extends Node2D
 
@@ -11,23 +12,41 @@ const CY := N >> 1
 const R := [56.0, 85.0, 115.0, 147.0, 181.0]   # R1..R5 for n>=400
 const TOWN_R := 7
 
-enum Tile { FOREST, SWAMP, CANYON, VOLCANO, FROST, ROCK, ROAD, TOWN }
+enum Tile { FOREST, SWAMP, CANYON, VOLCANO, FROST, ROCK, ROAD, TOWN, WALL }
 ## Placeholder ground colours, one per tile above (no art yet).
 const TILE_COL := [
 	Color("#2f4a2c"), Color("#2c4640"), Color("#47405a"), Color("#4a2e26"), Color("#5a6a78"),
-	Color("#1a1d1c"), Color("#6b5636"), Color("#5c5a44"),
+	Color("#1a1d1c"), Color("#6b5636"), Color("#5c5a44"), Color("#7a6a58"),
 ]
+## Shops around the fire (world.js NPCS: dx, dy). Their cells block movement and paths.
+const NPCS := [["shop", -4, -4], ["smith", 4, -4], ["gem", -4, 4], ["inn", 4, 4], ["tower", -2, -5], ["altar", 2, -5]]
+const TORCHES := [[-2, -6], [2, -6], [-2, 6], [2, 6], [-6, -2], [-6, 2], [6, -2], [6, 2]]
+## Spawn distance along a road in tiles (engine.js: round(20 × RS), RS = R1 / 26).
+const SPAWN_OUT := 43
 
 var seed_v := 1
 var solid := PackedByteArray()    # 1 = blocks the player (web: solidCellP)
 var region := PackedByteArray()   # 0..4 like regionOfCell()
+var rock := PackedByteArray()     # res 5: blocks everyone
+var road := PackedByteArray()
+var town := PackedByteArray()
+var twall := PackedByteArray()    # fixed town wall (data.js twall): blocks the hero, paths go round to the gates
+var npc := PackedByteArray()
+var dist := PackedFloat32Array()  # path distance to the fire (INF = no path)
+var road_d := PackedFloat32Array() # steps from the nearest path cell (for monsters off the road)
 var layer: TileMapLayer
 
 
 func generate(s: int) -> void:
 	seed_v = s
-	solid.resize(N * N)
-	region.resize(N * N)
+	# packed arrays are values in GDScript, so size each one by name
+	solid.resize(N * N); solid.fill(0)
+	region.resize(N * N); region.fill(0)
+	rock.resize(N * N); rock.fill(0)
+	road.resize(N * N); road.fill(0)
+	town.resize(N * N); town.fill(0)
+	twall.resize(N * N); twall.fill(0)
+	npc.resize(N * N); npc.fill(0)
 	layer = TileMapLayer.new()
 	layer.name = "Ground"
 	layer.tile_set = _make_tileset()
@@ -39,15 +58,127 @@ func generate(s: int) -> void:
 			var rg := 0 if d < R[0] else 1 if d < R[1] else 2 if d < R[2] else 3 if d < R[3] else 4
 			region[i] = rg
 			var t: int = rg
-			if d >= R[4]:
+			if town_cell(x, y):
+				town[i] = 1
+				t = Tile.TOWN
+				if maxi(absi(x - CX), absi(y - CY)) == TOWN_R and absi(x - CX) > 1 and absi(y - CY) > 1:
+					twall[i] = 1
+					solid[i] = 1
+					t = Tile.WALL
+			elif road_cell(x, y):
+				road[i] = 1
+				t = Tile.ROAD
+			elif d >= R[4]:
 				t = Tile.ROCK
 				solid[i] = 1
-			elif town_cell(x, y):
-				t = Tile.TOWN
-			elif road_cell(x, y):
-				t = Tile.ROAD
+				rock[i] = 1
 			layer.set_cell(Vector2i(x, y), 0, Vector2i(t, 0))
 	solid[CY * N + CX] = 1        # the campfire cell itself (web: i===CI)
+	for n in NPCS:
+		var i: int = (CY + n[2]) * N + CX + n[1]
+		npc[i] = 1
+		solid[i] = 1
+	compute_flow()
+
+
+func ci() -> int:
+	return CY * N + CX
+
+
+func idx(x: int, y: int) -> int:
+	return y * N + x
+
+
+func cell_of(p: Vector2) -> int:
+	var cx := floori(p.x / T)
+	var cy := floori(p.y / T)
+	if cx < 0 or cy < 0 or cx >= N or cy >= N:
+		return -1
+	return cy * N + cx
+
+
+func cell_center(i: int) -> Vector2:
+	return Vector2((i % N + 0.5) * T, (i / N + 0.5) * T)
+
+
+## Monsters only stop at rock and water (update.js blockedHard).
+func blocked_hard(p: Vector2) -> bool:
+	var c := cell_of(p)
+	return c < 0 or rock[c] == 1
+
+
+## Breadth-first from the fire over road and town cells, skipping walls and shops (every step costs 1
+## while there are no player buildings), then a second pass for how far each cell is from that network.
+func compute_flow() -> void:
+	dist.resize(N * N)
+	dist.fill(INF)
+	var q := PackedInt32Array()
+	q.resize(N * N)
+	var h := 0
+	var tl := 0
+	dist[ci()] = 0.0
+	q[tl] = ci(); tl += 1
+	while h < tl:
+		var i := q[h]; h += 1
+		var x := i % N
+		var nd := dist[i] + 1.0
+		for n in [i - 1 if x > 0 else -1, i + 1 if x < N - 1 else -1, i - N, i + N]:
+			if n < 0 or n >= N * N:
+				continue
+			if rock[n] or not (road[n] or town[n]) or npc[n] or twall[n]:
+				continue
+			if nd < dist[n]:
+				dist[n] = nd
+				q[tl] = n; tl += 1
+	road_d.resize(N * N)
+	road_d.fill(1e9)
+	h = 0
+	tl = 0
+	for i in N * N:
+		if dist[i] < INF:
+			road_d[i] = 0.0
+			q[tl] = i; tl += 1
+	while h < tl:
+		var i := q[h]; h += 1
+		var x := i % N
+		for n in [i - 1 if x > 0 else -1, i + 1 if x < N - 1 else -1, i - N, i + N]:
+			if n < 0 or n >= N * N or rock[n] or twall[n] or road_d[n] <= road_d[i] + 1.0:
+				continue
+			road_d[n] = road_d[i] + 1.0
+			q[tl] = n; tl += 1
+
+
+## A road cell 43–46 tiles out on side sd (engine.js spawnEnemy); after 50 misses any side will do.
+func spawn_cell(sd: int) -> int:
+	for tries in 80:
+		var s := sd if tries < 50 else randi() % 4
+		var d: Vector2i = Rules.SIDE_D[s]
+		var t2 := SPAWN_OUT + randi() % 4
+		var o := randi() % 3 - 1
+		var x := CX + d.x * t2 + (o if d.x == 0 else 0)
+		var y := CY + d.y * t2 + (o if d.y == 0 else 0)
+		var i := idx(x, y)
+		if road[i] and not rock[i] and dist[i] < INF:
+			return i
+	return free_cell_near(idx(CX, CY - 39))
+
+
+## Where tonight's wave appears on side sd (rounds.js sidePos: 20 × RS − 1.5 tiles out).
+func side_pos(sd: int) -> Vector2:
+	var d: Vector2i = Rules.SIDE_D[sd]
+	var t2 := SPAWN_OUT - 1.5
+	return Vector2((CX + d.x * t2 + 0.5) * T, (CY + d.y * t2 + 0.5) * T)
+
+
+func free_cell_near(i0: int) -> int:
+	var x0 := i0 % N
+	var y0 := i0 / N
+	for r in range(1, 8):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if not is_solid_cell(x0 + dx, y0 + dy):
+					return idx(x0 + dx, y0 + dy)
+	return i0
 
 
 func town_cell(x: int, y: int) -> bool:

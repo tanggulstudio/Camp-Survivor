@@ -1,0 +1,299 @@
+## Hud — the on-screen card, toasts, round banner, buttons and the game-over screen.
+## Web: index.html .hud cards, #toast (one message at a time, queued), phaseTitle banner, btnNight / btnFast,
+## the "bonfire went out" screen. Everything is laid out from the current screen size, so folding a phone re-fits it.
+class_name Hud
+extends CanvasLayer
+
+const INK := Color("#f0eedf")
+const DIM := Color("#aab59d")
+const PANEL := Color(14 / 255.0, 22 / 255.0, 16 / 255.0, 0.84)
+const LINE := Color(240 / 255.0, 238 / 255.0, 223 / 255.0, 0.14)
+const GOLD := Color("#ffd23a")
+
+var game: Node
+var card: Control
+var hint: Label
+var night_btn: Button
+var fast_btn: Button
+var toast_lbl: Label
+var banner_title: Label
+var banner_sub: Label
+var over: Control
+var over_text: Label
+var restart_btn: Button
+
+var _toasts: Array = []        # [text, seconds]
+var _toast_t := 0.0
+var _banner_t := 0.0
+
+
+func _ready() -> void:
+	card = Control.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.draw.connect(_draw_card)
+	add_child(card)
+	hint = _label(14, DIM)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_lbl = _label(15, INK)
+	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	banner_title = _label(40, Color("#ffd27a"))
+	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_sub = _label(17, INK)
+	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	night_btn = _button()
+	night_btn.pressed.connect(func(): game.director.start_night())
+	fast_btn = _button()
+	fast_btn.pressed.connect(func(): game.toggle_fast())
+	_build_over()
+	get_viewport().size_changed.connect(_fit)
+	Data.lang_changed.connect(func(_l): refresh())
+	_fit()
+
+
+func _label(px: int, col: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+
+func _button() -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", 13)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PANEL
+	sb.border_color = LINE
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	var hv := sb.duplicate()
+	hv.border_color = Color("#ffa047")
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", hv)
+	b.add_theme_stylebox_override("pressed", hv)
+	b.add_theme_stylebox_override("focus", hv)
+	add_child(b)
+	return b
+
+
+func _build_over() -> void:
+	over = ColorRect.new()
+	(over as ColorRect).color = Color(0.02, 0.03, 0.02, 0.82)
+	over.visible = false
+	add_child(over)
+	over_text = Label.new()
+	over_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	over_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	over_text.add_theme_font_size_override("font_size", 20)
+	over_text.add_theme_color_override("font_color", INK)
+	over.add_child(over_text)
+	restart_btn = _button()
+	remove_child(restart_btn)
+	over.add_child(restart_btn)
+	restart_btn.add_theme_font_size_override("font_size", 18)
+	restart_btn.pressed.connect(func(): game.restart())
+
+
+func _fit() -> void:
+	var s := get_viewport().get_visible_rect().size
+	card.position = Vector2(16, 10)
+	card.size = Vector2(minf(330.0, s.x * 0.56), 150)
+	hint.position = Vector2(0, s.y - 58)
+	hint.size = Vector2(s.x, 24)
+	toast_lbl.position = Vector2(maxf(16.0, (s.x - 520.0) / 2.0), 176)
+	toast_lbl.size = Vector2(minf(520.0, s.x - 32.0), 60)
+	banner_title.position = Vector2(0, s.y * 0.30)
+	banner_title.size = Vector2(s.x, 50)
+	banner_sub.position = Vector2(16, s.y * 0.30 + 52)
+	banner_sub.size = Vector2(s.x - 32, 50)
+	over.position = Vector2.ZERO
+	over.size = s
+	over_text.position = Vector2(0, s.y * 0.25)
+	over_text.size = Vector2(s.x, s.y * 0.35)
+	refresh()
+
+
+func _process(dt: float) -> void:
+	# toasts and banners run on real time so they read the same at 2× speed
+	dt = minf(dt / maxf(0.01, Engine.time_scale), 0.1)
+	if _toast_t > 0.0:
+		_toast_t -= dt
+		if _toast_t <= 0.0:
+			toast_lbl.text = ""
+	if _toast_t <= 0.0 and not _toasts.is_empty():
+		var m: Array = _toasts.pop_front()
+		toast_lbl.text = m[0]
+		_toast_t = m[1]
+	toast_lbl.modulate.a = clampf(_toast_t / 0.25, 0.0, 1.0)
+	if _banner_t > 0.0:
+		_banner_t -= dt
+		var a := clampf(_banner_t / 0.5, 0.0, 1.0)
+		banner_title.modulate.a = a
+		banner_sub.modulate.a = a
+	refresh()
+
+
+func toast(text: String, secs: float) -> void:
+	if _toasts.size() >= 4:
+		_toasts.pop_front()
+	_toasts.append([clean(text), secs])
+
+
+## Drop characters the bundled fonts cannot draw (the web's emoji like ⚠ 🌫), so no boxes show up.
+## The icons come back as pictures with the art.
+static func clean(text: String) -> String:
+	var f: Font = ThemeDB.fallback_font
+	var out := ""
+	for ch in text:
+		var c := ch.unicode_at(0)
+		if c < 0x80 or f.has_char(c) or _fallback_has(f, c):
+			out += ch
+	return out.strip_edges().replace("  ", " ")
+
+
+static func _fallback_has(f: Font, c: int) -> bool:
+	for fb in f.fallbacks:
+		if fb.has_char(c):
+			return true
+	return false
+
+
+func banner(title: String, sub: String, big: bool) -> void:
+	banner_title.text = clean(title)
+	banner_title.add_theme_color_override("font_color", Color("#ff8a5a") if big else Color("#ffd27a"))
+	banner_sub.text = clean(sub)
+	_banner_t = 2.6
+
+
+func show_over(text: String) -> void:
+	over_text.text = text
+	restart_btn.text = Data.L3("다시 시작 (R)", "Try again (R)", "再试一次 (R)")
+	over.visible = true
+	var s := over.size
+	restart_btn.size = Vector2.ZERO
+	restart_btn.position = Vector2((s.x - 180.0) / 2.0, s.y * 0.62)
+	restart_btn.custom_minimum_size = Vector2(180, 44)
+	restart_btn.grab_focus()
+
+
+func refresh() -> void:
+	if game == null or game.director == null:
+		return
+	var d: RoundDirector = game.director
+	var s := get_viewport().get_visible_rect().size
+	var right := s.x - 16.0
+	night_btn.visible = d.phase == "day"
+	night_btn.text = Data.L3("밤 부르기 (N)", "Call night (N)", "呼唤夜晚 (N)")
+	fast_btn.text = ">> 2×" if game.fast else "> 1×"
+	var y := 70.0
+	for b in [night_btn, fast_btn]:
+		if not b.visible:
+			continue
+		b.size = Vector2.ZERO
+		var w: float = b.get_combined_minimum_size().x
+		b.position = Vector2(right - w, y)
+		y += 40.0
+	if Controls.touch_mode:
+		hint.text = Data.L3("화면을 누르고 끌어서 이동 · 가까운 적을 자동으로 공격해요",
+			"Press and drag anywhere to move · Attacks the nearest foe on its own",
+			"按住屏幕拖动来移动 · 自动攻击最近的敌人")
+	else:
+		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적을 자동으로 공격해요 · N 밤 부르기 · = 밤 2배속 · F2 언어",
+			"Move with WASD, arrow keys or a pad · Attacks the nearest foe on its own · N call night · = night 2× · F2 language",
+			"用WASD、方向键或手柄移动 · 自动攻击最近的敌人 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+	card.queue_redraw()
+
+
+func _draw_card() -> void:
+	var d: RoundDirector = game.director
+	var p: Player = game.player
+	var c: Campfire = game.core
+	var f := ThemeDB.fallback_font
+	var w: float = card.size.x
+	var s := get_viewport().get_visible_rect().size
+	card.draw_rect(Rect2(0, 0, w, 150), PANEL)
+	card.draw_rect(Rect2(0, 0, w, 150), LINE, false, 1.0)
+	var ch := Rules.chapter_of(d.day)
+	var title := Data.L3("라운드 %d" % d.day, "Round %d" % d.day, "第%d回合" % d.day)
+	card.draw_string(f, Vector2(10, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
+	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var sub := (" / %d" % Rules.DWIN if d.day <= Rules.DWIN else Data.L3(" (무한)", " (endless)", "（无尽）")) \
+		+ " · " + Data.L3("%d장" % (ch + 1), "Ch.%d" % (ch + 1), "第%d章" % (ch + 1))
+	card.draw_string(f, Vector2(12 + tw, 30), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, DIM)
+	var ph := ""
+	var frac := 0.0
+	var bar := Color("#ffa047")
+	if d.phase == "day":
+		ph = Data.L3("낮 · 밤까지 %d초", "Day · night in %ds", "白天 · %d秒后入夜") % ceili(d.time_left())
+		frac = clampf(d.t / d.day_len(), 0.0, 1.0)
+	elif d.phase == "night":
+		ph = Data.L3("밤 · 남은 적 %d", "Night · %d foes left", "夜晚 · 剩余敌人 %d") % (d.spawn_q.size() + game.alive_raiders())
+		frac = 1.0
+		bar = Color("#8a6fd8")
+	else:
+		ph = Data.L3("화톳불이 꺼졌다", "The bonfire went out", "篝火熄灭了")
+	card.draw_string(f, Vector2(10, 50), ph, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, DIM)
+	_bar(Vector2(10, 56), w - 20, frac, bar)
+	var rows := [
+		[Data.L3("체력", "HP", "生命"), p.hp / p.pmax(), "%d / %d" % [ceili(p.hp), int(p.pmax())], Color("#e0573f")],
+		[Data.L3("Lv %d", "Lv %d", "Lv %d") % p.lvl, p.xp / Rules.xp_need(p.lvl), "%d / %d" % [int(p.xp), Rules.xp_need(p.lvl)], Color("#7fb4e0")],
+		[Data.L3("화톳불", "Campfire", "篝火"), c.hp / c.max_hp, "%d / %d" % [ceili(c.hp), int(c.max_hp)], Color("#ffa047")],
+	]
+	var y := 80.0
+	for r in rows:
+		card.draw_string(f, Vector2(10, y + 4), r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
+		_bar(Vector2(70, y - 4), w - 160, r[1], r[3])
+		card.draw_string(f, Vector2(w - 84, y + 4), r[2], HORIZONTAL_ALIGNMENT_LEFT, 76, 12, INK)
+		y += 20.0
+	if d.phase == "day":
+		var pl := Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + d.plan_line()
+		card.draw_string(f, Vector2(10, 144), pl, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, Color("#ffb27a"))
+	# top-right: gold, stones, kills
+	var res := "%s %d   %s %d   %s %d" % [Data.L3("금화", "Gold", "金币"), game.gold,
+		Data.L3("강화석", "Stones", "强化石"), game.estone, Data.L3("처치", "Kills", "击杀"), game.kills]
+	var rw := f.get_string_size(res, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var rx := s.x - 16 - rw - card.position.x
+	card.draw_rect(Rect2(rx - 10, 0, rw + 20, 34), PANEL)
+	card.draw_string(f, Vector2(rx, 23), res, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
+	if d.phase == "day":
+		_edge_marker(d)
+
+
+func _bar(at: Vector2, w: float, frac: float, col: Color) -> void:
+	card.draw_rect(Rect2(at, Vector2(w, 6)), Color(1, 1, 1, 0.1))
+	card.draw_rect(Rect2(at, Vector2(w * clampf(frac, 0.0, 1.0), 6)), col)
+
+
+## By day, an arrow at the screen edge points to where tonight's wave will come from (rounds.js planEdges).
+func _edge_marker(d: RoundDirector) -> void:
+	var s := get_viewport().get_visible_rect().size
+	var cam: Camera2D = game.cam
+	var f := ThemeDB.fallback_font
+	for sm in d.side_summary():
+		var wp: Vector2 = game.world.side_pos(sm["sd"])
+		var sp := (wp - cam.get_screen_center_position()) * cam.zoom + s / 2.0
+		var c := s / 2.0
+		var dir := (sp - c)
+		var m := Vector2(40, 190)
+		var lim := Vector2(s.x / 2.0 - m.x, s.y / 2.0 - 90.0)
+		var k := minf(lim.x / maxf(1.0, absf(dir.x)), lim.y / maxf(1.0, absf(dir.y)))
+		var at := c + dir * minf(1.0, k) - card.position
+		var a := dir.angle()
+		var col := Color("#ff6a4a") if sm["boss"] else Color("#ffb27a")
+		var tip := at + Vector2.from_angle(a) * 14.0
+		card.draw_colored_polygon(PackedVector2Array([tip, at + Vector2.from_angle(a + 2.5) * 10.0, at + Vector2.from_angle(a - 2.5) * 10.0]), col)
+		var txt := "%s ×%d" % [Names.side(sm["sd"]), sm["n"]]
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var tp := at - Vector2.from_angle(a) * 26.0 - Vector2(tw / 2.0, -5)
+		card.draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+		card.draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)

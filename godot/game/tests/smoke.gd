@@ -15,9 +15,9 @@ func _init() -> void:
 	if not w.is_solid_cell(0, 0): fails += 1; print("FAIL corner open")
 	if w.is_solid_cell(WorldMap.CX + 3, WorldMap.CY): fails += 1; print("FAIL town blocked")
 	if not w.is_solid_cell(WorldMap.CX, WorldMap.CY): fails += 1; print("FAIL campfire open")
-	# walking east from the centre stops before the rim
-	var x := (WorldMap.CX + 0.5) * WorldMap.T
-	var y := (WorldMap.CY + 2.5) * WorldMap.T
+	# walking east from the centre, through the east gate of the town wall, stops before the rim
+	var x := (WorldMap.CX + 1.5) * WorldMap.T
+	var y := (WorldMap.CY + 0.5) * WorldMap.T
 	for i in 20000:
 		if w.hits(x + 2.0, y, Rules.P_RADIUS): break
 		x += 2.0
