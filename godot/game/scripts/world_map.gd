@@ -24,6 +24,9 @@ const NPCS := [["shop", -4, -4], ["smith", 4, -4], ["gem", -4, 4], ["inn", 4, 4]
 const TORCHES := [[-2, -6], [2, -6], [-2, 6], [2, 6], [-6, -2], [-6, 2], [6, -2], [6, 2]]
 ## Spawn distance along a road in tiles (engine.js: round(20 × RS), RS = R1 / 26).
 const SPAWN_OUT := 43
+## The Challenge Tower arena (world.js AR): corner tile and side.
+const AR := Vector2i(6, 6)
+const AR_N := 17
 
 var seed_v := 1
 var solid := PackedByteArray()    # 1 = blocks the player (web: solidCellP)
@@ -83,7 +86,24 @@ func generate(s: int) -> void:
 		solid[i] = 1
 	for clock in [11, 1, 5, 7]:
 		_carve_lord(lord_cell(clock))
+	_carve_arena()
 	compute_flow()
+
+
+## The Challenge Tower arena (world.js carveArena): a 17×17 square at tiles (6, 6) inside the rock rim,
+## walled round its edge, with four pillars 4 tiles in from each corner. Reached only by entering the tower.
+func _carve_arena() -> void:
+	var a0 := AR
+	var n := AR_N
+	for y in range(a0.y, a0.y + n):
+		for x in range(a0.x, a0.x + n):
+			var i := idx(x, y)
+			var inner := x > a0.x and x < a0.x + n - 1 and y > a0.y and y < a0.y + n - 1
+			var pillar := (x - a0.x == 4 or x - a0.x == n - 5) and (y - a0.y == 4 or y - a0.y == n - 5)
+			var open := inner and not pillar
+			rock[i] = 0 if open else 1
+			solid[i] = 0 if open else 1
+			layer.set_cell(Vector2i(x, y), 0, Vector2i(Tile.TOWN if open else Tile.WALL, 0))
 
 
 ## Fixed lords sit 24 tiles out at a clock position (defense.js fbCell: round(24 × RS / 2.15)).

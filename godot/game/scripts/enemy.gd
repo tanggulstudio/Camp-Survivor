@@ -40,6 +40,8 @@ var thief := false             # night task: runs for the fire and steals gold
 var totem := false             # night task: summons goblins until broken
 var small := false             # split goblin (Splitting Night)
 var fb := ""                   # forest lord id (boar / wolf / toad / crystal)
+var arena := false             # Challenge Tower monster: chases across the whole arena
+var gatekeeper := false        # the tower's chief on every fifth floor
 var fb_lv := 1
 var fb_t := 0.0                # seconds to the next slam
 var slam := {}                 # {p, t} while a slam is coming down
@@ -222,7 +224,27 @@ func _wild_ai(dt: float, slow_f: float) -> void:
 	var p: Player = game.player
 	var T := WorldMap.T
 	var dp := 1e9 if p.dead > 0.0 else position.distance_to(p.position)
-	if dp < float(st.get("aggro", 0)) * T and p.position.distance_to(home) < 11.0 * T:
+	var ag := 40.0 if arena else float(st.get("aggro", 0))
+	var ls := 99.0 if arena else 1.0
+	# imps and wisps keep their distance and shoot
+	if (t == "imp" or t == "wisp" or t == "cinder") and dp < ag * T and p.position.distance_to(home) < 12.0 * T * ls:
+		face = (p.position - position).angle()
+		if dp < 3.5 * T:
+			_move_to(position - (p.position - position), spd * slow_f, dt)
+		elif dp > 5.0 * T:
+			_move_to(p.position, spd * slow_f, dt)
+		face = (p.position - position).angle()
+		if cd <= 0.0:
+			cd = float(st.get("cd", 1))
+			game.shots.enemy_arrow(position, p.position, "p", float(st.get("dmg", 5)) * m)
+		return
+	if arena and t == "archer" and dp < 6.0 * T and dp > 2.5 * T:
+		face = (p.position - position).angle()
+		if cd <= 0.0:
+			cd = float(st.get("cd", 1)) * 1.2
+			game.shots.enemy_arrow(position, p.position, "p", float(st.get("dmg", 5)) * m)
+		return
+	if dp < ag * T and p.position.distance_to(home) < 11.0 * T * ls:
 		face = (p.position - position).angle()
 		if dp < r * sz + 16.0:
 			if cd <= 0.0:
@@ -323,7 +345,7 @@ func _draw() -> void:
 	draw_circle(e + Vector2(3, -2), 1.8, Color("#ffe08a"))
 	if poison > 0.0:
 		draw_arc(Vector2.ZERO, rad + 1.5, 0.0, TAU, 16, Color(1.0, 0.55, 0.2, 0.7), 1.5)
-	if thief or totem or fb != "":
+	if thief or totem or fb != "" or gatekeeper:
 		_draw_tag(rad)
 		return
 	if hp < max_hp:
@@ -347,6 +369,12 @@ func _draw_tag(rad: float) -> void:
 		y = -rad - 22.0
 		bw = 48.0
 		bc = Color("#ff6a4a")
+	elif gatekeeper:
+		txt = Data.L3("탑의 수문장", "Tower Gatekeeper", "塔的守门人")
+		col = Color("#ffd27a")
+		y = -rad - 22.0
+		bw = 48.0
+		bc = Color("#ff6a4a")
 	elif thief:
 		txt = Data.L3("도둑", "Thief", "小偷")
 		col = Color("#ffd23a")
@@ -357,13 +385,13 @@ func _draw_tag(rad: float) -> void:
 		y = -rad - 16.0
 		bw = 36.0
 		bc = Color("#c8a0ff")
-	var sz2 := 12 if fb != "" else 11
+	var sz2 := 12 if fb != "" or gatekeeper else 11
 	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz2).x
 	draw_string(f, Vector2(-tw / 2 + 1, y + 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz2, Color(0, 0, 0, 0.6))
 	draw_string(f, Vector2(-tw / 2, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz2, col)
 	if bw > 0.0:
-		var by := y + (4.0 if fb != "" else 3.0)
-		var bh := 4.0 if fb != "" else 3.0
+		var by := y + (3.0 if totem else 4.0)
+		var bh := 3.0 if totem else 4.0
 		draw_rect(Rect2(-bw / 2, by, bw, bh), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(-bw / 2, by, bw * maxf(0.0, hp / max_hp), bh), bc)
 	if not slam.is_empty():

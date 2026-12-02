@@ -42,6 +42,9 @@ func step(dt: float, phase: String) -> void:
 	else:
 		_move(dt)
 		_auto_attack(dt)
+		var rg: float = game.gear.sum("regen")
+		if rg > 0.0:
+			hp = minf(pmax(), hp + rg * dt)
 		if phase == "day":
 			hp = minf(pmax(), hp + 2.0 * dt)
 	wake = maxf(0.0, wake - dt)
@@ -53,19 +56,19 @@ func step(dt: float, phase: String) -> void:
 	queue_redraw()
 
 
-## pMax: (base + weapon HP) × class passives / forms.
+## pMax: (base + weapon HP + gear HP) × class passives / forms.
 func pmax() -> float:
-	var v := roundf(max_hp + game.cls.weapon_hp())
+	var v := roundf(max_hp + game.cls.weapon_hp() + game.gear.sum("hp"))
 	return roundf(v * game.cls.max_mul())
 
 
 ## pSpd and pDef with the class wrappers.
 func pspd() -> float:
-	return spd * game.cls.spd_mul()
+	return spd * (1.0 + game.gear.sum("spd")) * game.cls.spd_mul()
 
 
 func pdef() -> float:
-	return game.cls.def_add()
+	return game.gear.sum("def") + game.cls.def_add()
 
 
 func _move(dt: float) -> void:
@@ -171,7 +174,7 @@ func _attack(e: Enemy, wc: String) -> void:
 
 ## pAtk: (base + class weapon) × class multipliers (tier, passives, greed / fury, buffs, forms, skill power).
 func attack_power() -> float:
-	return (dmg + game.cls.weapon_atk()) * game.cls.atk_mul()
+	return (dmg + game.cls.weapon_atk() + game.gear.sum("atk")) * game.cls.atk_mul()
 
 
 ## net.js hurtPlayer. Defense has no wood or stone to lose, so falling only costs time.
@@ -180,10 +183,17 @@ func hurt(d: float) -> void:
 		return
 	hurt_t = 0.14
 	d *= game.cls.hurt_mul()
-	d *= 100.0 / (100.0 + pdef() * 8.0)
+	d *= 100.0 / (100.0 + pdef() * 8.0) * (1.0 - game.gear.sum("dr"))
 	hp -= d
 
 	game.fx.float_text(position + Vector2(0, -18), "-" + str(roundi(d)), Color("#ff9a8a"))
+	if hp <= 0.0 and game.tower.active():
+		# net.js: falling in the tower only throws you out, at half HP
+		hp = roundf(pmax() * 0.5)
+		game.tower.leave(Data.L3("으윽… %d층에서 탑 밖으로 밀려났다 · 최고 기록 %d층" % [game.tower.flr, game.tower.best],
+			"Ugh... thrown out of the tower on floor %d · best %d" % [game.tower.flr, game.tower.best],
+			"呜……在第%d层被赶出了塔 · 最高纪录 %d层" % [game.tower.flr, game.tower.best]))
+		return
 	if hp <= 0.0:
 		hp = 0.0
 		dead = Rules.RESPAWN

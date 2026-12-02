@@ -33,6 +33,9 @@ const START_STONES := 2
 @onready var allies: Allies = $Allies
 @onready var nights: Nights = $Nights
 @onready var lords: Lords = $Lords
+@onready var gear: Gear = $Gear
+@onready var shops: Shops = $Shops
+@onready var tower: Tower = $Tower
 
 var director: RoundDirector
 var touch_ui: TouchUI
@@ -40,8 +43,8 @@ var gold := START_GOLD
 var estone := START_STONES
 var soul := 0
 var kills := 0
-var tokens := 0                 # tower tokens from the bestiary (spent in stage 5)
-var tickets := 0                # tower tickets from bosses and lords (stage 5 tower)
+var tokens := 0                 # tower tokens (bestiary, tower floors), spent in the tower's token shop
+var tickets := 0                # tower tickets from bosses and lords, one per tower entry
 var phit := false               # true while the hero's own attack or skill lands (nights.js PHIT)
 var codex := {}                 # kills per monster
 var codex_r := {}               # bestiary rank per monster (each +5 % damage)
@@ -71,6 +74,9 @@ var _econ_test := false
 var _fight_t := 0.0
 var _hunt_day := 0
 var _auto_aug_t := 0.0
+var _s5_test := false
+var _s5_top := 5
+var _floor_t := 0.0
 
 
 func _ready() -> void:
@@ -87,6 +93,9 @@ func _ready() -> void:
 	allies.game = self
 	nights.game = self
 	lords.game = self
+	gear.game = self
+	shops.game = self
+	tower.game = self
 	director = RoundDirector.new()
 	director.game = self
 	add_child(director)
@@ -131,6 +140,8 @@ func _start(c: String) -> void:
 		get_tree().create_timer(1.0).timeout.connect(func(): nights.open_aug())
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
+	if _s5_test:
+		_stage5()
 
 
 func pick_class(c: String) -> void:
@@ -167,6 +178,10 @@ func _parse_args() -> void:
 			_lvl_arg = int(a.trim_prefix("--lvl="))
 		elif a.begins_with("--hunt="):
 			_hunt_day = int(a.substr(7))
+		elif a.begins_with("--s5"):
+			_s5_test = true
+			if a.begins_with("--s5="):
+				_s5_top = int(a.substr(5))
 		elif a == "--econ":
 			_econ_test = true
 		elif a == "--aug":
@@ -201,19 +216,37 @@ func _process(dt: float) -> void:
 		if _auto_aug_t > 0.4:
 			_auto_aug_t = 0.0
 			hud.pick_aug_slot(0)
+	if _rounds > 0 and hud.shop_open() and hud.shop.mode == "floor":
+		_snap("tower_floor%d_card" % tower.flr)
+		_floor_t += dt
+		if _floor_t > 0.6:
+			_floor_t = 0.0
+			if tower.flr < _s5_top:
+				tower.next_floor()
+			else:
+				hud.shop.close()
+				_snap("tower_left")
+				print("[tower] left best=%d tokens=%d gold=%d stones=%d souls=%d bag=%s" % [tower.best, tokens, gold, estone, soul, gear.inv])
 	if _rounds > 0 and not menu_open():
 		_autopilot(dt)
 	if director.phase != "over" and not menu_open() and cls.cls != "":
-		director.tick(dt)
-		core.step(dt, director.phase, director.day)
+		# update.js: time outside stands still while the hero climbs the tower (solo)
+		if not tower.active():
+			director.tick(dt)
+			core.step(dt, director.phase, director.day)
 		player.step(dt, director.phase)
 		cls.tick(dt)
-		nights.tick(dt)
-		lords.tick(dt)
+		if not tower.active():
+			nights.tick(dt)
+			lords.tick(dt)
+		tower.tick(dt)
+		shops.tick(dt)
+		gear.step(dt)
 		allies.step(dt)
 		shots.step(dt)
 		for e in enemies.get_children():
-			if e is Enemy and not e.dead:
+			# outside the arena everything stands still while the hero is in the tower
+			if e is Enemy and not e.dead and (e.arena or not tower.active()):
 				e.step(dt)
 		_separate()
 	if not menu_open():
@@ -273,7 +306,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 				hud.toggle_panel()
 				return
 			KEY_ESCAPE:
-				hud.close_panel()
+				hud.close_any()
+				return
+			KEY_I:
+				if hud.shop_open() and hud.shop.mode == "bag":
+					hud.close_shop()
+				elif not menu_open():
+					hud.open_shop("bag")
 				return
 		if menu_open():
 			return
@@ -293,6 +332,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 				cls.cast(2)
 			KEY_V:
 				cls.cast(3)
+			KEY_F, KEY_SPACE:
+				shops.open_talk()
+			KEY_X:
+				shops.throw_bomb()
 			KEY_F1:
 				_spawn_test(5)
 	elif ev is InputEventJoypadButton and ev.pressed:
@@ -301,6 +344,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 		match ev.button_index:
 			JOY_BUTTON_DPAD_UP:
 				director.start_night()
+			JOY_BUTTON_A:
+				shops.open_talk()
+			JOY_BUTTON_B:
+				shops.throw_bomb()
 			JOY_BUTTON_X:
 				cls.cast(0)
 			JOY_BUTTON_Y:
@@ -409,7 +456,8 @@ func _on_enemy_died(e: Enemy) -> void:
 	add_gold(Rules.kill_gold(Data.kill_gold(e.t), day), e.position + Vector2(10, -26))
 	kills += 1
 	gold += _codex_kill(e.t)
-	player.gain_xp(float(e.st.get("xp", 1)) * xp_mul())
+	# net.js: tower monsters give XP × (1 + floor × 0.05)
+	player.gain_xp(float(e.st.get("xp", 1)) * xp_mul() * (1.0 + tower.flr * 0.05 if e.arena else 1.0))
 	var drops: Array = []
 	match e.t:
 		"shard":
@@ -528,7 +576,9 @@ func _autopilot(dt: float) -> void:
 		if d.day == 2 and d.t > 1.5:
 			_snap("r2_day_preview")
 		# wait for the morning upgrade pick (it opens 1.4 real seconds after dawn)
-		if d.t > 6.0 and not (d.day == _hunt_day and d.t < 90.0 and _hunt_target() != null):
+		if tower.active():
+			pass
+		elif d.t > 6.0 and not (d.day == _hunt_day and d.t < 90.0 and _hunt_target() != null):
 			_spend()
 			_snap("r%d_day" % d.day)
 			d.start_night()
@@ -547,6 +597,22 @@ func _autopilot(dt: float) -> void:
 			if dd < best:
 				best = dd
 				tgt = e.position
+	if tower.active():
+		# fight inside the arena: chase the nearest tower monster
+		tgt = tower.center()
+		best = INF
+		for e in live_enemies():
+			if e.arena and player.position.distance_to(e.position) < best:
+				best = player.position.distance_to(e.position)
+				tgt = e.position
+		if best < 3.0 * WorldMap.T:
+			_snap("tower_fight%d" % tower.flr)
+		var tv := tgt - player.position
+		Controls.touch_vec = tv.normalized() if tv.length() > 30.0 else Vector2.ZERO
+		if best < 5.0 * WorldMap.T:
+			for i in 4:
+				cls.cast(i)
+		return
 	var lord := _hunt_target() if d.phase == "day" and d.day == _hunt_day else null
 	if lord:
 		tgt = lord.position
@@ -616,6 +682,73 @@ func _hunt_target() -> Enemy:
 		if e.fb != "" and (best == null or e.position.distance_to(player.position) < best.position.distance_to(player.position)):
 			best = e
 	return best
+
+
+## Stage 5 check on day 1: walk up to each shop, open it, buy, try the bag and a bomb, then climb the tower
+## (the autopilot fights each floor; the floor card goes on to --s5=N and then leaves).
+func _stage5() -> void:
+	gold += 6000
+	estone += 40
+	tickets += 2
+	var wait := func(t: float) -> void:
+		await get_tree().create_timer(t, false, false, true).timeout
+	await wait.call(1.5)
+	var _rounds0 := _rounds
+	_rounds = 0          # hold the autopilot while shopping
+	for k in Shops.NPCS.size():
+		var id: String = Shops.NPCS[k][0]
+		player.position = shops.npc_pos(k) + Vector2(0, 1.2 * WorldMap.T)
+		await wait.call(0.4)
+		if id == "smith":
+			await _snap("talk_label")
+		shops.open_talk()
+		await wait.call(0.4)
+		await _snap("shop_" + id)
+		match id:
+			"smith":
+				var wo := gear.weapon_offer()
+				if not wo.is_empty():
+					gear.buy(wo[0], wo[1])
+				for sl in ["head", "body", "hands", "feet", "neck", "acc", "acc"]:
+					var b := gear.best_buy(sl)
+					if b != "":
+						gear.buy(b, gear.buy_price(b))
+				for sl in Gear.SLOTS:
+					if gear.eq[sl] != "":
+						gear.enhance(gear.eq[sl])
+			"shop":
+				shops.buy("shop", "bomb")
+				shops.buy("shop", "stone")
+			"gem":
+				shops.buy("gem", "gem_atk")
+				shops.buy("gem", "gem_hp")
+			"inn":
+				shops.buy("inn", "guard")
+			"altar":
+				shops.buy("altar", "soul")
+		hud.shop.render()
+		await wait.call(0.3)
+		await _snap("shop_" + id + "_after")
+		hud.close_any()
+	print("[shop] eq=%s weapon=%s gems=%s bombs=%d guards=%d atk=%.1f pmax=%d def=%.1f spd=%.0f gold=%d stones=%d souls=%d" % [gear.eq, cls.wid, shops.gems,
+		shops.bombs, nights.guards, player.attack_power(), player.pmax(), player.pdef(), player.pspd(), gold, estone, soul])
+	gear.drop_rare(player.position + Vector2(40, 0))
+	await wait.call(1.5)
+	hud.open_shop("bag")
+	await wait.call(0.4)
+	await _snap("bag")
+	hud.close_any()
+	_spawn_test(3)
+	await wait.call(0.3)
+	shops.throw_bomb()
+	await wait.call(0.3)
+	await _snap("bomb")
+	player.position = shops.npc_pos(4) + Vector2(0, 1.2 * WorldMap.T)
+	await wait.call(0.3)
+	hud.open_shop("tower")
+	await wait.call(0.3)
+	tower.enter(1)
+	_rounds = _rounds0
 
 
 ## Economy check: upgrade to +5, fuse, bless, earn the promotion token and promote twice.

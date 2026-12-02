@@ -1,0 +1,182 @@
+## Shops — the town shops of the Defense build (classes.js dShopItems / dBuy / dPrice, DSHOP_N), the jeweler's
+## permanent gems (added to the class passives, classes.js pv) and bombs (combat.js throwBomb / bombBlast).
+## Prices that grow: stones ×1.08, gems ×1.4, guards ×2, souls ×1.5 per purchase.
+## The smith's gear lives in Gear, the tower's token shop in Tower.
+class_name Shops
+extends Node2D
+
+## Town NPC spots (world.js NPCS: dx, dy) and what each opens.
+const NPCS := WorldMap.NPCS
+
+var game: Node
+var buys := {}                # price key -> times bought
+var gems := {}                # gem -> level
+var bombs := 0
+var bomb_cd := 0.0
+var talk := ""                # the shop in reach (update.js S.talk)
+
+
+static func shop_name(id: String) -> Array:
+	match id:
+		"smith": return [Data.L3("대장장이", "Blacksmith", "铁匠"), Data.L3("무기·방어구·신발·장신구 판매, 장비 강화", "Weapons, armor, boots and accessories; gear upgrades", "出售武器、防具、鞋子、饰品；强化装备")]
+		"shop": return [Data.L3("잡화점", "General Store", "杂货店"), Data.L3("물약·수리 키트·폭탄·강화석", "Potions, repair kits, bombs, stones", "药水、修理包、炸弹、强化石")]
+		"gem": return [Data.L3("보석상", "Jeweler", "珠宝商"), Data.L3("영구 보석: 살수록 계속 강해져요", "Permanent gems that keep stacking", "永久宝石：越买越强")]
+		"inn": return [Data.L3("여관", "Inn", "旅馆"), Data.L3("휴식과 경비병 고용", "Rest and hire guards", "休息与雇佣守卫")]
+		"altar": return [Data.L3("태양의 제단", "Sun Altar", "太阳祭坛"), Data.L3("화톳불 축복과 보스의 혼", "Campfire blessing and boss souls", "篝火祝福与首领之魂")]
+		_: return [Data.L3("도전의 탑", "Challenge Tower", "挑战之塔"), ""]
+
+
+func npc_pos(k: int) -> Vector2:
+	return Vector2((WorldMap.CX + NPCS[k][1] + 0.5) * WorldMap.T, (WorldMap.CY + NPCS[k][2] + 0.5) * WorldMap.T)
+
+
+## update.js S.talk = nearTalk(1.9 tiles): the shop the hero stands next to, or "".
+func near() -> String:
+	var p: Player = game.player
+	var best := ""
+	var bd := 1.9 * WorldMap.T
+	for k in NPCS.size():
+		var d := p.position.distance_to(npc_pos(k))
+		if d < bd:
+			bd = d
+			best = NPCS[k][0]
+	return best
+
+
+func price(k: String, base: float, grow: float) -> int:
+	return roundi(base * pow(grow, buys.get(k, 0)))
+
+
+## Gems add to the class passive of the same name (classes.js pv: gems[k] × GEMS[k].v).
+func gem_v(k: String) -> float:
+	var G: Dictionary = Data.get_table("gems").get(k, {})
+	return gems.get(k, 0) * float(G.get("v", 0)) if not G.is_empty() else 0.0
+
+
+## The rows of a town shop: {k, n, d, g, off}.
+func items(id: String) -> Array:
+	var d: int = game.director.day
+	var p: Player = game.player
+	var core: Campfire = game.core
+	var L := []
+	match id:
+		"shop":
+			L.append({"k": "potion", "n": Data.L3("회복 물약", "Healing Potion", "治疗药水"), "d": Data.L3("지금 체력 60% 회복", "Heal 60% HP now", "立即回复60%生命"), "g": 15 + d * 2})
+			L.append({"k": "kit", "n": Data.L3("화톳불 수리 키트", "Campfire Repair Kit", "篝火修理包"), "d": Data.L3("화톳불 30% 회복", "Heal the campfire 30%", "篝火回复30%"), "g": 40 + d * 4, "off": core.hp >= core.max_hp})
+			L.append({"k": "bomb", "n": Data.L3("폭탄 3개", "3 Bombs", "3个炸弹"), "d": Data.L3("X키로 던져요", "Throw with X", "按X投掷"), "g": 30 + d})
+			L.append({"k": "stone", "n": Data.L3("강화석", "Upgrade Stone", "强化石") + " ×2", "d": Data.L3("무기 강화 재료. 살 때마다 조금씩 비싸져요", "Weapon upgrade material. Price rises each time", "武器强化材料。每次购买略微涨价"), "g": price("stone", 30, 1.08)})
+		"gem":
+			var G: Dictionary = Data.get_table("gems")
+			for k in G:
+				var lv: int = gems.get(k, 0)
+				var mx: bool = G[k].has("max") and lv >= int(G[k]["max"])
+				L.append({"k": "gem_" + k, "n": G[k]["n"] + " Lv %d" % lv + (" (MAX)" if mx else ""),
+					"d": ClassSys.pk_text(k, snappedf(float(G[k]["v"]) * (lv + 1), 0.001)) + Data.L3(" (영구, 계속 올릴 수 있어요)", " (permanent, stackable)", "（永久，可叠加）"),
+					"g": price("gem_" + k, 100, 1.4), "off": mx})
+		"inn":
+			L.append({"k": "rest", "n": Data.L3("휴식", "Rest", "休息"), "d": Data.L3("체력을 모두 채워요", "Restore full HP", "回满生命"), "g": 10 + d, "off": p.hp >= p.pmax()})
+			var gs: int = game.nights.guards
+			L.append({"k": "guard", "n": Data.L3("경비병 고용", "Hire a Guard", "雇佣守卫") + " (%d/3)" % gs, "d": Data.L3("계속 곁에서 싸우는 경비병 (최대 3명)", "A guard who fights beside you for good (up to 3)", "永久并肩作战的守卫（最多3名）"), "g": price("guard", 150, 2), "off": gs >= 3})
+		"altar":
+			var cs: ClassSys = game.cls
+			L.append({"k": "bless", "n": Data.L3("화톳불 축복", "Campfire Blessing", "篝火祝福") + (" Lv %d" % cs.bless if cs.bless > 0 else ""), "d": Data.L3("화톳불 최대 체력 +12%, 내 공격력 +3%", "+12% campfire max HP, +3% ATK", "篝火最大生命+12%，攻击+3%"), "g": cs.bless_cost()})
+			L.append({"k": "soul", "n": Data.L3("보스의 혼", "Boss Soul", "首领之魂") + " ×1", "d": Data.L3("금화로 보스의 혼을 사요. 살 때마다 비싸져요", "Buy a boss soul with gold. Price rises each time", "用金币购买首领之魂。每次涨价"), "g": price("soul", 400, 1.5)})
+	return L
+
+
+func buy(id: String, k: String) -> void:
+	var it := {}
+	for o in items(id):
+		if o["k"] == k:
+			it = o
+	if it.is_empty() or it.get("off", false) or game.gold < it["g"]:
+		return
+	game.gold -= it["g"]
+	buys[k] = buys.get(k, 0) + 1
+	var p: Player = game.player
+	var core: Campfire = game.core
+	match k:
+		"potion": p.hp = minf(p.pmax(), p.hp + p.pmax() * 0.6)
+		"kit":
+			var h := core.max_hp * 0.3
+			core.hp = minf(core.max_hp, core.hp + h)
+			game.fx.float_text(core.position + Vector2(0, -30), "+%d" % roundi(h), Color("#a8ff9a"))
+		"bomb": bombs += 3
+		"stone": game.estone += 2
+		"rest": p.hp = p.pmax()
+		"guard": game.nights.guards += 1
+		"bless":
+			game.gold += it["g"]      # do_bless takes the gold itself
+			game.cls.do_bless()
+		"soul": game.soul += 1
+		_:
+			if k.begins_with("gem_"):
+				var g := k.substr(4)
+				gems[g] = gems.get(g, 0) + 1
+				p.hp = minf(p.hp, p.pmax())
+
+
+## X: throw a bomb at the nearest foe within 6 tiles (else 3.2 tiles ahead); 1.9-tile blast for ATK × 2.5 + 25.
+func throw_bomb() -> void:
+	var p: Player = game.player
+	if p.dead > 0.0 or game.menu_open() or game.director.phase == "over":
+		return
+	if bombs <= 0:
+		game.toast(Data.L3("폭탄이 없어요. 잡화점에서 살 수 있어요", "No bombs. Buy them at the general store", "没有炸弹。可以在杂货店购买"), 2.4)
+		return
+	if bomb_cd > 0.0:
+		return
+	bomb_cd = 0.6
+	bombs -= 1
+	var tg: Enemy = null
+	var td := 6.0 * WorldMap.T
+	for e in game.live_enemies():
+		var dd: float = e.position.distance_to(p.position)
+		if dd < td:
+			td = dd
+			tg = e
+	var to := tg.position if tg else p.position + Vector2.from_angle(p.face) * 3.2 * WorldMap.T
+	game.shots.throw_bomb(p.position + Vector2(0, -8), to)
+
+
+func tick(dt: float) -> void:
+	bomb_cd = maxf(0.0, bomb_cd - dt)
+	var t := near() if not game.tower.active() else ""
+	if t != talk:
+		talk = t
+	queue_redraw()
+
+
+## F / Space / the pad's A, or a tap within 3.2 tiles: open the shop in reach.
+func open_talk() -> bool:
+	if talk == "":
+		return false
+	game.hud.open_shop("tower" if talk == "tower" else talk)
+	return true
+
+
+const HUT := {"shop": "#c98a4a", "smith": "#8a8f99", "gem": "#7a5ac9", "inn": "#b0623a", "tower": "#6a6a8a", "altar": "#e0b84a"}
+
+
+## Placeholder huts (no art yet): a coloured stall with its sign, and "F · name" over the one in reach.
+func _draw() -> void:
+	var T := float(WorldMap.T)
+	var font := ThemeDB.fallback_font
+	for k in NPCS.size():
+		var id: String = NPCS[k][0]
+		var c := npc_pos(k)
+		var col := Color(HUT[id])
+		draw_rect(Rect2(c - Vector2(T * 0.45, T * 0.3), Vector2(T * 0.9, T * 0.75)), col.darkened(0.35))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-T * 0.6, -T * 0.25), c + Vector2(T * 0.6, -T * 0.25), c + Vector2(0, -T * 0.8)]), col)
+		if id == "tower":
+			draw_rect(Rect2(c - Vector2(T * 0.22, T * 1.3), Vector2(T * 0.44, T * 1.05)), col.lightened(0.1))
+		var nm: String = shop_name(id)[0]
+		var big := id == talk
+		var txt := ("F · " + nm) if big else nm
+		var fs := 13 if big else 10
+		var y := -2.05 * T if big else -0.95 * T
+		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if big:
+			draw_rect(Rect2(c + Vector2(-w / 2 - 6, y - fs - 3), Vector2(w + 12, fs + 9)), Color(0, 0, 0, 0.65))
+		draw_string_outline(font, c + Vector2(-w / 2, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.8))
+		draw_string(font, c + Vector2(-w / 2, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#ffd27a") if big else Color("#f0eedf"))

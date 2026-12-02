@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world_map.gd" id="2"]
@@ -11,6 +11,9 @@
 [ext_resource type="Script" path="res://scripts/allies.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/nights.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/lords.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/gear.gd" id="12"]
+[ext_resource type="Script" path="res://scripts/shops.gd" id="13"]
+[ext_resource type="Script" path="res://scripts/tower.gd" id="14"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -30,6 +33,12 @@ script = ExtResource("10")
 [node name="Lords" type="Node" parent="."]
 script = ExtResource("11")
 
+[node name="Shops" type="Node2D" parent="."]
+script = ExtResource("13")
+
+[node name="Tower" type="Node" parent="."]
+script = ExtResource("14")
+
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="Allies" type="Node2D" parent="."]
@@ -37,6 +46,9 @@ script = ExtResource("9")
 
 [node name="Player" type="Node2D" parent="."]
 script = ExtResource("4")
+
+[node name="Gear" type="Node2D" parent="."]
+script = ExtResource("12")
 
 [node name="Shots" type="Node2D" parent="."]
 script = ExtResource("5")

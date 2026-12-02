@@ -15,6 +15,7 @@ const ENEMY := {
 	"yeti": ["설인", "Yeti", "雪人"],
 	"wisp": ["얼음 정령", "Ice Wisp", "冰之鬼火"],
 	"bat": ["박쥐", "Bat", "蝙蝠"],
+	"mimic": ["미믹", "Mimic", "宝箱怪"],
 	"chief": ["고블린 족장", "Goblin Chief", "哥布林酋长"],
 	"hydra": ["독늪 히드라", "Swamp Hydra", "沼泽九头蛇"],
 	"golem": ["수정 골렘", "Crystal Golem", "水晶魔像"],

@@ -72,8 +72,8 @@ func tick(dt: float) -> void:
 					p.hurt(float(e.st.get("dmg", 5)) * e.m * 1.8)
 
 
-## killEnemy wrapper: level up, back in 2 rounds; stones 3 + lv, a soul, 40·lv·(1 + day × 0.1) gold.
-## (The gear it also drops in the web build comes with the shops in stage 5.)
+## killEnemy wrapper: level up, back in 2 rounds; stones 3 + lv, a soul, 40·lv·(1 + day × 0.1) gold,
+## a tower-style gear roll for floor min(60, 4 + 5·lv + day / 3), and from Lv 2 a set piece (or 30 gold).
 func on_kill(e: Enemy) -> void:
 	if e.fb == "":
 		return
@@ -88,6 +88,9 @@ func on_kill(e: Enemy) -> void:
 	game.estone += es
 	game.soul += 1
 	game.gold += g
+	game.gear.tower_drop(mini(60, 4 + lv * 5 + game.director.day / 3), e.position)
+	if lv >= 2:
+		game.gear.drop_rare(e.position)
 	game.fx.ring(e.position, 60.0, Color("#ffe08a"), 0.5)
 	if game._rounds > 0:
 		print("[lord] %s lv%d killed day=%d stones+%d soul+1 gold+%d next lv%d at day %d" % [e.fb, lv, game.director.day, es, g, s["lv"], s["at"]])

@@ -25,9 +25,13 @@ var over: Control
 var over_text: Label
 var restart_btn: Button
 var cls_btn: Button
+var bag_btn: Button
+var bomb_btn: Button
+var talk_btn: Button
 var skillbar: Control
 var pick: PickScreen
 var panel: ClassPanel
+var shop: ShopPanel
 var aug: AugScreen
 var minimap: Minimap
 
@@ -57,6 +61,12 @@ func _ready() -> void:
 	fast_btn.pressed.connect(func(): game.toggle_fast())
 	cls_btn = _button()
 	cls_btn.pressed.connect(toggle_panel)
+	bag_btn = _button()
+	bag_btn.pressed.connect(func(): open_shop("bag"))
+	bomb_btn = _button()
+	bomb_btn.pressed.connect(func(): game.shops.throw_bomb())
+	talk_btn = _button()
+	talk_btn.pressed.connect(func(): game.shops.open_talk())
 	skillbar = Control.new()
 	skillbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skillbar.draw.connect(_draw_skills)
@@ -64,6 +74,8 @@ func _ready() -> void:
 	_build_over()
 	panel = ClassPanel.new()
 	add_child(panel)
+	shop = ShopPanel.new()
+	add_child(shop)
 	minimap = Minimap.new()
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(minimap)
@@ -216,7 +228,7 @@ func show_over(text: String) -> void:
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, aug, panel, pick]:
+	for n in [over, aug, panel, shop, pick]:
 		move_child(n, get_child_count() - 1)
 
 
@@ -230,7 +242,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return pick.visible or panel.visible or aug.visible
+	return pick.visible or panel.visible or aug.visible or shop.visible
 
 
 func aug_open() -> bool:
@@ -261,6 +273,41 @@ func close_panel() -> void:
 	panel.close()
 
 
+## Town shops, the tower, the bag (I) and the tower's floor card share one window (ShopPanel).
+func open_shop(m: String) -> void:
+	if game.cls.cls == "" or game.director.phase == "over" or pick.visible or aug.visible:
+		return
+	panel.close()
+	shop.game = game
+	shop.open_mode(m)
+
+
+func close_shop() -> void:
+	if shop.mode != "floor":
+		shop.visible = false
+
+
+func shop_open() -> bool:
+	return shop.visible
+
+
+func open_floor(_t: Tower) -> void:
+	open_shop("floor")
+
+
+func close_floor() -> void:
+	if shop.mode == "floor":
+		shop.visible = false
+
+
+## Esc: close whichever window is up (on the floor card that means leaving the tower).
+func close_any() -> void:
+	if shop.visible:
+		shop.close()
+	else:
+		panel.close()
+
+
 func toggle_panel() -> void:
 	if panel.visible:
 		close_panel()
@@ -279,13 +326,21 @@ func refresh() -> void:
 	fast_btn.text = ">> 2×" if game.fast else "> 1×"
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
+	bag_btn.visible = cls_btn.visible
+	bag_btn.text = Data.L3("가방 (I)", "Bag (I)", "背包 (I)")
+	bomb_btn.visible = cls_btn.visible and game.shops.bombs > 0
+	bomb_btn.text = Data.L3("폭탄 (X) ×%d", "Bomb (X) ×%d", "炸弹 (X) ×%d") % game.shops.bombs
+	talk_btn.visible = cls_btn.visible and game.shops.talk != ""
+	talk_btn.text = "F · " + Shops.shop_name(game.shops.talk)[0] if talk_btn.visible else ""
+	if game.tower.active():
+		night_btn.visible = false
 	minimap.game = game
 	minimap.visible = game.cls.cls != ""
 	var mm := 120.0 if s.x >= 700.0 else 96.0
 	minimap.size = Vector2(mm, mm)
 	minimap.position = Vector2(right - mm, 44)
 	var y := 44.0 + mm + 10.0
-	for b in [night_btn, fast_btn, cls_btn]:
+	for b in [talk_btn, night_btn, fast_btn, cls_btn, bag_btn, bomb_btn]:
 		if not b.visible:
 			continue
 		b.size = Vector2.ZERO
@@ -297,9 +352,9 @@ func refresh() -> void:
 			"Press and drag anywhere to move · Attacks the nearest foe on its own",
 			"按住屏幕拖动来移动 · 自动攻击最近的敌人")
 	else:
-		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
-			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · K class · N call night · = night 2× · F2 language",
-			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
+			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
+			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
 	skillbar.size = Vector2(4 * 132.0, 44)
@@ -382,7 +437,7 @@ func _draw_card() -> void:
 	var rx := s.x - 16 - rw - card.position.x
 	card.draw_rect(Rect2(rx - 10, 0, rw + 20, 34), PANEL)
 	card.draw_string(f, Vector2(rx, 23), res, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
-	if d.phase == "day":
+	if d.phase == "day" and not game.tower.active():
 		_edge_marker(d)
 
 

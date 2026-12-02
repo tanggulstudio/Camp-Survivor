@@ -31,6 +31,11 @@ func shoot(from: Vector2, e: Enemy, dmg: float, kind: String, extra := {}) -> vo
 	_pa.append(a)
 
 
+## Hand-thrown bomb (combat.js throwBomb / bombBlast): lands in 0.55 s, 1.9 tiles, ATK × 2.5 + 25.
+func throw_bomb(from: Vector2, to: Vector2) -> void:
+	_bombs.append({"s": from, "to": to, "t": 0.0, "dur": 0.55, "bomb": true})
+
+
 func fire_bomb(from: Vector2, to: Vector2) -> void:
 	_bombs.append({"s": from, "to": to, "t": 0.0, "dur": maxf(0.18, from.distance_to(to) / 620.0)})
 
@@ -91,7 +96,10 @@ func step(dt: float) -> void:
 	for b in _bombs:
 		b["t"] += dt
 		if b["t"] >= b["dur"]:
-			_fire_blast(b["to"])
+			if b.get("bomb", false):
+				_bomb_blast(b["to"])
+			else:
+				_fire_blast(b["to"])
 		else:
 			keep4.append(b)
 	_bombs = keep4
@@ -156,6 +164,15 @@ func _land2(a: Dictionary) -> bool:
 			if a["kind"] == "parrow":
 				game.player_hit(e, dm)
 	return false
+
+
+func _bomb_blast(at: Vector2) -> void:
+	var R := 1.9 * WorldMap.T
+	var dm: float = game.player.attack_power() * 2.5 + 25.0
+	for e in game.live_enemies():
+		if e.position.distance_to(at) < R + e.r:
+			e.hit(dm)
+	game.fx.ring(at, R, Color("#ffb04a"), 0.45)
 
 
 func _fire_blast(at: Vector2) -> void:
