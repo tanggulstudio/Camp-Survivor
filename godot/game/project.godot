@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.7")
 
 [autoload]
 
+UiFont="*res://autoload/ui_font.gd"
 Data="*res://autoload/data.gd"
 Controls="*res://autoload/controls.gd"
 
