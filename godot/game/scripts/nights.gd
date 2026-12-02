@@ -13,8 +13,8 @@ var aug := {}                 # upgrade id -> times taken
 var irate := 0.0              # extra interest rate (Compound Interest)
 var extra_aug := 0            # chapter mornings: one more pick
 var mods_enemy := 1.0         # Devil's Deal: +10 % monsters each
-var wall_hp := 1.0            # Reinforced Walls / Venom Spikes: kept like the web, no walls or traps to use them yet
-var spike := 1.0
+var wall_hp := 1.0            # S.mods.wallHp: new walls × this (Reinforced Walls card ×1.4, Wall Reinforcement token +0.08)
+var spike := 1.0              # S.mods.spike: spike damage × this (Venom Spikes ×1.6)
 var guards := 0               # permanent guards (Reinforcement)
 var aff := ""                 # tonight's rule
 var orbs: Array[Dictionary] = []
@@ -74,7 +74,9 @@ func pick_aug(id: String) -> void:
 	offer = []
 	aug[id] = aug_n(id) + 1
 	match id:
-		"wall": wall_hp *= 1.4
+		"wall":
+			wall_hp *= 1.4
+			game.build.repair_all()
 		"spike": spike *= 1.6
 		"guard": guards += 1
 		"irate": irate += 0.02

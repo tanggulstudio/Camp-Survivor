@@ -72,6 +72,8 @@ func step(dt: float) -> void:
 				var p: Player = game.player
 				if p.dead <= 0.0 and p.position.distance_to(a["to"]) < 18.0:
 					p.hurt(a["dmg"])
+			elif String(a["k"]).begins_with("b"):
+				game.build.damage(int(String(a["k"]).substr(1)), a["dmg"])
 			else:
 				game.core.hurt(a["dmg"])
 			continue

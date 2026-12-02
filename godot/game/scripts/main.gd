@@ -36,6 +36,8 @@ const START_STONES := 2
 @onready var gear: Gear = $Gear
 @onready var shops: Shops = $Shops
 @onready var tower: Tower = $Tower
+@onready var build: Build = $Build
+var _touch0 := {}               # touch index -> [start position, start time] (taps place buildings)
 
 var director: RoundDirector
 var touch_ui: TouchUI
@@ -75,6 +77,8 @@ var _fight_t := 0.0
 var _hunt_day := 0
 var _auto_aug_t := 0.0
 var _s5_test := false
+var _build_test := false
+var _built := {}
 var _s5_top := 5
 var _floor_t := 0.0
 
@@ -96,6 +100,8 @@ func _ready() -> void:
 	gear.game = self
 	shops.game = self
 	tower.game = self
+	build.game = self
+	build.place_town_torches()
 	director = RoundDirector.new()
 	director.game = self
 	add_child(director)
@@ -178,6 +184,8 @@ func _parse_args() -> void:
 			_lvl_arg = int(a.trim_prefix("--lvl="))
 		elif a.begins_with("--hunt="):
 			_hunt_day = int(a.substr(7))
+		elif a == "--build":
+			_build_test = true
 		elif a.begins_with("--s5"):
 			_s5_test = true
 			if a.begins_with("--s5="):
@@ -248,6 +256,8 @@ func _process(dt: float) -> void:
 			nights.tick(dt)
 			lords.tick(dt)
 		tower.tick(dt)
+		if not tower.active():
+			build.tick(dt)
 		shops.tick(dt)
 		gear.step(dt)
 		allies.step(dt)
@@ -259,6 +269,8 @@ func _process(dt: float) -> void:
 		_separate()
 	if not menu_open():
 		fx.step(dt)
+	if build.open:
+		build.aim = world.cell_of(get_global_mouse_position()) if build.mouse_aim and not Controls.touch_mode else build.front_cell()
 	_follow(dt)
 	if _over_t > 0.0:
 		_over_t -= dt
@@ -314,6 +326,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 				hud.toggle_panel()
 				return
 			KEY_ESCAPE:
+				if not menu_open() and build.open:
+					if build.tool != "":
+						build.select(build.tool)
+					else:
+						build.set_open(false)
+					return
 				hud.close_any()
 				return
 			KEY_I:
@@ -340,12 +358,39 @@ func _unhandled_input(ev: InputEvent) -> void:
 				cls.cast(2)
 			KEY_V:
 				cls.cast(3)
+			KEY_B:
+				build.set_open(not build.open)
+			KEY_Q, KEY_E:
+				build.set_cat(build.cat + (1 if ev.keycode == KEY_E else -1))
+				if not build.open:
+					build.set_open(true)
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
+				build.pick_slot(ev.keycode - KEY_1)
+			KEY_ENTER, KEY_KP_ENTER:
+				if build.open and build.tool != "":
+					build.mouse_aim = false
+					build.place_at(build.front_cell())
 			KEY_F, KEY_SPACE:
 				shops.open_talk()
 			KEY_X:
 				shops.throw_bomb()
 			KEY_F1:
 				_spawn_test(5)
+	elif ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION:
+		build.mouse_aim = true
+	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT 			and ev.device != InputEvent.DEVICE_ID_EMULATION and not Controls.touch_mode:
+		if build.open and build.tool != "" and not menu_open():
+			build.mouse_aim = true
+			build.place_at(world.cell_of(get_global_mouse_position()))
+	elif ev is InputEventScreenTouch:
+		# a short tap without dragging places the chosen building on that tile
+		if ev.pressed:
+			_touch0[ev.index] = [ev.position, Time.get_ticks_msec()]
+		elif _touch0.has(ev.index):
+			var t0: Array = _touch0[ev.index]
+			_touch0.erase(ev.index)
+			if build.open and build.tool != "" and not menu_open() and ev.position.distance_to(t0[0]) < 14.0 					and Time.get_ticks_msec() - int(t0[1]) < 400:
+				build.place_at(world.cell_of(get_canvas_transform().affine_inverse() * ev.position))
 	elif ev is InputEventJoypadButton and ev.pressed:
 		if hud.pick_open() or menu_open():
 			return
@@ -353,7 +398,20 @@ func _unhandled_input(ev: InputEvent) -> void:
 			JOY_BUTTON_DPAD_UP:
 				director.start_night()
 			JOY_BUTTON_A:
-				shops.open_talk()
+				if build.open and build.tool != "":
+					build.mouse_aim = false
+					build.place_at(build.front_cell())
+				else:
+					shops.open_talk()
+			JOY_BUTTON_DPAD_DOWN:
+				build.set_open(not build.open)
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
+				if not build.open:
+					build.set_open(true)
+				var L := build.list()
+				if not L.is_empty():
+					var k := (L.find(build.tool) + (1 if ev.button_index == JOY_BUTTON_DPAD_RIGHT else -1) + L.size()) % L.size()
+					build.select(L[k])
 			JOY_BUTTON_B:
 				shops.throw_bomb()
 			JOY_BUTTON_X:
@@ -605,6 +663,19 @@ func _autopilot(dt: float) -> void:
 			if dd < best:
 				best = dd
 				tgt = e.position
+	if _build_test:
+		_build_auto(d)
+		if d.phase == "night" and d.day <= 3:
+			# hold the north gate, behind the wall, while nothing is near the fire
+			var post := core.position + Vector2(0, -9.5 * WorldMap.T)
+			if best == INF:
+				tgt = post
+				best = INF
+			if build.hits > 0:
+				for e in live_enemies():
+					if e.position.distance_to(player.position) < 6.0 * WorldMap.T and e.position.y < player.position.y:
+						_snap("build_night%d" % d.day)
+						break
 	if tower.active():
 		# fight inside the arena: chase the nearest tower monster
 		tgt = tower.center()
@@ -690,6 +761,92 @@ func _hunt_target() -> Enemy:
 		if e.fb != "" and (best == null or e.position.distance_to(player.position) < best.position.distance_to(player.position)):
 			best = e
 	return best
+
+
+## Build check: each morning put up walls and helpers like a player would, and print how the path field and the
+## monsters react. Day 1: north and south roads fully walled 12 tiles out, west walled with a door in the middle,
+## east only one wall in the middle of its 3-wide road (they should walk round it), spikes 2 tiles beyond the
+## north wall, a campfire by the north gate. Day 2: upgrade a north wall, demolish the east one. Day 3 a
+## scarecrow, day 4 an auto-repairer, day 6 a healing brazier.
+func _build_auto(d: RoundDirector) -> void:
+	if d.phase != "day" or d.t < 1.0 or _built.has(d.day):
+		return
+	_built[d.day] = true
+	var T := float(WorldMap.T)
+	var at := func(x: int, y: int, t: String) -> void:
+		var i := world.idx(WorldMap.CX + x, WorldMap.CY + y)
+		player.position = world.cell_center(i) + Vector2(0, 2.2 * T) * (1 if y < 0 else -1)
+		build.tool = t
+		build.place_at(i)
+	var spawn_d := func() -> Array:
+		var a := []
+		for sd in 4:
+			var v: Vector2i = Rules.SIDE_D[sd]
+			a.append(roundi(world.dist[world.idx(WorldMap.CX + v.x * 40, WorldMap.CY + v.y * 40)]))
+		return a
+	var save := player.position
+	build.open = true
+	gold += 3000
+	match d.day:
+		1:
+			var d0: Array = spawn_d.call()
+			for o in [-1, 0, 1]:
+				at.call(o, -12, "wall")
+				at.call(o, 12, "wall")
+				at.call(-12, o, "door" if o == 0 else "wall")
+				at.call(o, -14, "spike")
+			at.call(12, 0, "wall")
+			at.call(1, -9, "fire")
+			# a real tap on the screen places a spike on (0, -18), like a finger on a phone
+			player.position = world.cell_center(world.idx(WorldMap.CX + 1, WorldMap.CY - 15))
+			_cam_pos = Vector2.INF
+			_follow(1.0)
+			await get_tree().process_frame
+			build.tool = "spike"
+			# window pixels: the game works in logical pixels, the window is that × content scale
+			var tp := get_canvas_transform() * world.cell_center(world.idx(WorldMap.CX, WorldMap.CY - 18)) * get_tree().root.content_scale_factor
+			for pr in [true, false]:
+				var ev := InputEventScreenTouch.new()
+				ev.index = 0
+				ev.position = tp
+				ev.pressed = pr
+				Input.parse_input_event(ev)
+				await get_tree().process_frame
+			print("[build] tap at %s placed spike=%s" % [tp, build.bld.has(world.idx(WorldMap.CX, WorldMap.CY - 18))])
+			build.tick(0.0)
+			print("[build] day1 tools=%s cost wall=%d swall_locked=%s placed=%d" % [build.list(), build.cost("wall"), not build.unlocked("swall"), build.bld.size() - 8])
+			print("[build] path to spawn N/E/S/W before %s after %s" % [d0, spawn_d.call()])
+		2:
+			at.call(0, -12, "upgrade")
+			at.call(12, 0, "demolish")
+			build.tick(0.0)
+			print("[build] day2 north wall lv=%d hp=%d/%d  east demolished=%s path %s" % [build.bld.get(world.idx(WorldMap.CX, WorldMap.CY - 12), {}).get("lv", 0),
+				build.bld.get(world.idx(WorldMap.CX, WorldMap.CY - 12), {}).get("hp", 0), build.bld.get(world.idx(WorldMap.CX, WorldMap.CY - 12), {}).get("max", 0),
+				not build.bld.has(world.idx(WorldMap.CX + 12, WorldMap.CY)), spawn_d.call()])
+		3:
+			at.call(0, -16, "scarecrow")
+			print("[build] day3 scarecrow=%s" % build.bld.has(world.idx(WorldMap.CX, WorldMap.CY - 16)))
+		4:
+			at.call(2, -10, "repairer")
+			print("[build] day4 repairer=%s" % build.bld.has(world.idx(WorldMap.CX + 2, WorldMap.CY - 10)))
+		6:
+			at.call(-2, -9, "healfire")
+			print("[build] day6 healfire=%s" % build.bld.has(world.idx(WorldMap.CX - 2, WorldMap.CY - 9)))
+	var ws := []
+	for sd in [[0, -12], [0, 12], [-12, 0]]:
+		for o in [-1, 0, 1]:
+			var i := world.idx(WorldMap.CX + (o if sd[0] == 0 else sd[0]), WorldMap.CY + (o if sd[1] == 0 else sd[1]))
+			ws.append(roundi(build.bld[i]["hp"]) if build.bld.has(i) else 0)
+	print("[build] morning %d walls N/S/W hp=%s hits=%d lost=%d buildings=%d gold=%d" % [d.day, ws, build.hits, build.lost, build.bld.size(), gold])
+	build.tool = "wall"
+	player.position = world.cell_center(world.idx(WorldMap.CX, WorldMap.CY - 13)) + Vector2(0, 2.0 * T)
+	build.aim = world.idx(WorldMap.CX + 2, WorldMap.CY - 12)
+	build.queue_redraw()
+	hud.refresh_build()
+	await _snap("build_day%d" % d.day)
+	build.tool = ""
+	player.position = save
+	gold -= 3000 if gold >= 3000 else gold
 
 
 ## Stage 5 check on day 1: walk up to each shop, open it, buy, try the bag and a bomb, then climb the tower

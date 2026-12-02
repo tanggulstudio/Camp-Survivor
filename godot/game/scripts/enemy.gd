@@ -122,6 +122,24 @@ func step(dt: float) -> void:
 		slow -= dt
 
 	var slow_f := 0.6 if slow > 0.0 else 1.0
+	var bs: Build = game.build
+	if not bs.bld.is_empty():
+		bs.spike_tick(self, dt)
+		if dead:
+			return
+	# update.js: raiders within 3.6 tiles of a scarecrow go for it
+	if not wild and not bs.bld.is_empty():
+		var si := bs.scarecrow_near(position)
+		if si >= 0:
+			var sc := w.cell_center(si)
+			face = (sc - position).angle()
+			if position.distance_to(sc) < r + WorldMap.T * 0.6:
+				if cd <= 0.0:
+					bs.damage(si, float(st.get("bdmg", 5)) * m)
+					cd = float(st.get("cd", 1))
+			else:
+				_move_to(sc, spd * slow_f, dt)
+			return
 	if wild:
 		_wild_ai(dt, slow_f)
 		return
@@ -174,10 +192,15 @@ func step(dt: float) -> void:
 		elif position.distance_to(kp) < rng:
 			tg = kp
 			kind = "core"
+		else:
+			var bi := bs.solid_near(position, rng)
+			if bi >= 0:
+				tg = w.cell_center(bi)
+				kind = "b%d" % bi
 		if kind != "":
 			face = (tg - position).angle()
 			if cd <= 0.0:
-				game.shots.enemy_arrow(position, tg, kind, dmg * m)
+				game.shots.enemy_arrow(position, tg, kind, (bdmg if kind.begins_with("b") else dmg) * m)
 				cd = ecd
 			return
 
@@ -195,14 +218,26 @@ func step(dt: float) -> void:
 		return
 
 	var tgt := Vector2.INF
+	var block := -1
 	var aggro := float(st.get("aggro", 0))
 	if dp < (aggro + (4.0 if angry > 0.0 else 0.0)) * WorldMap.T:
 		var a := (p.position - position).angle()
 		var li := w.cell_of(position + Vector2.from_angle(a) * (r + 8.0))
-		if li >= 0 and not w.rock[li] and li != w.ci():
+		if li >= 0 and bs.is_solid(li):
+			block = li
+		elif li >= 0 and not w.rock[li] and li != w.ci():
 			tgt = p.position
-	if tgt == Vector2.INF:
+	if tgt == Vector2.INF and block < 0:
 		tgt = _flow_target(w, kp)
+		if _block >= 0:
+			block = _block
+	# update.js: a solid building in the way gets hit instead
+	if block >= 0:
+		face = (w.cell_center(block) - position).angle()
+		if cd <= 0.0:
+			bs.damage(block, bdmg * m)
+			cd = ecd
+		return
 
 	var dv := tgt - position
 	var d := dv.length()
@@ -277,8 +312,13 @@ func _move_to(tg: Vector2, sp: float, dt: float) -> void:
 	face = dv.angle()
 
 
-## Next cell toward the fire along the path field; off the network, head for the nearest path cell.
+## Next cell toward the fire along the path field (a solid building costs 400); off the network, head for the
+## nearest path cell. When the best next cell holds a solid building, _block names it and the monster hits it.
+var _block := -1
+
+
 func _flow_target(w: WorldMap, kp: Vector2) -> Vector2:
+	_block = -1
 	var cx := floori(position.x / WorldMap.T)
 	var cy := floori(position.y / WorldMap.T)
 	var best := -1
@@ -291,11 +331,13 @@ func _flow_target(w: WorldMap, kp: Vector2) -> Vector2:
 		var n := w.idx(x, y)
 		if w.rock[n]:
 			continue
-		var v := w.dist[n] + (0.0 if n == w.ci() else 1.0)
+		var v := w.dist[n] + (0.0 if n == w.ci() else (400.0 if w.bsolid[n] else 1.0))
 		if v < bd:
 			bd = v
 			best = n
 	if best >= 0:
+		if w.bsolid[best]:
+			_block = best
 		return w.cell_center(best)
 	var here := w.idx(cx, cy) if cx >= 0 and cy >= 0 and cx < WorldMap.N and cy < WorldMap.N else -1
 	if here >= 0 and w.dist[here] < INF:

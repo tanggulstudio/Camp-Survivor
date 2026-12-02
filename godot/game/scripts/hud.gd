@@ -28,6 +28,9 @@ var cls_btn: Button
 var bag_btn: Button
 var bomb_btn: Button
 var talk_btn: Button
+var build_btn: Button
+var tray: BuildTray
+var _tray_sig := []
 var skillbar: Control
 var pick: PickScreen
 var panel: ClassPanel
@@ -67,6 +70,10 @@ func _ready() -> void:
 	bomb_btn.pressed.connect(func(): game.shops.throw_bomb())
 	talk_btn = _button()
 	talk_btn.pressed.connect(func(): game.shops.open_talk())
+	build_btn = _button()
+	build_btn.pressed.connect(func(): game.build.set_open(not game.build.open))
+	tray = BuildTray.new()
+	add_child(tray)
 	skillbar = Control.new()
 	skillbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skillbar.draw.connect(_draw_skills)
@@ -300,6 +307,11 @@ func close_floor() -> void:
 		shop.visible = false
 
 
+func refresh_build() -> void:
+	tray.game = game
+	tray.refresh()
+
+
 ## Esc: close whichever window is up (on the floor card that means leaving the tower).
 func close_any() -> void:
 	if shop.visible:
@@ -327,6 +339,13 @@ func refresh() -> void:
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
 	bag_btn.visible = cls_btn.visible
+	build_btn.visible = cls_btn.visible and not game.tower.active()
+	# the tray rebuilds its buttons only when something it shows has changed
+	var sig := [game.build.open, game.build.cat, game.build.tool, game.gold, d.day, Controls.touch_mode, game.tower.active(), Data.lang, s]
+	if sig != _tray_sig:
+		_tray_sig = sig
+		refresh_build()
+	build_btn.text = Data.L3("건설 (B)", "Build (B)", "建造 (B)") if not game.build.open else Data.L3("건설 닫기 (B)", "Close build (B)", "关闭建造 (B)")
 	bag_btn.text = Data.L3("가방 (I)", "Bag (I)", "背包 (I)")
 	bomb_btn.visible = cls_btn.visible and game.shops.bombs > 0
 	bomb_btn.text = Data.L3("폭탄 (X) ×%d", "Bomb (X) ×%d", "炸弹 (X) ×%d") % game.shops.bombs
@@ -340,7 +359,7 @@ func refresh() -> void:
 	minimap.size = Vector2(mm, mm)
 	minimap.position = Vector2(right - mm, 44)
 	var y := 44.0 + mm + 10.0
-	for b in [talk_btn, night_btn, fast_btn, cls_btn, bag_btn, bomb_btn]:
+	for b in [talk_btn, night_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn]:
 		if not b.visible:
 			continue
 		b.size = Vector2.ZERO
@@ -352,9 +371,9 @@ func refresh() -> void:
 			"Press and drag anywhere to move · Attacks the nearest foe on its own",
 			"按住屏幕拖动来移动 · 自动攻击最近的敌人")
 	else:
-		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
-			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
-			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · B 건설 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
+			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · B build · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
+			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · B 建造 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
 	skillbar.size = Vector2(4 * 132.0, 44)

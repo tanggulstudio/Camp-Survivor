@@ -12,8 +12,8 @@ const AR := WorldMap.AR
 const AR_N := WorldMap.AR_N
 const POOL := [[1, ["goblin", "wolf", "boar"]], [3, ["archer"]], [6, ["toad", "boar"]], [10, ["shard"]], [15, ["imp", "magma"]], [22, ["mimic"]]]
 ## TOKEN_SHOP: permanent upgrades for tower tokens. Defense has no turrets or production, so (polish.js) those two
-## become Ally Drills (summons and guards +6 % damage) and Focus Training (cooldowns −2 %, up to 10). The wall one
-## still does nothing, like the web build.
+## become Ally Drills (summons and guards +6 % damage) and Focus Training (cooldowns −2 %, up to 10).
+## Wall Reinforcement adds 0.08 to the wall-HP multiplier for walls built afterwards.
 const TOKEN_SHOP := [
 	{"id": "tally", "base": 4, "step": 3, "max": 15},
 	{"id": "wall", "base": 3, "step": 2, "max": 15},
@@ -86,6 +86,7 @@ func buy_token(i: int) -> void:
 		"core":
 			game.core.max_hp += 120
 			game.core.hp += 120
+		"wall": game.nights.wall_hp += 0.08
 		"atk": p.dmg += 3
 		"hp":
 			p.max_hp += 20

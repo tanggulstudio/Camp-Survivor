@@ -36,10 +36,13 @@ var road := PackedByteArray()
 var town := PackedByteArray()
 var twall := PackedByteArray()    # fixed town wall (data.js twall): blocks the hero, paths go round to the gates
 var npc := PackedByteArray()
+var bsolid := PackedByteArray()   # a solid player building stands here (engine.js cellCost: 400 steps)
 var clear := PackedByteArray()    # lord clearings and their paths: never filled with trees or rocks
 var dist := PackedFloat32Array()  # path distance to the fire (INF = no path)
 var road_d := PackedFloat32Array() # steps from the nearest path cell (for monsters off the road)
 var layer: TileMapLayer
+var _hd := PackedFloat32Array()
+var _hi := PackedInt32Array()
 
 
 func generate(s: int) -> void:
@@ -52,6 +55,7 @@ func generate(s: int) -> void:
 	town.resize(N * N); town.fill(0)
 	twall.resize(N * N); twall.fill(0)
 	npc.resize(N * N); npc.fill(0)
+	bsolid.resize(N * N); bsolid.fill(0)
 	clear.resize(N * N); clear.fill(0)
 	layer = TileMapLayer.new()
 	layer.name = "Ground"
@@ -157,21 +161,24 @@ func blocked_hard(p: Vector2) -> bool:
 	return c < 0 or rock[c] == 1
 
 
-## Breadth-first from the fire over road and town cells, skipping walls and shops (every step costs 1
-## while there are no player buildings), then a second pass for how far each cell is from that network.
+## Dijkstra from the fire over road and town cells, skipping the town wall and shops (engine.js computeFlow):
+## leaving a cell costs 1, or 400 when a solid player building stands on it, so monsters go round walls when
+## there is a way and break through when there is not. Then a second pass for how far each cell is from that network.
 func compute_flow() -> void:
 	dist.resize(N * N)
 	dist.fill(INF)
-	var q := PackedInt32Array()
-	q.resize(N * N)
-	var h := 0
-	var tl := 0
+	_hd.clear()
+	_hi.clear()
 	dist[ci()] = 0.0
-	q[tl] = ci(); tl += 1
-	while h < tl:
-		var i := q[h]; h += 1
+	_hpush(0.0, ci())
+	while _hd.size() > 0:
+		var d: float = _hd[0]
+		var i: int = _hi[0]
+		_hpop()
+		if d > dist[i]:
+			continue
 		var x := i % N
-		var nd := dist[i] + 1.0
+		var nd := d + (400.0 if bsolid[i] and i != ci() else 1.0)
 		for n in [i - 1 if x > 0 else -1, i + 1 if x < N - 1 else -1, i - N, i + N]:
 			if n < 0 or n >= N * N:
 				continue
@@ -179,7 +186,11 @@ func compute_flow() -> void:
 				continue
 			if nd < dist[n]:
 				dist[n] = nd
-				q[tl] = n; tl += 1
+				_hpush(nd, n)
+	var q := PackedInt32Array()
+	q.resize(N * N)
+	var h := 0
+	var tl := 0
 	road_d.resize(N * N)
 	road_d.fill(1e9)
 	h = 0
@@ -196,6 +207,46 @@ func compute_flow() -> void:
 				continue
 			road_d[n] = road_d[i] + 1.0
 			q[tl] = n; tl += 1
+
+
+## Binary min-heap on two arrays (engine.js hpush / hpop).
+func _hpush(d: float, i: int) -> void:
+	_hd.append(d)
+	_hi.append(i)
+	var k := _hd.size() - 1
+	while k > 0:
+		var pk := (k - 1) >> 1
+		if _hd[pk] <= d:
+			break
+		_hd[k] = _hd[pk]
+		_hi[k] = _hi[pk]
+		k = pk
+	_hd[k] = d
+	_hi[k] = i
+
+
+func _hpop() -> void:
+	var ld: float = _hd[_hd.size() - 1]
+	var li: int = _hi[_hi.size() - 1]
+	_hd.resize(_hd.size() - 1)
+	_hi.resize(_hi.size() - 1)
+	var n := _hd.size()
+	if n == 0:
+		return
+	var k := 0
+	while true:
+		var c := k * 2 + 1
+		if c >= n:
+			break
+		if c + 1 < n and _hd[c + 1] < _hd[c]:
+			c += 1
+		if _hd[c] >= ld:
+			break
+		_hd[k] = _hd[c]
+		_hi[k] = _hi[c]
+		k = c
+	_hd[k] = ld
+	_hi[k] = li
 
 
 ## A road cell 43–46 tiles out on side sd (engine.js spawnEnemy); after 50 misses any side will do.

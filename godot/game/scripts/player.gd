@@ -232,7 +232,7 @@ func _los_clear(a: Vector2, b: Vector2) -> bool:
 		if c == c0 or c == c1:
 			continue
 		var i := world.idx(c.x, c.y)
-		if c.x < 0 or c.y < 0 or c.x >= WorldMap.N or c.y >= WorldMap.N or world.rock[i] or world.twall[i]:
+		if c.x < 0 or c.y < 0 or c.x >= WorldMap.N or c.y >= WorldMap.N or world.rock[i] or world.twall[i] or (world.bsolid[i] and world.solid[i]):
 			return false
 	return true
 
