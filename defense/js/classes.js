@@ -128,7 +128,7 @@ function dBuildMul(){return 1-pv('cheap')}
 {const _m=pMax;pMax=function(){let v=_m();if(S&&S.dc&&!S.p.ghost){v*=1+pv('hp');if(dForm('bear'))v*=1.5;else if(dForm('primal'))v*=1.3;v=Math.round(v);}return v;};}
 {const _s=pSpd;pSpd=function(){let v=_s();if(S&&S.dc){v*=1+pv('spd');if(dBuf('march'))v*=1.2;if(dBuf('rage'))v*=1.25;if(dForm('wolf'))v*=1.45;else if(dForm('primal'))v*=1.3;else if(dForm('dragon'))v*=1.1;}return v;};}
 {const _e=eqSum;eqSum=function(k){let v=_e(k);if(S&&S.dc){if(k==='summ')v+=pv('summ')+(dBuf('hymn')?.25:0);else if(k==='cdr')v+=pv('cdr');else if(k==='fam')v+=pv('fam');}return v;};}
-{const _h=hurtPlayer;hurtPlayer=function(d){if(S&&S.dc&&!S.p.remote){if(dBuf('rag'))d*=.35;if(dBuf('evade'))d*=.3;if(dForm('bear'))d*=.8;}return _h(d);};}
+{const _h=hurtPlayer;hurtPlayer=function(d){if(S&&S.dc&&!S.p.remote){S.p.hurtT=.14;if(dBuf('rag'))d*=.35;if(dBuf('evade'))d*=.3;if(dForm('bear'))d*=.8;}return _h(d);};}
 let PAS_ON=0;
 {const _o=onPlayerHit;onPlayerHit=function(e,dm){const r=_o(e,dm);if(!S||!S.dc||PAS_ON)return r;PAS_ON=1;try{const p=S.p;let h=0;
   const cr=pv('crit');if(cr&&!e.dead&&Math.random()*100<cr){dst().crit++;hitEnemy(e,dm);float(e.x,e.y-26,L('치명!','CRIT!','暴击！'),'#ff6a4a');h+=0;}
@@ -228,7 +228,7 @@ function dTick(dt){const dc=S.dc,p=S.p;
   if(p.hp>pMax())p.hp=pMax();
   for(const e of S.enemies)if(e.nightBoss&&!e.awak&&!e.dAdj&&S.day<=10){e.dAdj=1;e.hp*=.7;e.max*=.7;}
   for(const e of S.enemies)if(e.awak&&!e.dAdj){e.dAdj=1;const f={hydra:1,golem:.8,flame:.55,frost:.4,abyss:.7}[e.t]||.8;e.hp*=f;e.max*=f;e.m*=.75;}
-  if(dc.dark>0)dc.dark-=dt;
+  if(dc.dark>0)dc.dark-=dt;if(p.hurtT>0)p.hurtT-=dt;
   {const cr=pv('coreregen');if(cr&&S.phase==='night'&&S.core.hp>0)S.core.hp=Math.min(S.core.max,S.core.hp+S.core.max*cr*dt);}
   {const tw=1+pv('towerp');if(dc.tpm!==tw){S.mods.towerDmg*=tw/(dc.tpm||1);dc.tpm=tw;}}
   const pk=pv('pack'),perm=pk?[dc.cls==='beast'?'wolf':'gob',pk]:null;
@@ -304,6 +304,20 @@ function fuse(){const dc=S.dc,c=fuseCostD(),L2=WLINE();if((S.enh[dc.wid]||0)<5||
   S.gold-=c.g;S.items.estone-=c.es;S.items.soul-=c.soul;const old=dc.wid;dc.wt++;dc.wid=L2[dc.wt];delete S.enh[old];S.enh[dc.wid]=0;if(S.eq.weapon===old)S.eq.weapon=dc.wid;S.inv=S.inv.filter(x=>x!==old);
   sfx('level');burst(S.p.x,S.p.y,'#ffd27a',30);shake(5);toast(L('합성 성공! ','Fused! ','合成成功！')+itemName(dc.wid),3200);renderAbil();renderCls();hud();}
 
+/* ---------- class sprites (img/cls/<class>_<tier>.png, made with ChatGPT image generation) ---------- */
+const CLS_IMG={};
+function clsImg(c,t){const k=c+'_'+t;let im=CLS_IMG[k];if(!im){im=CLS_IMG[k]=new Image();im.src='img/cls/'+k+'.png';}return im.complete&&im.naturalWidth?im:null}
+function clsSpriteDraw(now){const p=S.p,dc=S.dc;if(!dc)return false;const im=clsImg(dc.cls,dc.tier);if(!im)return false;
+  const mv=p.moving;if(mv)p.dir=Math.cos(p.face)<0?-1:1;else if(Math.abs(Math.cos(p.face))>.2)p.dir=Math.cos(p.face)<0?-1:1;const dir=p.dir||1;
+  const sc=68/210,w=im.naturalWidth*sc,h=im.naturalHeight*sc,bob=mv?Math.abs(Math.sin(now/90))*2.2:Math.sin(now/600)*.6,atk=p.atkT>0?Math.min(1,p.atkT*4):0;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y+12,12,4,0,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.translate(p.x+dir*atk*3,p.y+13-bob);ctx.rotate(dir*atk*.12);ctx.scale(-dir,1+(mv?Math.sin(now/90)*.02:0));
+  if(p.dead)ctx.globalAlpha=.35;else if(p.hurtT>0||p.flash>0)ctx.filter='brightness(1.8)';
+  ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+  if(S.pname&&!p.dead){ctx.font='bold 11px "Gowun Dodum",sans-serif';ctx.textAlign='center';const y=p.y+13-Math.min(h,64)-4;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(S.pname,p.x+1,y+1);ctx.fillStyle='#ffe6a8';ctx.fillText(S.pname,p.x,y);ctx.textAlign='left';}
+  return true;}
+function clsPortrait(c,t,cls){return '<img class="'+(cls||'cp')+'" src="img/cls/'+c+'_'+(t||1)+'.png" alt="" loading="lazy">'}
+
 /* ---------- class pick ---------- */
 function applyClass(c){const dc=S.dc={cls:c,tier:1,wt:0,wid:null,pc:{},bf:{},form:null,z:[],lv:1};dc.wid=WLINE()[0];
   S.eq.weapon=dc.wid;S.inv=S.inv.filter(id=>!(ITEMS[id]&&ITEMS[id].slot==='weapon'));S.enh[dc.wid]=0;
@@ -312,7 +326,7 @@ function applyClass(c){const dc=S.dc={cls:c,tier:1,wt:0,wid:null,pc:{},bf:{},for
   S.p.hp=pMax();renderAbil();hud();renderTut();}
 let PICK_DIFF='normal';
 function openPick(diff){PICK_DIFF=diff;const el=$('pickList');
-  el.innerHTML=BASE_CLS.map(c=>{const C=DCLS[c];return '<button type="button" class="pk" data-cls="'+c+'" style="--cc:'+C.col+'"><span class="pi">'+C.ic+'</span><b>'+C.n[0]+'</b><small>'+C.d+'</small><span class="pw">'+C.sk.map((s,i)=>'<i'+(i===3?' class="u"':'')+'>'+WSKILL[s].n+'</i>').join('')+'</span><span class="pw ps">'+PAS[c].slice(0,2).map(P=>'<i>'+PK[P[0]].f(P[1][0])+'</i>').join('')+'</span></button>';}).join('')+
+  el.innerHTML=BASE_CLS.map(c=>{const C=DCLS[c];return '<button type="button" class="pk" data-cls="'+c+'" style="--cc:'+C.col+'">'+clsPortrait(c,1,'pp')+'<span class="pi">'+C.ic+'</span><b>'+C.n[0]+'</b><small>'+C.d+'</small><span class="pw">'+C.sk.map((s,i)=>'<i'+(i===3?' class="u"':'')+'>'+WSKILL[s].n+'</i>').join('')+'</span><span class="pw ps">'+PAS[c].slice(0,2).map(P=>'<i>'+PK[P[0]].f(P[1][0])+'</i>').join('')+'</span></button>';}).join('')+
     HID_CLS.map(c=>'<div class="pk hid" aria-hidden="true"><span class="pi">❔</span><b>???</b><small>'+L('히든 직업 · 히든 피스로 전직하거나 랜덤으로 만나요','Hidden class · unlock with a hidden piece or roll it at random','隐藏职业 · 用隐藏碎片转职或随机获得')+'</small></div>').join('')+
     '<button type="button" class="pk rnd" data-cls="random"><span class="pi">🎲</span><b>'+L('랜덤','Random','随机')+'</b><small>'+L('8% 확률로 히든 직업으로 시작해요','8% chance to start as a hidden class','8%概率以隐藏职业开局')+'</small></button>';
   $('ovPick').hidden=false;const f=el.querySelector('button');if(f)f.focus();}
@@ -375,7 +389,7 @@ function renderDShop(){const el=$('clsBody');if(!el||!DSHOP)return;const N=DSHOP
 function openCls(){DSHOP=null;if(!running||paused||!S||!S.dc||S.phase==='dawn'||S.trading)return;S.menu=true;renderCls();$('ovCls').hidden=false;}
 function closeCls(){DSHOP=null;$('ovCls').hidden=true;if(S)S.menu=false;}
 function renderCls(){const el=$('clsBody');if(!el||!S||!S.dc)return;const dc=S.dc,C=clsOf(),p=S.p;let h='';
-  h+='<div class="ch" style="--cc:'+C.col+'"><span class="pi">'+C.ic+'</span><div><b>'+clsName()+' '+tierTag()+'</b><small>'+[1,2,3].map(t=>(t<=dc.tier?clsName(dc.cls,t):'?')+' '+tierTag(t)).join(' → ')+'</small><small>Lv '+p.lvl+' · '+C.d+'</small></div></div>';
+  h+='<div class="ch" style="--cc:'+C.col+'">'+clsPortrait(dc.cls,dc.tier,'pp big')+'<span class="pi">'+C.ic+'</span><div><b>'+clsName()+' '+tierTag()+'</b><small>'+[1,2,3].map(t=>(t<=dc.tier?clsName(dc.cls,t):'?')+' '+tierTag(t)).join(' → ')+'</small><small>Lv '+p.lvl+' · '+C.d+'</small></div></div>';
   h+='<h3>'+L('액티브 스킬','Active skills','主动技能')+' · Lv '+dc.tier+'</h3><ul class="sk">'+C.sk.map((s,i)=>{const o=skillOpen(i),w=WSKILL[s];return '<li class="'+(o?'':'off')+'"><span class="k">'+WKEYS[i]+'</span><b>'+w.n+'</b><small>'+(o?w.d:[L('Lv 1','Lv 1','Lv 1'),L('Lv 3에 해금','Unlocks at Lv 3','Lv 3 解锁'),L('2차 전직 때 해금','Unlocks at 2nd promotion','第二次转职解锁'),L('3차 전직 때 해금 (궁극기)','Unlocks at 3rd promotion (Ultimate)','第三次转职解锁（终极）')][i])+'</small></li>';}).join('')+'</ul>';
   h+='<p class="dim2">'+L('액티브 스킬은 전직할 때마다 피해 +30%, 재사용 대기 -10%, 소환 수 +1로 강해져요','Active skills get +30% damage, −10% cooldown and +1 summon at each promotion','每次转职，主动技能伤害+30%、冷却-10%、召唤数+1')+'</p>';
   h+='<h3>'+L('패시브','Passives','被动')+' · Lv '+dc.tier+'</h3><ul class="sk">'+PAS[dc.cls].map((P,i)=>{const o=pasOpen(i);return '<li class="'+(o?'':'off')+'"><span class="k">P'+(i+1)+'</span><b>'+pasText(i)+(o?'<span class="nx">'+pasNext(i)+'</span>':'')+'</b><small>'+(o?L('전직하면 더 강해져요','Grows with each promotion','转职后更强'):[L('Lv 1','Lv 1','Lv 1'),L('Lv 3에 해금','Unlocks at Lv 3','Lv 3 解锁'),L('2차 전직 때 해금','Unlocks at 2nd promotion','第二次转职解锁'),L('3차 전직 때 해금','Unlocks at 3rd promotion','第三次转职解锁')][i])+'</small></li>';}).join('')+'</ul>';
@@ -407,8 +421,8 @@ function renderCls(){const el=$('clsBody');if(!el||!S||!S.dc)return;const dc=S.d
   if(dc.tier>=2){ctx.save();ctx.globalAlpha=.25+.12*Math.sin(now/300);ctx.strokeStyle=C.col;ctx.lineWidth=dc.tier>=3?3:2;ctx.beginPath();ctx.ellipse(p.x,p.y+11,16+dc.tier*2,6+dc.tier,0,0,7);ctx.stroke();ctx.restore();
     if(dc.tier>=3&&Math.random()<.25)S.fx.push({k:'p',x:p.x+(Math.random()-.5)*20,y:p.y+6,vx:0,vy:-30,t:0,life:.8,col:C.col});}
   if(dc.form&&dc.form.t>0){dDrawForm(dc.form.k,now);return;}
-  _dp(now);
-  if(dc.tier>=3){ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle='#ffe08a';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(p.x,p.y-30+Math.sin(now/400),7,2.4,0,0,7);ctx.stroke();ctx.restore();}
+  const spr=clsSpriteDraw(now);if(!spr)_dp(now);
+  if(dc.tier>=3&&!spr){ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle='#ffe08a';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(p.x,p.y-30+Math.sin(now/400),7,2.4,0,0,7);ctx.stroke();ctx.restore();}
   if(dBuf('rage')||dBuf('rag')){ctx.save();ctx.globalAlpha=.3;ctx.fillStyle='#ff3a2a';ctx.beginPath();ctx.arc(p.x,p.y-6,18,0,7);ctx.fill();ctx.restore();}
   if(dBuf('guard')){ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#9fd8ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y-6,17,0,7);ctx.stroke();ctx.restore();}};}
 function dDrawZone(z,now){ctx.save();
