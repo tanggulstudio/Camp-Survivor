@@ -19,6 +19,7 @@ var target: Enemy
 
 
 func _process(dt: float) -> void:
+	dt = minf(dt, Rules.MAX_DT)
 	_move(dt)
 	_auto_attack(dt)
 	queue_redraw()

@@ -55,6 +55,7 @@ func _fit_zoom() -> void:
 
 
 func _process(dt: float) -> void:
+	dt = minf(dt, Rules.MAX_DT)
 	_follow(dt)
 	_hud()
 	if _shot != "":

@@ -2,6 +2,9 @@
 class_name Rules
 extends RefCounted
 
+## Longest game step per frame (ui.js loop: dt = min(.05, …)); slow frames slow the game instead of skipping.
+const MAX_DT := 0.05
+
 ## Player base stats (world.js newState: p).
 const P_HP := 100.0
 const P_DMG := 10.0

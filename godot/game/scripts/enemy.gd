@@ -43,6 +43,7 @@ func hit(d: float) -> void:
 
 
 func _process(dt: float) -> void:
+	dt = minf(dt, Rules.MAX_DT)
 	hurt_t = maxf(0.0, hurt_t - dt)
 	if dead or target == null:
 		return
