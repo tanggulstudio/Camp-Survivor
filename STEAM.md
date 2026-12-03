@@ -168,3 +168,4 @@ ACH_D50 눈꽃빛 오라, ACH_D100 태양빛 오라, ACH_LORDALL 은빛 이름�
 - 디펜스판 밤 규칙 아이콘 7개(`defense/img/aff/`): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
 - 디펜스판 동료 그림 9장(`defense/img/mate/`, 전사·궁수·힐러 3단계): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
 - 디펜스판 강화 카드·HUD 아이콘 30개(`defense/img/aug/`)와 화톳불 5단계(`defense/img/core/`): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
+- Godot판 유물 아이콘 20개(`godot/game/assets/relic/`), 떠돌이 상인(`assets/npc/merchant.png`), 유성 돌(`assets/fx/meteor_rock.png`): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
