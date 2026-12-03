@@ -26,7 +26,7 @@ META.cx=META.cx||{};META.pity=Object.assign({r:0,l:0},META.pity||{});META.sa=Arr
     storm:['튕기는 공격 +{v}번','Ricochet +{v} bounces','弹射+{v}次',M=>Math.round(4*M)],
     giant:['최대 체력 +{v}%, 초당 체력 {w}% 회복','Max HP +{v}%, regenerate {w}% HP per second','最大生命+{v}%，每秒回复{w}%生命',M=>f(40*M),M=>f2(M)],
     midas:['처치 금화 +{v}%, 대신 이자 없음','Kill gold +{v}%, but no interest','击杀金币+{v}%，但没有利息',M=>f(60*M)]};
-  window.augDesc=function(a,lv){const t=T[a.id];if(!t)return a.d||'';const L=Math.max(1,lv||augLv(a.id)),M=1+.15*(L-1),Q=1+Math.floor((L-1)/2);
+  window.augDesc=function(a,lv){const t=T[a.id];if(!t)return a.d||'';const L=Math.max(1,lv||augLv(a.id)),M=(1+.15*(L-1))*AUG_X,Q=2+Math.floor((L-1)/2);
     return L3(t[0],t[1],t[2]).replace('{v}',t[3](M,L,Q)).replace('{w}',t[4]?t[4](M,L,Q):'');};}
 for(const a of AUGS)if(!a.d)a.d=augDesc(a,1);
 
@@ -112,7 +112,7 @@ function gxRender(){$('gxT').textContent=L3('증강 도감','Augment Codex','增
       '<small>'+L3('천장: 10회 안에 희귀 이상이 안 나오면 10번째는 희귀 이상 확정, 40회 안에 전설이 안 나오면 40번째는 전설 확정','Pity: if 9 draws in a row give no Rare or better, the 10th is Rare or better; if 39 draws give no Legendary, the 40th is Legendary','保底：连续9次未出稀有以上，第10次必出稀有以上；连续39次未出传说，第40次必出传说')+'</small>'+
       '<div class="gxpity"><span>'+L3('희귀 이상 확정까지 ','Rare+ guaranteed in ','距稀有以上保底 ')+'<b>'+(GX.pr-P.r)+'</b>'+L3('회',' draw(s)','次')+'</span><span>'+L3('전설 확정까지 ','Legendary guaranteed in ','距传说保底 ')+'<b>'+(GX.pl-P.l)+'</b>'+L3('회',' draw(s)','次')+'</span></div></div>'+
       '<div class="row gxbtns"><button type="button" class="big pri" data-gxdraw="1"'+(META.em<GX.one?' disabled':'')+'>'+L3('1회 뽑기','Draw ×1','抽1次')+' · 🔥'+GX.one+'</button><button type="button" class="big pri" data-gxdraw="10"'+(META.em<GX.ten?' disabled':'')+'>'+L3('10회 뽑기','Draw ×10','抽10次')+' · 🔥'+GX.ten+'</button></div>'+
-      '<p class="gxnote">'+L3('새 카드는 도감에 해금돼 판 중 강화 3택1에 나와요. 이미 있는 카드는 조각 1개가 되고, 조각이 모이면 레벨업(레벨×2개, 최대 Lv 5, 레벨마다 효과 +15%). 일반 카드는 처음부터 모두 해금돼 있어요. 불씨는 게임 안에서만 벌고 써요. 실제 돈으로 사거나 파는 방법은 없어요. 지금까지 '+META.pulls+'회 뽑았어요.',
+      '<p class="gxnote">'+L3('새 카드는 도감에 해금돼 판 중 강화 3택1(5라운드마다)에 나와요. 이미 있는 카드는 조각 1개가 되고, 조각이 모이면 레벨업(레벨×2개, 최대 Lv 5, 레벨마다 효과 +15%). 일반 카드는 처음부터 모두 해금돼 있어요. 불씨는 게임 안에서만 벌고 써요. 실제 돈으로 사거나 파는 방법은 없어요. 지금까지 '+META.pulls+'회 뽑았어요.',
         'New cards unlock in the codex and can appear in the in-run pick of 3. Duplicates become 1 shard; shards level a card up (level×2 shards, max Lv 5, +15% effect per level). Common cards are unlocked from the start. Embers are earned and spent only in the game. There is no way to buy or sell them for real money. Draws so far: '+META.pulls+'.',
         '新卡会在图鉴中解锁，并出现在局内三选一强化中。重复的卡变为1个碎片，碎片集满即升级（等级×2个，最高Lv5，每级效果+15%）。普通卡一开始就全部解锁。余烬只能在游戏中获得和使用，无法用真实货币购买或出售。累计抽取'+META.pulls+'次。')+'</p>';}
   else if(GX_TAB==='codex'){const got=AUGS.filter(augOk).length;

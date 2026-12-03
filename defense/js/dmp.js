@@ -16,7 +16,7 @@ function clientDawn(m){const dc=S.dc;if(!dc)return;const r=m.r,st=dst();
   const rew=20+6*r,cap=(10+r*2)*Math.max(1,pv('interest')),intr=augN('midas')?0:Math.min(Math.floor(S.gold*(.05+(dc.irate||0))),cap),es=1+Math.floor(r/4);
   S.gold+=rew+intr;S.items.estone=(S.items.estone||0)+es;gainXp(10+r*4);
   toast(L3('라운드 '+r+' 방어 성공! 보상 +'+rew+'G · 이자 +'+intr+'G · 강화석 +'+es,'Round '+r+' cleared! Reward +'+rew+'G · Interest +'+intr+'G · Upgrade stones +'+es,'第'+r+'回合防守成功！奖励 +'+rew+'G · 利息 +'+intr+'G · 强化石 +'+es),4200);
-  if(S.gold>=2000)givePiece('gold');setTimeout(()=>{if(S&&running&&NC())openAug();},1400);saveChar();}
+  if(S.gold>=2000)givePiece('gold');if(augDue())setTimeout(()=>{if(S&&running&&NC())openAug();},1400);saveChar();}
 function clientKill(k){const dc=S.dc;if(!dc)return;const st=dst();st.k[k.t]=(st.k[k.t]||0)+1;
   if(k.boss)st.boss++;
   if(k.awak){S.items.soul=(S.items.soul||0)+2;S.items.estone=(S.items.estone||0)+5;giveTicket(k.x,k.y,2);float(k.x,k.y-44,'+2 '+ITEM_NAME.soul,'#c9a6ff');}

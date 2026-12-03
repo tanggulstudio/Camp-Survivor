@@ -38,8 +38,11 @@ AUGS.push(
   {id:'midas',ic:'👑',r:'l',pk:'gold',v:.6,max:1,risk:1,n:L3('미다스의 거래','Midas Deal','迈达斯交易')});
 /* codex level (1–5) from the ember draws: each level adds 15% to the card's effect, or more of the thing it gives */
 function augLv(id){const c=typeof META!=='undefined'&&META.cx&&META.cx[id];if(c&&c.lv)return c.lv;const a=AUGS.find(x=>x.id===id);return a&&a.r==='c'?1:0}
-function augM(id){return 1+.15*(Math.max(1,augLv(id))-1)}
-function augQ(id){return 1+Math.floor((Math.max(1,augLv(id))-1)/2)}
+/* upgrades are picked only after every 5th round (boss rounds), so each one is stronger: ×AUG_X effect, +1 to counts */
+const AUG_EVERY=5,AUG_X=1.75;
+function augDue(){return S&&(S.day-1)%AUG_EVERY===0}
+function augM(id){return (1+.15*(Math.max(1,augLv(id))-1))*AUG_X}
+function augQ(id){return 2+Math.floor((Math.max(1,augLv(id))-1)/2)}
 function augOk(a){return a.r==='c'||!!(typeof META!=='undefined'&&META.cx&&META.cx[a.id])}
 function augAmt(a){if(a.id==='multi')return 1+(augLv('multi')>=5?1:0);if(a.pk==='bounce')return Math.round(a.v*augM(a.id));return a.v*augM(a.id)}
 function augN(id){return (S.dc&&S.dc.aug&&S.dc.aug[id])||0}
@@ -112,7 +115,7 @@ function nightTick(dt){const dc=S.dc,p=S.p;if(S.phase!=='night'){if(dc.orbs&&dc.
 {const _pa3=pAtk;pAtk=function(){let v=_pa3();if(S&&S.dc&&dBuf('orb')&&!S.p.ghost)v*=1.4;return v;};}
 function nightDraw(now){const dc=S.dc;if(dc.orbs)for(const o of dc.orbs){const b=Math.sin(now/200)*3,O=ORB[o.k];ctx.save();ctx.globalAlpha=Math.min(1,o.t/2)*.35;ctx.fillStyle=O.col;ctx.beginPath();ctx.arc(o.x,o.y+b,14,0,7);ctx.fill();ctx.globalAlpha=Math.min(1,o.t/2);ctx.fillStyle=O.col;ctx.beginPath();ctx.arc(o.x,o.y+b,7,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(o.x-2,o.y+b-2,2,0,7);ctx.fill();ctx.restore();}
   ctx.font='bold 11px "Gowun Dodum",sans-serif';ctx.textAlign='center';
-  for(const e of S.enemies){if(e.dead||!(e.thief||e.totem))continue;const t=e.thief?'💰 '+L3('도둑','Thief','小偷'):'🗿 '+L3('토템','Totem','图腾'),y=e.y-ET[e.t].r*(e.sz||1)-16;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,e.x+1,y+1);ctx.fillStyle=e.thief?'#ffd23a':'#c8a0ff';ctx.fillText(t,e.x,y);
+  for(const e of S.enemies){if(e.dead||!(e.thief||e.totem))continue;const t=e.thief?'💰 '+L3('도둑','Thief','小偷'):'🗿 '+L3('토템','Totem','图腾'),y=(e.stop!=null?e.stop-(e.hp<e.max?10:4):e.y-ET[e.t].r*(e.sz||1)-16);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,e.x+1,y+1);ctx.fillStyle=e.thief?'#ffd23a':'#c8a0ff';ctx.fillText(t,e.x,y);
     if(e.totem){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(e.x-18,y+3,36,3);ctx.fillStyle='#c8a0ff';ctx.fillRect(e.x-18,y+3,36*Math.max(0,e.hp/e.max),3);}}
   ctx.textAlign='left';}
 {const _dp2=drawPlayer;drawPlayer=function(now){if(S.dc&&!S.p.ghost&&!S.p.remote)try{nightDraw(now);}catch(_){}return _dp2(now);};}
@@ -122,7 +125,7 @@ function nightDraw(now){const dc=S.dc;if(dc.orbs)for(const o of dc.orbs){const b
 function toggleFast(){if(!S||!S.dc)return;S.dc.fast=!S.dc.fast;const b=$('btnFast');if(b){b.classList.toggle('on',!!S.dc.fast);b.textContent=S.dc.fast?'⏩ 2×':'▶ 1×';}toast(S.dc.fast?L3('밤 2배속','Night speed 2×','夜晚2倍速'):L3('보통 속도','Normal speed','正常速度'),1200);}
 
 /* ---------- hooks: dawn → upgrade pick, interest rate, HUD, save ---------- */
-{const _dw=dawn;dawn=function(){if(!S.dc)return _dw();const g0=S.gold;_dw();const extra=augN('midas')?0:Math.round(g0*(S.dc.irate||0));if(extra>0){S.gold+=extra;}setTimeout(()=>{if(S&&running&&S.phase==='day')openAug();},1400);};}
+{const _dw=dawn;dawn=function(){if(!S.dc)return _dw();const g0=S.gold;_dw();const extra=augN('midas')?0:Math.round(g0*(S.dc.irate||0));if(extra>0){S.gold+=extra;}if(augDue())setTimeout(()=>{if(S&&running&&S.phase==='day')openAug();},1400);else{const n=AUG_EVERY-((S.day-1)%AUG_EVERY);setTimeout(()=>{if(S&&running)toast('✨ '+L3('강화 선택까지 '+n+'라운드 (보스를 잡으면 골라요)',n+' round(s) to the next upgrade pick (after the boss)','距离下次强化还有'+n+'回合（击败首领后）'),2600);},1600);}};}
 window.addEventListener('load',()=>{const g=id=>document.getElementById(id);
   {const _h2=hud;hud=function(){_h2();if(S&&S.dc){const ev=$('ev');if(ev&&S.dc.aff){ev.textContent=affLabel();ev.classList.remove('calm');}const bf=$('btnFast');if(bf){const t=S.dc.fast?'⏩ 2×':'▶ 1×';if(bf.textContent!==t){bf.textContent=t;bf.classList.toggle('on',!!S.dc.fast);}}}};}
   {const _b2=buildSave;buildSave=function(){const o=_b2();if(S.dc&&o.dfn){o.dfn.aug=S.dc.aug||{};o.dfn.irate=S.dc.irate||0;o.dfn.aff=S.dc.aff||null;o.dfn.fast=!!S.dc.fast;o.dfn.rrU=S.dc.rrU||0;}return o;};}
