@@ -33,3 +33,23 @@ func render() -> void:
 					_sfx("upgrade")
 					_rerender(id))
 			_body.add_child(b)
+	# the class pictures hide hair and cape, so those colours now tint the name tag and the aura at the feet
+	for kind in ["hair", "cape"]:
+		_body.add_child(_head(Data.L3("이름표 색", "Name tag color", "名牌颜色") if kind == "hair" else Data.L3("발밑 오라 색", "Aura color", "脚下光环颜色")))
+		var own: Dictionary = Meta.hairs if kind == "hair" else Meta.capes
+		var cur: String = Meta.hair if kind == "hair" else Meta.cape
+		for it in (Meta.hair_list() if kind == "hair" else Meta.cape_list()):
+			var id: String = it["id"]
+			var cost: int = it["cost"]
+			var has := cost == 0 or own.has(id)
+			var sub := Data.L3("지금 쓰는 색", "Current", "当前") if cur == id else (Data.L3("누르면 바꿔요", "Tap to use", "点击使用") if has else Data.L3("불씨로 열어요", "Unlock with embers", "用余烬解锁"))
+			var b := _row("● " + str(it["n"]), sub, "" if has else Data.L3("불씨 %d", "%d embers", "余烬 %d") % cost, it["c"], Color(it["c"], 0.6) if cur == id else Color(1, 1, 1, 0.12))
+			b.disabled = not has and Meta.em < cost
+			var fid: String = kind + ":" + id
+			b.set_meta("fid", fid)
+			var k: String = kind
+			b.pressed.connect(func():
+				if Meta.use_color(k, id):
+					_sfx("upgrade")
+					_rerender(fid))
+			_body.add_child(b)

@@ -50,7 +50,11 @@ function openAug(){if(!S||!S.dc||NC())return;const pool=AUGS.filter(a=>augOk(a)&
   while(pick.length<3&&pool.length){let t=0;for(const a of pool)t+=RW[a.r]||1;let x=Math.random()*t,i=0;for(;i<pool.length-1;i++){x-=RW[pool[i].r]||1;if(x<=0)break;}pick.push(pool.splice(i,1)[0]);}AUG_OFFER=pick;
   $('augList').innerHTML=pick.map(a=>'<button type="button" class="pk rar-'+a.r+(a.risk?' risk':'')+'" data-aug="'+a.id+'"><span class="pi">'+a.ic+'</span><b>'+a.n+(augN(a.id)?' <small>×'+(augN(a.id)+1)+'</small>':'')+'</b><em class="rt">'+augRarN(a.r)+(augLv(a.id)>1?' · Lv '+augLv(a.id):'')+'</em><small>'+augDesc(a)+'</small></button>').join('');
   $('augH').textContent=L3('라운드 '+(S.day-1)+' 돌파! 강화를 하나 고르세요','Round '+(S.day-1)+' cleared! Pick an upgrade','第'+(S.day-1)+'回合通过！选择一个强化');
+  const rl=rrLeft();if(rl>0)$('augList').insertAdjacentHTML('beforeend','<button type="button" class="big augrr" data-augrr="1">🎲 '+L3('다시 뽑기 (이번 판 '+rl+'번 남음)','Reroll ('+rl+' left this run)','重新抽取（本局剩余'+rl+'次）')+'</button>');
   S.menu=true;$('ovAug').hidden=false;const f=$('augList').querySelector('button');if(f)f.focus();}
+/* ember altar "Reroll": mlv('reroll') rerolls per run */
+function rrLeft(){return S&&S.dc?Math.max(0,mlv('reroll')-(S.dc.rrU||0)):0}
+function rerollAug(){if(!AUG_OFFER||rrLeft()<=0)return;S.dc.rrU=(S.dc.rrU||0)+1;AUG_OFFER=null;sfx('ui');openAug();save();}
 function pickAug(id){const a=AUGS.find(x=>x.id===id);if(!a||!AUG_OFFER)return;AUG_OFFER=null;const dc=S.dc;dc.aug=dc.aug||{};dc.aug[id]=(dc.aug[id]||0)+1;if(a.fn)a.fn();
   $('ovAug').hidden=true;S.menu=false;sfx('level');burst(S.p.x,S.p.y,'#ffd27a',20);toast(a.ic+' '+a.n+' · '+a.d,2600);renderAbil();hud();save();}
 
@@ -121,8 +125,8 @@ function toggleFast(){if(!S||!S.dc)return;S.dc.fast=!S.dc.fast;const b=$('btnFas
 {const _dw=dawn;dawn=function(){if(!S.dc)return _dw();const g0=S.gold;_dw();const extra=augN('midas')?0:Math.round(g0*(S.dc.irate||0));if(extra>0){S.gold+=extra;}setTimeout(()=>{if(S&&running&&S.phase==='day')openAug();},1400);};}
 window.addEventListener('load',()=>{const g=id=>document.getElementById(id);
   {const _h2=hud;hud=function(){_h2();if(S&&S.dc){const ev=$('ev');if(ev&&S.dc.aff){ev.textContent=affLabel();ev.classList.remove('calm');}const bf=$('btnFast');if(bf){const t=S.dc.fast?'⏩ 2×':'▶ 1×';if(bf.textContent!==t){bf.textContent=t;bf.classList.toggle('on',!!S.dc.fast);}}}};}
-  {const _b2=buildSave;buildSave=function(){const o=_b2();if(S.dc&&o.dfn){o.dfn.aug=S.dc.aug||{};o.dfn.irate=S.dc.irate||0;o.dfn.aff=S.dc.aff||null;o.dfn.fast=!!S.dc.fast;}return o;};}
-  g('augList').addEventListener('click',e=>{const b=e.target.closest('[data-aug]');if(b)pickAug(b.dataset.aug);});
+  {const _b2=buildSave;buildSave=function(){const o=_b2();if(S.dc&&o.dfn){o.dfn.aug=S.dc.aug||{};o.dfn.irate=S.dc.irate||0;o.dfn.aff=S.dc.aff||null;o.dfn.fast=!!S.dc.fast;o.dfn.rrU=S.dc.rrU||0;}return o;};}
+  g('augList').addEventListener('click',e=>{if(e.target.closest('[data-augrr]')){rerollAug();return;}const b=e.target.closest('[data-aug]');if(b)pickAug(b.dataset.aug);});
   const bp=g('btnPause');if(bp){const b=document.createElement('button');b.className='hbtn';b.id='btnFast';b.textContent='▶ 1×';b.title=L3('밤 2배속 (=)','Night 2× speed (=)','夜晚2倍速 (=)');bp.parentNode.insertBefore(b,bp);b.addEventListener('click',toggleFast);}
   window.addEventListener('keydown',e=>{if(!running||!S||!S.dc)return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))return;if(e.key==='='||e.key==='+')toggleFast();
     if(!g('ovAug').hidden&&/^[123]$/.test(e.key)){const bs=g('augList').querySelectorAll('[data-aug]');const b=bs[+e.key-1];if(b)b.click();}});

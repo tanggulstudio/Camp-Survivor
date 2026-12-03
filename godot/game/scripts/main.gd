@@ -22,6 +22,7 @@
 ##   --wipe-test  print the saved files, press "Delete my data" twice, print what is left, quit
 ##   --steam-test  with Steam running: init, a Steam Cloud round trip, an achievement, a lobby and the Steam peer
 ##   --opts-test  press F2 three times, F11 and Alt+Enter as real keys; print title, window mode and the saved file
+##   --altar-test  Ember Altar new-game items (stones, tickets, level, reroll) and the name tag / aura colours, in memory
 ##   --fx-test  in --rounds: print the stage-6 effect counters (sounds, shakes, hit-stops, darkness) each phase
 ## Effects (stage 6): M sound on / off · O enhanced graphics (glow, colour, vignette) · U screen shake on / off.
 extends Node2D
@@ -111,6 +112,7 @@ var _lvl_arg := 1
 var _panel_test := false
 var _pick_test := false
 var _aug_test := false
+var _altar_test := false
 var _econ_test := false
 var _fight_t := 0.0
 var _hunt_day := 0
@@ -220,7 +222,9 @@ func _start(c: String) -> void:
 	# ui.js startNew / classes.js applyClass: difficulty, then the Ember Altar's new-game bonuses
 	lives = 3 + Meta.mlv("life")
 	gold = START_GOLD + 40 * Meta.mlv("gold") + 20 * Meta.mlv("start")
-	estone = START_STONES
+	estone = START_STONES + 2 * Meta.mlv("estone")
+	tickets = 1 + Meta.mlv("ticket")     # classes.js applyClass: one ticket to start, plus the altar's
+	nights.rr_used = 0
 	soul = 0
 	var dcore: float = Rules.DIFF.get(Meta.diff, Rules.DIFF["normal"])["core"]
 	core.max_hp = roundf((core.max_hp + dcore) * (1.0 + 0.1 * Meta.mlv("core")))
@@ -228,6 +232,11 @@ func _start(c: String) -> void:
 	nights.wall_hp *= 1.0 + 0.1 * Meta.mlv("wall")
 	nights.tower_m = 1.0 + 0.06 * Meta.mlv("tower")
 	shops.bombs += 2 * Meta.mlv("bomb")
+	# Ember Altar "Quick Start": a level up for each step, quietly (classes.js applyClass)
+	for k in Meta.mlv("lvl"):
+		player.lvl += 1
+		player.max_hp += 12.0
+		player.dmg += 2.0
 	for k in range(1, _lvl_arg):
 		player.gain_xp(Rules.xp_need(player.lvl))
 	for k in range(1, _tier_arg):
@@ -246,6 +255,8 @@ func _start(c: String) -> void:
 		_spawn_test(6)
 	if _aug_test:
 		get_tree().create_timer(1.0).timeout.connect(func(): nights.open_aug())
+	if _altar_test:
+		_altar_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -300,6 +311,7 @@ func _resume(rs: Dictionary, pend: Dictionary) -> void:
 		Meta.run = int(pend["run"])
 	director.resume()
 	nights.extra_aug = int(rs.get("n_extra", 0))
+	nights.rr_used = int(rs.get("n_rr", 0))
 	player.hp = player.pmax()
 	hud.refresh()
 	snap_camera()
@@ -395,6 +407,13 @@ func _parse_args() -> void:
 			_gacha_test = true
 		elif a == "--meta-test":
 			_meta_test = true
+		elif a == "--altar-test":
+			_altar_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
+			Meta.up = {"estone": 3, "ticket": 2, "reroll": 3, "lvl": 2}
+			Meta.hair = "gold"
+			Meta.cape = "red"
 		elif a == "--opts-test":
 			_opts_test = true
 		elif a == "--steam-test":
@@ -1818,6 +1837,25 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --altar-test: the new-game items took effect, the pick of 3 rerolls the right number of times.
+func _altar_check() -> void:
+	print("[altar] stones=%d (want %d) tickets=%d (want 3) lvl=%d (want 3) tag=%s aura=%s rr_left=%d" % [estone, START_STONES + 6, tickets,
+		player.lvl, Meta.tag_col().to_html(false), Meta.aura_col(cls.col()).to_html(false), nights.rr_left()])
+	await get_tree().create_timer(1.0).timeout
+	await _snap("altar_hero")
+	director.phase = "day"
+	nights.open_aug()
+	await _snap("altar_aug")
+	var seen := []
+	for k in 4:
+		seen.append(",".join(nights.offer.map(func(a): return a["id"])))
+		nights.reroll_aug()
+	print("[altar] offers=%s rr_left=%d aug_open=%s btn=%s" % [seen, nights.rr_left(), hud.aug.visible, hud.aug._rr.visible])
+	var ok := estone == START_STONES + 6 and tickets == 3 and player.lvl == 3 and nights.rr_left() == 0 and not hud.aug._rr.visible
+	print("[altar] RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit()
 
 
 func _snap(tag: String) -> void:

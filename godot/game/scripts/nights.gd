@@ -12,6 +12,7 @@ var game: Node
 var aug := {}                 # upgrade id -> times taken
 var irate := 0.0              # extra interest rate (Compound Interest)
 var extra_aug := 0            # chapter mornings: one more pick
+var rr_used := 0              # Ember Altar "Reroll": rerolls used this run (Meta.mlv("reroll") per run)
 var mods_enemy := 1.0         # Devil's Deal: +10 % monsters each
 var wall_hp := 1.0            # S.mods.wallHp: new walls × this (Reinforced Walls card ×1.4, Wall Reinforcement token +0.08)
 var spike := 1.0              # S.mods.spike: spike damage × this (Venom Spikes ×1.6)
@@ -79,6 +80,21 @@ func open_aug() -> void:
 		offer.append(pool.pop_at(i))
 	var r: int = game.director.day - 1
 	game.hud.open_aug(offer, Data.L3("라운드 %d 돌파! 강화를 하나 고르세요" % r, "Round %d cleared! Pick an upgrade" % r, "第%d回合通过！选择一个强化" % r))
+
+
+func rr_left() -> int:
+	return maxi(0, Meta.mlv("reroll") - rr_used)
+
+
+## Ember Altar "Reroll": three new cards in place of these.
+func reroll_aug() -> void:
+	if offer.is_empty() or rr_left() <= 0:
+		return
+	rr_used += 1
+	offer = []
+	game.sfx.play("ui")
+	open_aug()
+	game.save_hero()
 
 
 func pick_aug(id: String) -> void:

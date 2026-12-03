@@ -7,6 +7,8 @@
 ##   sa            starting augments (Rare / Legendary card ids), slots = 1 + aslot
 ##   first         "first time" rewards already paid (p2, p3, hid, ch1…ch10)
 ##   up            Ember Altar levels (world.js MUP, Defense list), incl. "aslot" = extra starting-augment slots
+##   hair / hairs  name tag colour picked / bought (web META.hair / META.hairs — once a hair colour)
+##   cape / capes  aura colour at the hero's feet picked / bought (web META.cape / META.capes — once a cape colour)
 ##   dwin          round 100 cleared once: challenge rules unlocked (defense.js META.dwin)
 ## The run being set up (title → difficulty and rules → class) lives here too: diff, mut, and "pending" — what
 ## main.gd must do after the scene reloads (continue a saved run, or go back to this morning after losing a life).
@@ -33,6 +35,10 @@ var pulls := 0
 var up := {}
 var dwin := false
 var best := 0
+var hair := ""
+var hairs := {}
+var cape := ""
+var capes := {}
 var diff := "normal"     # this run's difficulty (net.js DIFF)
 var mut: Array = []     # this run's challenge rules (net.js MUTS)
 var pending := {}       # {"mode": "continue"|"life", ...} read once by main.gd after a scene reload
@@ -63,18 +69,22 @@ func load_meta() -> void:
 		up["aslot"] = old_slots
 	dwin = bool(c.get_value("meta", "dwin", false))
 	best = int(c.get_value("meta", "best", 0))
+	hair = str(c.get_value("meta", "hair", ""))
+	hairs = c.get_value("meta", "hairs", {})
+	cape = str(c.get_value("meta", "cape", ""))
+	capes = c.get_value("meta", "capes", {})
 
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------
@@ -293,6 +303,10 @@ func mups() -> Array:
 		{"id": "wall", "g": 2, "max": 3, "cost": [8, 16, 28], "n": Data.L3("튼튼한 울타리", "Sturdy Walls", "坚固围栏"), "d": Data.L3("새 게임 벽 내구도 +10%", "Wall HP +10% in new games", "新游戏墙壁耐久+10%")},
 		{"id": "tower", "g": 2, "max": 3, "cost": [10, 20, 35], "n": Data.L3("명사수 탑", "Sharpshooter Towers", "神射手塔"), "d": Data.L3("새 게임 포탑(직업 스킬 포탑) 공격력 +6%", "Turret (class skill turret) damage +6% in new games", "新游戏炮塔（职业技能炮塔）攻击+6%")},
 		{"id": "bomb", "g": 2, "max": 2, "cost": [6, 12], "n": Data.L3("폭탄 주머니", "Bomb Pouch", "炸弹袋"), "d": Data.L3("새 게임 시작 폭탄 +2", "Start new games with +2 bombs", "新游戏开局炸弹+2")},
+		{"id": "estone", "g": 2, "max": 3, "cost": [8, 16, 28], "n": Data.L3("든든한 시작", "Solid Start", "稳健开局"), "d": Data.L3("새 게임 시작 강화석 +2", "Start new games with +2 upgrade stones", "新游戏开局强化石+2")},
+		{"id": "ticket", "g": 2, "max": 2, "cost": [15, 35], "n": Data.L3("탑의 단골", "Tower Regular", "塔的常客"), "d": Data.L3("새 게임 시작 탑 입장권 +1", "Start new games with +1 tower ticket", "新游戏开局塔入场券+1")},
+		{"id": "reroll", "g": 2, "max": 3, "cost": [20, 40, 70], "n": Data.L3("다시 뽑기", "Reroll", "重新抽取"), "d": Data.L3("판마다 강화 카드를 1번 더 다시 뽑을 수 있어요", "One more reroll of the upgrade cards per run", "每局可多重抽一次强化卡")},
+		{"id": "lvl", "g": 2, "max": 2, "cost": [25, 60], "n": Data.L3("빠른 출발", "Quick Start", "快速出发"), "d": Data.L3("새 게임 시작 레벨 +1", "Start new games one level higher", "新游戏开局等级+1")},
 		{"id": "aslot", "g": 2, "max": 2, "cost": SLOT_COST, "n": Data.L3("시작 증강 칸", "Starting augment slot", "初始增强栏位"), "d": Data.L3("시작 증강을 하나 더 들고 가요 (기본 1칸)", "Carry one more starting augment (1 slot by default)", "多带一个初始增强（默认1格）")},
 	]
 
@@ -312,6 +326,64 @@ func buy_mup(id: String) -> bool:
 			up[id] = mlv(id) + 1
 			save_meta()
 			return true
+	return false
+
+
+# ---------- name tag and aura colours (world.js HAIRS / CAPES: the class pictures hide hair and cape) ----------
+
+func hair_list() -> Array:
+	return [
+		{"id": "", "c": Color("#ffe6a8"), "cost": 0, "n": Data.L3("기본 크림색", "Default cream", "默认奶油色")},
+		{"id": "black", "c": Color("#22202a"), "cost": 8, "n": Data.L3("검은색", "Black", "黑色")},
+		{"id": "gold", "c": Color("#d8a840"), "cost": 8, "n": Data.L3("금빛", "Golden", "金色")},
+		{"id": "red", "c": Color("#a8402a"), "cost": 8, "n": Data.L3("붉은빛", "Red", "红色")},
+		{"id": "silver", "c": Color("#c8d0d8"), "cost": 12, "n": Data.L3("은빛", "Silver", "银色")},
+		{"id": "pink", "c": Color("#e890b4"), "cost": 12, "n": Data.L3("벚꽃빛", "Cherry Blossom", "樱花色")},
+		{"id": "blue", "c": Color("#4a7ac8"), "cost": 12, "n": Data.L3("바다빛", "Ocean Blue", "海蓝色")},
+	]
+
+
+func cape_list() -> Array:
+	return [
+		{"id": "", "c": Color("#2f6a54"), "cost": 0, "n": Data.L3("직업 색", "Class color", "职业颜色")},
+		{"id": "red", "c": Color("#b8423a"), "cost": 15, "n": Data.L3("노을빛", "Sunset", "晚霞色")},
+		{"id": "blue", "c": Color("#3a5aa8"), "cost": 15, "n": Data.L3("밤하늘빛", "Night Sky", "夜空色")},
+		{"id": "violet", "c": Color("#7a4ab0"), "cost": 25, "n": Data.L3("별꽃빛", "Starflower", "星花色")},
+		{"id": "white", "c": Color("#dfe8ee"), "cost": 25, "n": Data.L3("눈꽃빛", "Snowflake", "雪花色")},
+		{"id": "gold", "c": Color("#e0a830"), "cost": 40, "n": Data.L3("태양빛", "Sun", "太阳色")},
+	]
+
+
+func tag_col() -> Color:
+	for h in hair_list():
+		if h["id"] == hair:
+			return h["c"]
+	return Color("#ffe6a8")
+
+
+## The aura at the hero's feet: the picked colour, or the class colour by default.
+func aura_col(class_col: Color) -> Color:
+	for c in cape_list():
+		if c["id"] == cape and cape != "":
+			return c["c"]
+	return class_col
+
+
+## kind "hair" or "cape": buy once with embers, then pick it. False when there are not enough embers.
+func use_color(kind: String, id: String) -> bool:
+	var own: Dictionary = hairs if kind == "hair" else capes
+	for it in (hair_list() if kind == "hair" else cape_list()):
+		if it["id"] != id:
+			continue
+		var cost: int = it["cost"]
+		if cost > 0 and not own.has(id):
+			if em < cost:
+				return false
+			em -= cost
+			own[id] = 1
+		set(kind, id)
+		save_meta()
+		return true
 	return false
 
 

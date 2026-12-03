@@ -310,18 +310,23 @@ function clsImg(c,t){const k=c+'_'+t;let im=CLS_IMG[k];if(!im){im=CLS_IMG[k]=new
 function clsSpriteDraw(now){const p=S.p,dc=S.dc;if(!dc)return false;const im=clsImg(dc.cls,dc.tier);if(!im)return false;
   const mv=p.moving;if(mv)p.dir=Math.cos(p.face)<0?-1:1;else if(Math.abs(Math.cos(p.face))>.2)p.dir=Math.cos(p.face)<0?-1:1;const dir=p.dir||1;
   const sc=68/210,w=im.naturalWidth*sc,h=im.naturalHeight*sc,bob=mv?Math.abs(Math.sin(now/90))*2.2:Math.sin(now/600)*.6,atk=p.atkT>0?Math.min(1,p.atkT*4):0;
+  if(!p.dead){const ac=auraCol(),pu=.75+.25*Math.sin(now/380),g=ctx.createRadialGradient(p.x,p.y+12,2,p.x,p.y+12,22);g.addColorStop(0,ac+'cc');g.addColorStop(.6,ac+'55');g.addColorStop(1,ac+'00');
+    ctx.save();ctx.globalAlpha=pu;ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y+12,22,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.globalAlpha=.55*pu;ctx.beginPath();ctx.ellipse(p.x,p.y+12,17,6,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y+12,12,4,0,0,Math.PI*2);ctx.fill();
   ctx.save();ctx.translate(p.x+dir*atk*3,p.y+13-bob);ctx.rotate(dir*atk*.12);ctx.scale(-dir,1+(mv?Math.sin(now/90)*.02:0));
   if(p.dead)ctx.globalAlpha=.35;else if(p.hurtT>0||p.flash>0)ctx.filter='brightness(1.8)';
   ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
-  if(S.pname&&!p.dead){ctx.font='bold 11px "Gowun Dodum",sans-serif';ctx.textAlign='center';const y=p.y+13-Math.min(h,64)-4;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(S.pname,p.x+1,y+1);ctx.fillStyle='#ffe6a8';ctx.fillText(S.pname,p.x,y);ctx.textAlign='left';}
+  if(S.pname&&!p.dead){ctx.font='bold 11px "Gowun Dodum",sans-serif';ctx.textAlign='center';const y=p.y+13-Math.min(h,64)-4;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(S.pname,p.x+1,y+1);ctx.fillStyle=hairCol()||'#ffe6a8';ctx.fillText(S.pname,p.x,y);ctx.textAlign='left';}
   return true;}
+/* ember altar colours now that classes are drawn from pictures: the "hair" pick tints the name tag, the "cape" pick the aura at the feet */
+function auraCol(){const c=CAPES.find(x=>x.id===META.cape);return c&&c.id?c.c:(S&&S.dc?clsOf().col:'#2f6a54')}
 function clsPortrait(c,t,cls){return '<img class="'+(cls||'cp')+'" src="img/cls/'+c+'_'+(t||1)+'.png" alt="" loading="lazy">'}
 
 /* ---------- class pick ---------- */
 function applyClass(c){const dc=S.dc={cls:c,tier:1,wt:0,wid:null,pc:{},bf:{},form:null,z:[],lv:1};dc.wid=WLINE()[0];
   S.eq.weapon=dc.wid;S.inv=S.inv.filter(id=>!(ITEMS[id]&&ITEMS[id].slot==='weapon'));S.enh[dc.wid]=0;
-  S.peaceOK=1;S.items.twticket=1;S.wood=0;S.stone=0;S.gold=75+40*mlv('gold')+(mlv('start')||0)*20;S.items.estone=2;S.items.soul=0;S.tut=TUT.length;S.prog=0;
+  S.peaceOK=1;S.items.twticket=1+mlv('ticket');S.wood=0;S.stone=0;S.gold=75+40*mlv('gold')+(mlv('start')||0)*20;S.items.estone=2+2*mlv('estone');S.items.soul=0;dc.rrU=0;
+  for(let k=0;k<mlv('lvl');k++){S.p.lvl++;S.p.max+=12;S.p.dmg+=2;}S.tut=TUT.length;S.prog=0;
   S.mods.enemy=1;dc.tpm=1;
   S.p.hp=pMax();renderAbil();hud();renderTut();}
 let PICK_DIFF='normal';

@@ -80,6 +80,7 @@ function applyStartAugs(){if(!S||!S.dc)return [];const got=[];
   'Embers come from the rounds you held (paid when the run ends), from bosses and forest lords, and from firsts like your first promotion, first hidden class or a chapter cleared for the first time. Runs with challenge rules pay 1.5×. Embers are earned and spent only in the game. Draw augments from "Augment Codex" on the title screen.',
   '游戏结束时按守住的回合数获得余烬，击败首领与森林首领、首次转职·首个隐藏职业·首次突破章节等"首次达成"也会获得。开启挑战规则的一局×1.5。余烬只能在游戏中获得和使用。增强抽取请在标题画面的"增强图鉴"中进行。');};}
 
+let RF_BACK=0;{const _rm2=renderMeta;renderMeta=function(){_rm2();if(META.rf1back){RF_BACK=META.rf1back;delete META.rf1back;saveMeta();}const d=$('metaD');if(d&&RF_BACK){const n=document.createElement('p');n.className='dim2';n.textContent='🔥 '+L3('디펜스에서 효과가 없던 제단 항목(귀환의 지혜·첫 이웃·숲의 친구·시작 장비)을 새 항목으로 바꾸면서, 쓴 불씨 '+RF_BACK+'개를 돌려드렸어요.','Altar items that did nothing in Defense (Way Home, First Neighbor, Forest Friend, starting kits) were replaced; the '+RF_BACK+' embers you spent on them were returned.','对塔防中无效的祭坛项目（归途智慧·第一位邻居·森林之友·初始装备）已替换为新项目，已退还花费的余烬'+RF_BACK+'个。');d.after(n);}};}
 /* ---------- drawing ---------- */
 function gxNeed(lv){return lv*2}
 function gxRoll(){const P=META.pity;let r;

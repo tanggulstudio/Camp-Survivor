@@ -294,6 +294,15 @@ func _draw() -> void:
 	var h := tex.get_height() * ClassArt.SCALE
 	var bob := absf(sin(_now / 90.0)) * 2.2 if mv else sin(_now / 600.0) * 0.6
 	var atk := minf(1.0, atk_t * 4.0) if atk_t > 0.0 else 0.0
+	if dead <= 0.0 and cs and cs.cls != "":
+		# Ember Altar aura colour at the feet (classes.js clsSpriteDraw)
+		var ac := Meta.aura_col(cs.col())
+		var pu := 0.75 + 0.25 * sin(_now / 380.0)
+		draw_set_transform(Vector2(0, 12), 0.0, Vector2(1, 8.0 / 22.0))
+		for k in 3:
+			draw_circle(Vector2.ZERO, 22.0 - k * 6.0, Color(ac, (0.18 + 0.12 * k) * pu))
+		draw_arc(Vector2.ZERO, 17, 0, TAU, 32, Color(ac, 0.55 * pu), 1.5)
+		draw_set_transform(Vector2.ZERO)
 	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1, 4.0 / 12.0))
 	draw_circle(Vector2.ZERO, 12, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2(dir * atk * 3.0, 13.0 - bob), dir * atk * 0.12,
@@ -312,7 +321,7 @@ func _draw() -> void:
 			var y := 13.0 - minf(h, 64.0) - 4.0
 			var tw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			draw_string(f, Vector2(-tw / 2.0 + 1.0, y + 1.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
-			draw_string(f, Vector2(-tw / 2.0, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe6a8"))
+			draw_string(f, Vector2(-tw / 2.0, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Meta.tag_col())
 	_draw_buffs(cs)
 
 

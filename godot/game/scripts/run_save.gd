@@ -20,7 +20,7 @@ static func state(g: Node) -> Dictionary:
 		"seed": g.world.seed_v, "day": d.day, "prog": d.prog, "awak_k": d.awak_k, "won": d.won,
 		"core": [g.core.hp, g.core.max_hp, g.core.core_lv],
 		"bld": g.build.bld, "lords": g.lords.st, "lkills": g.lords.kills,
-		"n_wall": n.wall_hp, "n_spike": n.spike, "n_enemy": n.mods_enemy, "n_phx": n.phx, "n_extra": n.extra_aug, "n_tower": n.tower_m,
+		"n_wall": n.wall_hp, "n_spike": n.spike, "n_enemy": n.mods_enemy, "n_phx": n.phx, "n_extra": n.extra_aug, "n_rr": n.rr_used, "n_tower": n.tower_m,
 		"soul_floors": g.tower.soul_floors,
 		"diff": Meta.diff, "mut": Meta.mut, "lives": g.lives, "run_em": Meta.run, "kills_all": g.kills,
 	}, true)

@@ -78,7 +78,6 @@ function mlv(id){return META.up[id]||0}
 function metaAdd(n){if(!n||(typeof NET!=='undefined'&&NET.role==='client'))return;META.em+=n;META.tot+=n;saveMeta();if(S&&S.p&&running)float(S.p.x+14,S.p.y-48,'+'+n+_L(' 불씨',' embers'),'#ff9a4a');}
 const MUP=[{id:'start',n:_L('넉넉한 짐','Full Pack'),d:_L('새 게임 시작 나무·돌 +15','New games start with +15 wood and stone'),max:3,cost:[5,10,20]},
   {id:'gold',n:_L('두둑한 주머니','Heavy Purse'),d:_L('새 게임 시작 금화 +40','New games start with +40 gold'),max:3,cost:[5,10,20]},
-  {id:'recall',n:_L('귀환의 지혜','Way Home'),d:_L('새 게임 시작 귀환 두루마리 +1','Start new games with +1 recall scroll'),max:2,cost:[6,14]},
   {id:'core',n:_L('든든한 화톳불','Stout Bonfire'),d:_L('새 게임 화톳불 최대 체력 +10%','Bonfire max HP +10% in new games'),max:3,cost:[8,16,30]},
   {id:'body',n:_L('강인한 몸','Hardy Body'),d:_L('최대 체력 +8%','Max HP +8%'),max:3,cost:[8,16,30]},
   {id:'blade',n:_L('날 선 손','Keen Edge'),d:_L('공격력 +6%','ATK +6%'),max:3,cost:[10,20,35]},
@@ -92,13 +91,19 @@ const MUP=[{id:'start',n:_L('넉넉한 짐','Full Pack'),d:_L('새 게임 시작
   {id:'wall',g:2,n:_L('튼튼한 울타리','Sturdy Walls'),d:_L('새 게임 벽 내구도 +10%','Wall HP +10% in new games'),max:3,cost:[8,16,28]},
   {id:'tower',g:2,n:_L('명사수 탑','Sharpshooter Towers'),d:_L('새 게임 포탑 공격력 +6%','Tower damage +6% in new games'),max:3,cost:[10,20,35]},
   {id:'bomb',g:2,n:_L('폭탄 주머니','Bomb Pouch'),d:_L('새 게임 시작 폭탄 +2','Start new games with +2 bombs'),max:2,cost:[6,12]},
-  {id:'vill',g:2,n:_L('첫 이웃','First Neighbor'),d:_L('새 게임 시작 주민 +1','Start new games with +1 villager'),max:2,cost:[15,30]},
-  {id:'pet',g:2,n:_L('숲의 친구','Forest Friend'),d:_L('새 게임을 늑대 펫과 함께 시작해요','Start new games with a wolf pet'),max:1,cost:[35]}];
+  {id:'estone',g:2,n:_L('든든한 시작','Solid Start'),d:_L('새 게임 시작 강화석 +2','Start new games with +2 upgrade stones'),max:3,cost:[8,16,28]},
+  {id:'ticket',g:2,n:_L('탑의 단골','Tower Regular'),d:_L('새 게임 시작 탑 입장권 +1','Start new games with +1 tower ticket'),max:2,cost:[15,35]},
+  {id:'reroll',g:2,n:_L('다시 뽑기','Reroll'),d:_L('판마다 강화 카드를 1번 더 다시 뽑을 수 있어요','One more reroll of the upgrade cards per run'),max:3,cost:[20,40,70]},
+  {id:'lvl',g:2,n:_L('빠른 출발','Quick Start'),d:_L('새 게임 시작 레벨 +1','Start new games one level higher'),max:2,cost:[25,60]}];
+/* the old survival-only altar items did nothing in Defense: their embers go back once (and the starting kits with them) */
+{const OLD={recall:[6,14],vill:[15,30],pet:[35]},KIT_COST={hunter:20,mage:20,ninja:20,guard:30};
+  if(!META.rf1){let back=0;for(const id in OLD){const lv=META.up[id]||0;for(let k=0;k<lv;k++)back+=OLD[id][k]||0;delete META.up[id];}
+    for(const id in (META.kits||{}))if(META.kits[id])back+=KIT_COST[id]||0;delete META.kits;delete META.kit;
+    META.em+=back;META.rf1=1;if(back)META.rf1back=back;saveMeta();}}
 for(const u of MUP)if(u.g==null)u.g=['body','blade','gather','xp'].includes(u.id)?1:2;
-const KITS=[{id:'',n:_L('맨손으로 시작','Start bare-handed'),d:_L('기본','Default'),cost:0},{id:'hunter',n:_L('사냥꾼 세트','Hunter Kit'),d:_L('나무 활을 들고 시작','Start with a wooden bow'),cost:20,eq:{weapon:'hbow'}},{id:'mage',n:_L('견습 마법사 세트','Apprentice Kit'),d:_L('견습 지팡이를 들고 시작','Start with an apprentice staff'),cost:20,eq:{weapon:'wstaff'}},{id:'ninja',n:_L('그림자 세트','Shadow Kit'),d:_L('나무 표창을 들고 시작','Start with wooden shuriken'),cost:20,eq:{weapon:'star1'}},{id:'guard',n:_L('수호자 세트','Guardian Kit'),d:_L('나무 몽둥이와 가죽 갑옷으로 시작','Start with a club and leather armor'),cost:30,eq:{weapon:'club',body:'larmor'}}];
-const HAIRS=[{id:'',n:_L('밤색 머리','Chestnut'),c:'#5a3420',cost:0},{id:'black',n:_L('검은 머리','Black'),c:'#22202a',cost:8},{id:'gold',n:_L('금빛 머리','Golden'),c:'#d8a840',cost:8},{id:'red',n:_L('붉은 머리','Red'),c:'#a8402a',cost:8},{id:'silver',n:_L('은빛 머리','Silver'),c:'#c8d0d8',cost:12},{id:'pink',n:_L('벚꽃 머리','Cherry Blossom'),c:'#e890b4',cost:12},{id:'blue',n:_L('바다빛 머리','Ocean Blue'),c:'#4a7ac8',cost:12}];
+const HAIRS=[{id:'',n:_L('기본 크림색','Default cream'),c:'#ffe6a8',cost:0},{id:'black',n:_L('검은색','Black'),c:'#22202a',cost:8},{id:'gold',n:_L('금빛','Golden'),c:'#d8a840',cost:8},{id:'red',n:_L('붉은빛','Red'),c:'#a8402a',cost:8},{id:'silver',n:_L('은빛','Silver'),c:'#c8d0d8',cost:12},{id:'pink',n:_L('벚꽃빛','Cherry Blossom'),c:'#e890b4',cost:12},{id:'blue',n:_L('바다빛','Ocean Blue'),c:'#4a7ac8',cost:12}];
 function hairCol(){const c=HAIRS.find(x=>x.id===META.hair);return c&&c.id?c.c:null}
-const CAPES=[{id:'',n:_L('숲빛 망토','Forest Cape'),c:'#2f6a54',cost:0},{id:'red',n:_L('노을 망토','Sunset Cape'),c:'#b8423a',cost:15},{id:'blue',n:_L('밤하늘 망토','Night Sky Cape'),c:'#3a5aa8',cost:15},{id:'violet',n:_L('별꽃 망토','Starflower Cape'),c:'#7a4ab0',cost:25},{id:'white',n:_L('눈꽃 망토','Snowflake Cape'),c:'#dfe8ee',cost:25},{id:'gold',n:_L('태양 망토','Sun Cape'),c:'#e0a830',cost:40}];
+const CAPES=[{id:'',n:_L('직업 색','Class color'),c:'#2f6a54',cost:0},{id:'red',n:_L('노을빛','Sunset'),c:'#b8423a',cost:15},{id:'blue',n:_L('밤하늘빛','Night Sky'),c:'#3a5aa8',cost:15},{id:'violet',n:_L('별꽃빛','Starflower'),c:'#7a4ab0',cost:25},{id:'white',n:_L('눈꽃빛','Snowflake'),c:'#dfe8ee',cost:25},{id:'gold',n:_L('태양빛','Sun'),c:'#e0a830',cost:40}];
 function capeCol(){const c=CAPES.find(x=>x.id===META.cape);return c&&c.id?c.c:null}
 function updMetaBtn(){const b=$('btnMeta');if(b)b.textContent='🔥 '+_L('불씨 제단','Ember Altar')+' · '+META.em;}
 function renderMeta(){$('metaT').textContent=_L('불씨 제단','Ember Altar');$('metaEm').textContent='🔥 '+_L('모은 불씨 ','Embers ')+META.em+(META.best?_L(' · 최고 기록 '+META.best+'일',' · Best: day '+META.best):'');
@@ -106,17 +111,15 @@ function renderMeta(){$('metaT').textContent=_L('불씨 제단','Ember Altar');$
   let h='';for(const [gi,gn] of [[1,_L('늘 적용되는 능력','Always-on abilities')],[2,_L('새 게임 시작 보너스','New game bonuses')]]){h+='<div class="sec"><h3>'+gn+'</h3><div class="trades">';
   for(const u of MUP.filter(q=>q.g===gi)){const lv=mlv(u.id),mx=lv>=u.max,c=mx?0:u.cost[lv];h+='<button type="button" class="trade" data-mup="'+u.id+'"'+(mx||META.em<c?' disabled':'')+'><div><b>'+u.n+' · Lv '+lv+'/'+u.max+'</b><small>'+u.d+'</small><div class="lvd">'+Array.from({length:u.max},(_,k)=>'<i class="'+(k<lv?'on':'')+'"></i>').join('')+'</div></div><span>'+(mx?_L('최대','MAX'):'🔥 '+c)+'</span></button>';}
   h+='</div></div>';}
-  h+='<div class="sec"><h3>'+_L('시작 장비 (새 게임부터)','Starting kit (new games)')+'</h3><div class="trades">';META.kits=META.kits||{};
-  for(const c of KITS){const own=!c.cost||META.kits[c.id],cur=(META.kit||'')===c.id;h+='<button type="button" class="trade'+(cur?' cur':'')+'" data-kit="'+c.id+'"'+(!own&&META.em<c.cost?' disabled':'')+'><div><b>'+c.n+'</b><small>'+c.d+(cur?_L(' · 선택됨',' · selected'):'')+'</small></div><span>'+(own?'':'🔥 '+c.cost)+'</span></button>';}
-  h+='</div></div><div class="sec"><h3>'+_L('머리 색','Hair color')+'</h3><div class="trades">';META.hairs=META.hairs||{};
-  for(const c of HAIRS){const own=!c.cost||META.hairs[c.id],cur=(META.hair||'')===c.id;h+='<button type="button" class="trade'+(cur?' cur':'')+'" data-hair="'+c.id+'"'+(!own&&META.em<c.cost?' disabled':'')+'><i class="cw" style="background:'+c.c+'"></i><div><b>'+c.n+'</b><small>'+(cur?_L('지금 머리 색','Current'):own?_L('누르면 바꿔요','Tap to use'):_L('불씨로 열어요','Unlock with embers'))+'</small></div><span>'+(own?'':'🔥 '+c.cost)+'</span></button>';}
-  h+='</div></div><div class="sec"><h3>'+_L('망토 색','Cape color')+'</h3><div class="trades">';
-  for(const c of CAPES){const own=!c.cost||META.capes[c.id],cur=META.cape===c.id;h+='<button type="button" class="trade'+(cur?' cur':'')+'" data-cape="'+c.id+'"'+(!own&&META.em<c.cost?' disabled':'')+'><i class="cw" style="background:'+c.c+'"></i><div><b>'+c.n+'</b><small>'+(cur?_L('착용 중','Wearing'):own?_L('누르면 입어요','Tap to wear'):_L('불씨로 열어요','Unlock with embers'))+'</small></div><span>'+(own?'':'🔥 '+c.cost)+'</span></button>';}
+  h+='<div class="sec"><h3>'+_L('이름표 색','Name tag color')+'</h3><div class="trades">';META.hairs=META.hairs||{};
+  for(const c of HAIRS){const own=!c.cost||META.hairs[c.id],cur=(META.hair||'')===c.id;h+='<button type="button" class="trade'+(cur?' cur':'')+'" data-hair="'+c.id+'"'+(!own&&META.em<c.cost?' disabled':'')+'><i class="cw" style="background:'+c.c+'"></i><div><b>'+c.n+'</b><small>'+(cur?_L('지금 이름표 색','Current'):own?_L('누르면 바꿔요','Tap to use'):_L('불씨로 열어요','Unlock with embers'))+'</small></div><span>'+(own?'':'🔥 '+c.cost)+'</span></button>';}
+  h+='</div></div><div class="sec"><h3>'+_L('발밑 오라 색','Aura color')+'</h3><div class="trades">';
+  for(const c of CAPES){const own=!c.cost||META.capes[c.id],cur=META.cape===c.id;h+='<button type="button" class="trade'+(cur?' cur':'')+'" data-cape="'+c.id+'"'+(!own&&META.em<c.cost?' disabled':'')+'><i class="cw" style="background:'+c.c+'"></i><div><b>'+c.n+'</b><small>'+(cur?_L('지금 오라 색','Current'):own?_L('누르면 바꿔요','Tap to use'):_L('불씨로 열어요','Unlock with embers'))+'</small></div><span>'+(own?'':'🔥 '+c.cost)+'</span></button>';}
   $('metaBody').innerHTML=h+'</div></div>';updMetaBtn();}
 function openMeta(){renderMeta();$('ovMeta').hidden=false;$('ovStart').hidden=true;}
 function closeMeta(){$('ovMeta').hidden=true;if(!running)$('ovStart').hidden=false;updMetaBtn();}
 document.addEventListener('click',e=>{const u=e.target.closest&&e.target.closest('[data-mup]');if(u&&!u.disabled){const m=MUP.find(x=>x.id===u.dataset.mup),lv=mlv(m.id);if(lv<m.max&&META.em>=m.cost[lv]){META.em-=m.cost[lv];META.up[m.id]=lv+1;saveMeta();sfx('upgrade');renderMeta();const n=$('metaBody').querySelector('[data-mup="'+m.id+'"]');if(n)n.focus();}return;}
-  for(const [attr,LIST,ownK,curK] of [['kit',KITS,'kits','kit'],['hair',HAIRS,'hairs','hair']]){const el=e.target.closest&&e.target.closest('[data-'+attr+']');if(el&&!el.disabled){const it=LIST.find(x=>x.id===el.dataset[attr]);META[ownK]=META[ownK]||{};if(it.cost&&!META[ownK][it.id]){if(META.em<it.cost)return;META.em-=it.cost;META[ownK][it.id]=1;sfx('upgrade');}META[curK]=it.id;saveMeta();renderMeta();const n=$('metaBody').querySelector('[data-'+attr+'="'+it.id+'"]');if(n)n.focus();return;}}
+  for(const [attr,LIST,ownK,curK] of [['hair',HAIRS,'hairs','hair']]){const el=e.target.closest&&e.target.closest('[data-'+attr+']');if(el&&!el.disabled){const it=LIST.find(x=>x.id===el.dataset[attr]);META[ownK]=META[ownK]||{};if(it.cost&&!META[ownK][it.id]){if(META.em<it.cost)return;META.em-=it.cost;META[ownK][it.id]=1;sfx('upgrade');}META[curK]=it.id;saveMeta();renderMeta();const n=$('metaBody').querySelector('[data-'+attr+'="'+it.id+'"]');if(n)n.focus();return;}}
   const c=e.target.closest&&e.target.closest('[data-cape]');if(c&&!c.disabled){const cp=CAPES.find(x=>x.id===c.dataset.cape);if(cp.cost&&!META.capes[cp.id]){if(META.em<cp.cost)return;META.em-=cp.cost;META.capes[cp.id]=1;sfx('upgrade');}META.cape=cp.id;saveMeta();renderMeta();const n=$('metaBody').querySelector('[data-cape="'+cp.id+'"]');if(n)n.focus();}});
 function regionAtPos(px,py){const i=cellAt(px,py);if(i>=0&&S&&S.reg&&S.reg.length===W*H)return S.reg[i];const d=rr(px/T-.5,py/T-.5);return d<R1?0:d<R2?1:d<R3?2:d<R4?3:4}
 function pw(a,rt){let r=rt;for(let k=0;k<3;k++){const x=CX+Math.cos(a)*r,y=CY+Math.sin(a)*r;r=rt/wf(x,y);}return [CX+Math.cos(a)*r,CY+Math.sin(a)*r]}

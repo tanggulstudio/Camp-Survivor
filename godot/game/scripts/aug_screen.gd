@@ -5,6 +5,7 @@ class_name AugScreen
 extends Control
 
 signal picked(id: String)
+signal rerolled
 
 const INK := Color("#f0eedf")
 const DIM := Color("#aab59d")
@@ -12,6 +13,7 @@ const DIM := Color("#aab59d")
 var _title: Label
 var _row: BoxContainer
 var _btns: Array[Button] = []
+var _rr: Button
 
 
 func _ready() -> void:
@@ -30,6 +32,18 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 12)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(_row)
+	_rr = Button.new()
+	_rr.add_theme_font_size_override("font_size", 15)
+	_rr.focus_mode = Control.FOCUS_ALL
+	for k in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.16, 0.22, 0.17) if k == "normal" else Color(0.22, 0.29, 0.22)
+		sb.border_color = Color("#ffd27a", 0.4 if k == "normal" else 1.0)
+		sb.set_border_width_all(1 if k == "normal" else 2)
+		sb.set_corner_radius_all(9)
+		_rr.add_theme_stylebox_override(k, sb)
+	_rr.pressed.connect(func(): rerolled.emit())
+	add_child(_rr)
 	get_viewport().size_changed.connect(_fit)
 
 
@@ -45,6 +59,9 @@ func open(offer: Array, head: String) -> void:
 		var b := _card(i, a, n)
 		_row.add_child(b)
 		_btns.append(b)
+	var rl: int = owner_game().nights.rr_left()
+	_rr.visible = rl > 0
+	_rr.text = Hud.clean(Data.L3("🎲 다시 뽑기 (이번 판 %d번 남음)" % rl, "🎲 Reroll (%d left this run)" % rl, "🎲 重新抽取（本局剩余%d次）" % rl))
 	visible = true
 	_fit()
 	if not _btns.is_empty():
@@ -128,6 +145,8 @@ func _fit() -> void:
 	_title.size = Vector2(s.x - 32, 30)
 	_row.position = Vector2((s.x - w) / 2.0, _title.position.y + 52.0)
 	_row.size = Vector2(w, h)
+	_rr.size = Vector2(260, 40)
+	_rr.position = Vector2((s.x - 260.0) / 2.0, minf(s.y - 52.0, _row.position.y + h + 18.0))
 
 
 func _swap_row(n: BoxContainer) -> void:

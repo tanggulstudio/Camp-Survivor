@@ -104,6 +104,7 @@ func _ready() -> void:
 	aug = AugScreen.new()
 	aug.visible = false
 	aug.picked.connect(func(id): game.nights.pick_aug(id))
+	aug.rerolled.connect(func(): game.nights.reroll_aug())
 	add_child(aug)
 	pick = PickScreen.new()
 	pick.visible = false
