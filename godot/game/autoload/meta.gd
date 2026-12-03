@@ -94,7 +94,8 @@ func reset() -> void:
 # ---------- cards ----------
 
 func cards() -> Array:
-	return Data.get_table("augments")
+	# days.js: no building, so no wall / spike / cheap cards in the codex or the draws either
+	return Data.get_table("augments").filter(func(a): return not ["wall", "spike", "cheap"].has(a["id"]))
 
 
 func card(id: String) -> Dictionary:

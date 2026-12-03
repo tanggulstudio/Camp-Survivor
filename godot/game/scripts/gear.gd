@@ -112,7 +112,8 @@ static func score(id: String) -> float:
 
 
 func shop_tier() -> int:
-	return mini(8, game.director.day / 7)
+	# days.js: every 2 camp levels the shops stock one tier higher
+	return mini(8, game.director.day / 7 + game.days.shop_tier_add())
 
 
 func _best_buy0(sl: String) -> String:

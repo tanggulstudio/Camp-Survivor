@@ -94,17 +94,25 @@ static func _q(a: Vector2, c: Vector2, b: Vector2, u: float) -> Vector2:
 
 func _draw() -> void:
 	# sprites.js drawCoreArt: warm glow, the campfire picture breathing a little, three flame layers on top
-	var im := SpriteArt.tex("b/core")
+	# days.js / sprites.js: the campfire picture grows with the camp level (img/core/1–5)
+	var lv: int = game.days.town if game != null and game.days != null else 1
+	var im := SpriteArt.tex("core/%d" % lv)
+	var cw: float = [62.0, 58.0, 74.0, 72.0, 74.0, 80.0][lv] if lv <= 5 else 62.0
+	if im == null:
+		im = SpriteArt.tex("b/core")
+		cw = 62.0
 	if im != null:
 		var f := 1.0 + sin(Time.get_ticks_msec() / 90.0) * 0.08
 		for k in 6:
 			var rr := 46.0 * (1.0 - k / 6.0)
 			draw_circle(Vector2(0, -4), rr, Color(1.0, 0.62 + 0.05 * k, 0.25 + 0.03 * k, 0.32 * f / 6.0))
-		var w := 62.0
+		var w := cw
 		var h := w * im.get_height() / im.get_width()
 		draw_set_transform(Vector2(0, 14), 0.0, Vector2(1, 0.97 + 0.03 * f))
 		draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false)
 		draw_set_transform(Vector2.ZERO)
+		if lv >= 5:
+			return
 		var fh := 10.0 + 8.0 * f
 		var fl := hit_flash * 2.0
 		_flame(0, -1, 6.5, fh, Color("#ff8a2a").lerp(Color.WHITE, fl))

@@ -261,7 +261,7 @@ func _build_over() -> void:
 func _fit() -> void:
 	var s := get_viewport().get_visible_rect().size
 	card.position = Vector2(16, 10)
-	card.size = Vector2(minf(330.0, s.x * 0.56), 168)
+	card.size = Vector2(minf(330.0, s.x * 0.56), 194)
 	hint.position = Vector2(0, s.y - 58)
 	hint.size = Vector2(s.x, 24)
 	toast_lbl.position = Vector2(maxf(16.0, (s.x - 520.0) / 2.0), 190)
@@ -476,7 +476,7 @@ func refresh() -> void:
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
 	bag_btn.visible = cls_btn.visible
-	build_btn.visible = cls_btn.visible and not game.tower.active()
+	build_btn.visible = false      # days.js: building is gone
 	# the tray rebuilds its buttons only when something it shows has changed
 	var sig := [game.build.open, game.build.cat, game.build.tool, game.gold, d.day, Controls.touch_mode, game.tower.active(), Data.lang, s]
 	if sig != _tray_sig:
@@ -542,9 +542,9 @@ func refresh() -> void:
 			"Press and drag anywhere to move · Attacks the nearest foe on its own",
 			"按住屏幕拖动来移动 · 自动攻击最近的敌人")
 	else:
-		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · B 건설 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
-			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · B build · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
-			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · B 建造 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
+			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
+			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
 		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
@@ -579,8 +579,8 @@ func _draw_card() -> void:
 	var s := get_viewport().get_visible_rect().size
 	if game.cls.cls == "":
 		return
-	card.draw_rect(Rect2(0, 0, w, 168), PANEL)
-	card.draw_rect(Rect2(0, 0, w, 168), LINE, false, 1.0)
+	card.draw_rect(Rect2(0, 0, w, 194), PANEL)
+	card.draw_rect(Rect2(0, 0, w, 194), LINE, false, 1.0)
 	var ch := Rules.chapter_of(d.day)
 	var title := Data.L3("라운드 %d" % d.day, "Round %d" % d.day, "第%d回合" % d.day)
 	card.draw_string(f, Vector2(10, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
@@ -629,8 +629,65 @@ func _draw_card() -> void:
 	var rx := s.x - 16 - rw - card.position.x
 	card.draw_rect(Rect2(rx - 10, 0, rw + 20, 34), PANEL)
 	card.draw_string(f, Vector2(rx, 23), res, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
+	_draw_day_row(Vector2(10, 186))
 	if d.phase == "day" and not game.tower.active():
 		_edge_marker(d)
+		_day_arrows()
+
+
+## days.js HUD line as one row of icons: contract, wanted monster, tonight, camp level and companions.
+func _draw_day_row(at: Vector2) -> void:
+	var dy: Days = game.days
+	if dy == null:
+		return
+	var f := ThemeDB.fallback_font
+	var x := at.x
+	var items := []
+	if game.director.phase == "day" and not dy.dq.is_empty():
+		var t := "✓" if dy.dq["done"] else dy.dq_text().get_slice(" ", dy.dq_text().get_slice_count(" ") - 1)
+		items.append(["aug/h_scroll", t, Color("#ffd27a")])
+		var b: Dictionary = dy.dq.get("bty", {})
+		if not b.is_empty():
+			items.append(["aug/h_wanted", "✓" if b["done"] else "", Color("#ff8a5a")])
+	if game.director.phase == "day":
+		var aff: String = game.nights.aff
+		if aff != "":
+			items.append(["aff/" + aff, "", Color("#ffb27a")])
+		elif game.director.day % 5 == 0:
+			items.append(["aug/h_moon", "!", Color("#ff6a4a")])
+		else:
+			items.append(["aug/h_moon", "", DIM])
+	items.append(["aug/h_camp", "%d · %d/%d" % [dy.town, dy.mates.size(), dy.mate_cap()], INK])
+	for it in items:
+		var im := SpriteArt.tex(it[0])
+		if im != null:
+			card.draw_texture_rect(im, Rect2(x, at.y - 15, 18, 18), false)
+		x += 21.0
+		if it[1] != "":
+			card.draw_string(f, Vector2(x, at.y), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, it[2])
+			x += f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 4.0
+		x += 8.0
+
+
+## Day goals at the screen edge (days.js / trials.js edgeArrow): crates, the lost companion, the lord,
+## the wanted monster, the future self and the hunting ground.
+func _day_arrows() -> void:
+	var s := get_viewport().get_visible_rect().size
+	var cam: Camera2D = game.cam
+	var c := s / 2.0
+	for a in game.days.arrows():
+		var sp: Vector2 = ((a[0] as Vector2) - cam.get_screen_center_position()) * cam.zoom + c
+		if Rect2(Vector2(30, 30), s - Vector2(60, 60)).has_point(sp):
+			continue
+		var dir := sp - c
+		var lim := Vector2(s.x / 2.0 - 30.0, s.y / 2.0 - 60.0)
+		var k := minf(lim.x / maxf(1.0, absf(dir.x)), lim.y / maxf(1.0, absf(dir.y)))
+		var at := c + dir * minf(1.0, k) - card.position
+		var ang := dir.angle()
+		var pu := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0)
+		var tip := at + Vector2.from_angle(ang) * 13.0
+		var col: Color = a[1]
+		card.draw_colored_polygon(PackedVector2Array([tip, at + Vector2.from_angle(ang + 2.5) * 9.0, at + Vector2.from_angle(ang - 2.5) * 9.0]), Color(col, pu))
 
 
 func _bar(at: Vector2, w: float, frac: float, col: Color) -> void:

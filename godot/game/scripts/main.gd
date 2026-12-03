@@ -49,6 +49,7 @@ const START_STONES := 2
 @onready var shops: Shops = $Shops
 @onready var tower: Tower = $Tower
 @onready var build: Build = $Build
+var days: Days
 var _touch0 := {}               # touch index -> [start position, start time] (taps place buildings)
 var sfx: Sfx
 var net: Net
@@ -116,6 +117,7 @@ var _panel_test := false
 var _pick_test := false
 var _aug_test := false
 var _altar_test := false
+var _days_test := false
 var _zoo := false
 var _scroll_test := false
 var _econ_test := false
@@ -161,6 +163,12 @@ func _ready() -> void:
 	tower.game = self
 	build.game = self
 	build.place_town_torches()
+	# days.js: contracts, wanted monsters, companions and the promotion trials, drawn with the allies
+	days = Days.new()
+	days.name = "Days"
+	days.game = self
+	add_child(days)
+	move_child(days, allies.get_index())
 	sfx = Sfx.new()
 	sfx.game = self
 	add_child(sfx)
@@ -267,6 +275,8 @@ func _start(c: String) -> void:
 		get_tree().create_timer(1.0).timeout.connect(func(): nights.open_aug())
 	if _altar_test:
 		_altar_check()
+	if _days_test:
+		_days_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -422,6 +432,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--days-test":
+			_days_test = true
+			if _class_arg == "":
+				_class_arg = "archer"
 		elif a == "--altar-test":
 			_altar_test = true
 			if _class_arg == "":
@@ -496,6 +510,7 @@ func _process(dt: float) -> void:
 		if not tower.active() and not cl:
 			nights.tick(dt)
 			lords.tick(dt)
+			days.tick(dt)
 		if not cl:
 			tower.tick(dt)
 		if not tower.active() and not cl:
@@ -805,14 +820,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				cls.cast(2)
 			KEY_V:
 				cls.cast(3)
-			KEY_B:
-				build.set_open(not build.open)
-			KEY_Q, KEY_E:
-				build.set_cat(build.cat + (1 if ev.keycode == KEY_E else -1))
-				if not build.open:
-					build.set_open(true)
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
-				build.pick_slot(ev.keycode - KEY_1)
+			# days.js: building is gone (no B key, no build tray)
 			KEY_ENTER, KEY_KP_ENTER:
 				if build.open and build.tool != "":
 					build.mouse_aim = false
@@ -856,15 +864,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 					build.place_at(build.front_cell())
 				else:
 					shops.open_talk()
-			JOY_BUTTON_DPAD_DOWN:
-				build.set_open(not build.open)
-			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
-				if not build.open:
-					build.set_open(true)
-				var L := build.list()
-				if not L.is_empty():
-					var k := (L.find(build.tool) + (1 if ev.button_index == JOY_BUTTON_DPAD_RIGHT else -1) + L.size()) % L.size()
-					build.select(L[k])
 			JOY_BUTTON_B:
 				shops.throw_bomb()
 			JOY_BUTTON_X:
@@ -1071,6 +1070,8 @@ func _on_enemy_died(e: Enemy) -> void:
 	# classes.js: kill-gold passives, boss souls and upgrade stones, quest counters, the beast piece
 	cls.on_kill(e, gold - g0)
 	lords.on_kill(e, not _client_kill, true)
+	if not _client_kill:
+		days.on_kill(e)
 	nights.on_kill(e, not _client_kill, true)
 	# classes.js giveTicket: lords and raid bosses 1, awakened bosses 2
 	if e.fb != "" or (e.night_boss and not e.wild) or e.awak:
@@ -1206,6 +1207,11 @@ func _apply_speed() -> void:
 
 func _on_phase(ph: String) -> void:
 	_apply_speed()
+	if ph == "day":
+		days.revive_all()
+		days.new_day()
+	elif ph == "night":
+		days.on_night()
 	if ph == "night":
 		sfx.play("night")
 	elif ph == "day" and director.day > 1:
@@ -1948,6 +1954,84 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --days-test: companions, camp level, a contract, the wanted monster, the trial with its hunting ground
+## and the duel (days.gd), with screenshots when --shotdir is given.
+func _days_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	gold = 99999
+	shops.buy("inn", "mate_war")
+	shops.buy("inn", "mate_arc")
+	shops.buy("altar", "town")
+	shops.buy("inn", "mate_heal")
+	shops.buy("inn", "mtrain")
+	print("[days] mates=%d cap=%d town=%d mlv=%d core_max=%d shop_rows_inn=%d" % [days.mates.size(), days.mate_cap(), days.town, days.mlv, core.max_hp, shops.items("inn").size()])
+	director.day = 3
+	days.new_day()
+	print("[days] contract=%s text=%s bounty=%s arrows=%d" % [days.dq["k"], days.dq_text(), days.dq.has("bty"), days.arrows().size()])
+	for k in 3:
+		_spawn_test(1)
+	await get_tree().create_timer(2.0).timeout
+	var hurt := 0
+	for m in days.M:
+		if m["hp"] < m["max"]:
+			hurt += 1
+	print("[days] live mates=%d hurt=%d held=%d" % [days.M.size(), hurt, days.held.size()])
+	await _snap("days_mates")
+	# the contract done by hand
+	if days.dq["k"] == "crates":
+		for c in days.dq["crates"]:
+			player.position = c["pos"]
+			await get_tree().create_timer(0.2).timeout
+	elif days.dq["k"] == "rescue":
+		player.position = days.dq["npc"]["pos"]
+		await get_tree().create_timer(0.3).timeout
+		player.position = core.position + Vector2(0, 40)
+		await get_tree().create_timer(1.5).timeout
+	else:
+		days.dq["lord_kill"] = true
+		await get_tree().create_timer(0.3).timeout
+	print("[days] contract done=%s dq_count=%d gold=%d mates=%d" % [days.dq["done"], cls.stt.get("dq", 0), gold, days.mates.size()])
+	var b: Enemy = days.dq["bty"]["e"]
+	b.hit(1e9)
+	await get_tree().create_timer(0.2).timeout
+	print("[days] bounty done=%s bty=%d" % [days.dq["bty"]["done"], cls.stt.get("bty", 0)])
+	# the trial: reach Lv 10
+	for k in 12:
+		player.gain_xp(Rules.xp_need(player.lvl))
+	cls.pq_check()
+	print("[trial] pq=%s steps=%s text=%s" % [days.pq, days.trial_steps(2), days.trial_text()])
+	await get_tree().create_timer(0.5).timeout
+	print("[trial] hunt=%d" % days.hunt_alive().size())
+	player.position = days.hunt["at"]
+	await get_tree().create_timer(1.0).timeout
+	await _snap("days_hunt")
+	for e in days.hunt_alive():
+		e.hit(1e9)
+	await get_tree().create_timer(4.0).timeout
+	print("[trial] respawned hunt=%d" % days.hunt_alive().size())
+	days.pq["base"] = -1000
+	cls.pq_check()
+	print("[trial] step=%d text=%s" % [days.pq["step"], days.trial_text()])
+	days.pq["base"] = -1000
+	cls.pq_check()
+	cls.pq_check()
+	print("[trial] step=%d duel=%s" % [days.pq["step"], days.trial_e != null])
+	if days.trial_e != null:
+		player.position = days.trial_e.position + Vector2(60, 0)
+		await get_tree().create_timer(0.6).timeout
+		await _snap("days_duel")
+		days.trial_e.hit(1e9)
+		await get_tree().create_timer(0.3).timeout
+	print("[trial] pq=%s token=%s promo=%s" % [days.pq, cls.tok.get(cls.tok_key(2), false), cls.promo_need()["text"]])
+	var st := HeroSave.state(self)
+	print("[days] save mates=%s mlv=%s town=%s pq=%s" % [st["mates"], st["mlv"], st["town"], st["pq"]])
+	director.start_night()
+	await get_tree().create_timer(1.0).timeout
+	print("[days] night dq_empty=%s hunt_empty=%s" % [days.dq.is_empty(), days.hunt.is_empty()])
+	await _snap("days_night")
+	get_tree().quit()
 
 
 ## --altar-test: the new-game items took effect, the pick of 3 rerolls the right number of times.

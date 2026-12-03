@@ -208,6 +208,10 @@ func _card(a: Dictionary, btn := false, sel := false) -> Control:
 	var lv := Meta.lv(a["id"])
 	var sh: int = Meta.cx[a["id"]][1] if Meta.cx.has(a["id"]) else 0
 	var mx := lv >= Meta.MAX_LV
+	var ic := SpriteArt.aug_icon(a["id"], 40.0)
+	if ic != null:
+		c.custom_minimum_size.y += 42
+		v.add_child(ic)
 	v.add_child(_lbl(Hud.clean(a["n"]) + (Data.L3(" · 선택됨", " · selected", " · 已选") if sel else ""), 15, col, HORIZONTAL_ALIGNMENT_LEFT))
 	v.add_child(_lbl(Meta.rar_name(r) + " · Lv %d" % lv + (" MAX" if mx else ""), 11, DIM, HORIZONTAL_ALIGNMENT_LEFT))
 	var bar := ProgressBar.new()
@@ -450,6 +454,9 @@ func _rv_card(o: Dictionary) -> Control:
 	front.add_theme_constant_override("separation", 3)
 	front.visible = false
 	face.add_child(front)
+	var gi := SpriteArt.aug_icon(str(o.get("id", "")), 40.0)
+	if gi != null:
+		front.add_child(gi)
 	front.add_child(_lbl(Hud.clean(a.get("n", "")), 14, Color.WHITE))
 	front.add_child(_lbl(Meta.rar_name(r) + " · Lv %d" % Meta.lv(o["id"]), 11, Color(Meta.RCOL[r], 0.95)))
 	var tag := "NEW!" if o.get("new", false) else ("Lv %d!" % int(o["up"]) if o.has("up") else ("MAX" if o.get("max", false) else Data.L3("조각 +1", "Shard +1", "碎片 +1")))

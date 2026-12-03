@@ -107,6 +107,10 @@ func _card(i: int, a: Dictionary, n: int) -> Button:
 	v.add_theme_constant_override("separation", 6)
 	b.add_child(v)
 	var lv := Meta.lv(a["id"])
+	var ic := SpriteArt.aug_icon(a["id"], 44.0)
+	if ic != null:
+		b.custom_minimum_size.y = 196
+		v.add_child(ic)
 	v.add_child(_lbl("%d · " % (i + 1) + Meta.rar_name(r) + (" Lv %d" % lv if lv > 1 else "") + (Data.L3(" · 위험", " · Risky", " · 风险") if risk else ""), 12, Color(Meta.RCOL[r], 0.9)))
 	v.add_child(_lbl(Hud.clean(a["n"]) + ("  ×%d" % (n + 1) if n > 0 else ""), 17, col))
 	v.add_child(_lbl(Hud.clean(Meta.desc(a)), 13, INK))

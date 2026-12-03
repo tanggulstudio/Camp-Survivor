@@ -1103,7 +1103,20 @@ func _lord_name(id: String) -> String:
 	return id
 
 
+## The plain counter behind a quest (trials.js pqRaw): no cap, the tower floor is the best floor reached.
+func pq_raw(q: Array) -> int:
+	var ab := str(q[0]).split(":")
+	if ab[0] == "floor":
+		return game.tower.best
+	return pq_prog([q[0], 1 << 30])[0]
+
+
+## trials.js: the promotion level opens a 3-step trial (Days); the token comes from clearing it.
 func pq_check() -> void:
+	game.days.trial_check()
+
+
+func _pq_check_old() -> void:
 	if cls == "" or tier >= 3:
 		return
 	var t := tier + 1
@@ -1131,7 +1144,13 @@ func promo_need():
 	var pr := pq_prog(q)
 	var base: bool = p.lvl >= r["lv"] and game.soul >= r["soul"] and game.gold >= r["g"]
 	var txt := "Lv %d/%d · %s %d/%d · %d/%dG · " % [p.lvl, r["lv"], L("보스의 혼", "Boss Soul", "首领之魂"), game.soul, r["soul"], game.gold, r["g"]]
-	txt += (tok_name(t) + " ✓") if tk else "%s (%d/%d)" % [pq_text(q), pr[0], pr[1]]
+	var dy: Days = game.days
+	if tk:
+		txt += tok_name(t) + " ✓"
+	elif dy.pq.is_empty() or int(dy.pq["t"]) != t:
+		txt += L("Lv %d이 되면 전직의 시련이 열려요" % r["lv"], "The promotion trial opens at Lv %d" % r["lv"], "Lv %d时开启转职试炼" % r["lv"])
+	else:
+		txt += dy.trial_text()
 	return {"r": r, "base": base, "tk": tk, "text": txt}
 
 

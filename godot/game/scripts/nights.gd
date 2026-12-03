@@ -34,8 +34,12 @@ static func lord_name(id: String) -> String:
 
 # ---------- 1. round upgrades ----------
 
+## days.js: the building cards (wall, spike, cheap) are gone with building.
+const NO_BUILD := ["wall", "spike", "cheap"]
+
+
 func augs() -> Array:
-	return Data.get_table("augments")
+	return Data.get_table("augments").filter(func(a): return not NO_BUILD.has(a["id"]))
 
 
 func aug_n(id: String) -> int:

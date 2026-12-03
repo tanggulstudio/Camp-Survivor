@@ -24,7 +24,27 @@ const TOWN_H := {"shop": 54.0, "smith": 54.0, "gem": 54.0, "inn": 66.0, "altar":
 const ICON := {"potion": "potion", "kit": "chest", "stone": "estone", "bless": "ember", "guard": "armor"}
 const GEM_IC := {"🔴": "gem_r", "🔵": "gem_b", "🟢": "gem_g", "🟡": "gem_y"}
 
+## days.js AUG_IMG: illustrated upgrade cards (upgrade pick, codex, draw results)
+const AUG_IMG := ["atk", "hp", "aspd", "crit", "multi", "bounce", "splash", "leech", "cdr", "guard", "summ", "gold", "irate", "stones",
+	"soul", "core", "coreregen", "ticket", "deal", "glass", "phoenix", "goldfire", "echo", "storm", "giant", "midas"]
+
 static var _cache := {}
+
+
+## A centred picture of an upgrade card (null when it has none).
+static func aug_icon(id: String, px := 44.0) -> Control:
+	if not AUG_IMG.has(id):
+		return null
+	var t := tex("aug/" + id)
+	if t == null:
+		return null
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(px, px)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 static func tex(path: String) -> Texture2D:
