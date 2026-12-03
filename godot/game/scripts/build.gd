@@ -423,6 +423,10 @@ func place_at(i: int) -> void:
 	queue_redraw()
 
 
+func refresh_flags(i: int) -> void:
+	_flags(i)
+
+
 ## Sets the map flags for cell i from what stands there: walls (not doors) stop the hero, solid buildings
 ## stop monsters and change the path field.
 func _flags(i: int) -> void:

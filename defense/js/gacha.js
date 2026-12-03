@@ -74,6 +74,7 @@ function applyStartAugs(){if(!S||!S.dc)return [];const got=[];
 
 /* ---------- ember altar: no gathering in Defense; starting augment slots ---------- */
 {const gi=MUP.findIndex(u=>u.id==='gather');if(gi>=0)MUP.splice(gi,1);
+  {const su=MUP.find(u=>u.id==='start');if(su)su.d=L3('새 게임 시작 금화 +20','New games start with +20 gold','新游戏开局金币+20');}
   MUP.push({id:'aslot',g:2,n:L3('시작 증강 칸','Starting augment slot','初始增强栏位'),d:L3('시작 증강을 하나 더 들고 가요 (기본 1칸)','Carry one more starting augment (1 slot by default)','多带一个初始增强（默认1格）'),max:2,cost:[60,150]});}
 {const _rm=renderMeta;renderMeta=function(){_rm();const d=$('metaD');if(d)d.textContent=L3('게임이 끝날 때 막은 라운드 수만큼, 그리고 보스·숲의 고정 보스를 쓰러뜨릴 때, 첫 전직·첫 히든 직업·장 첫 돌파 같은 "처음 달성" 때 불씨가 모여요. 도전 규칙을 켠 판은 1.5배. 불씨는 게임 안에서만 벌고 써요. 증강 뽑기는 타이틀의 "증강 도감"에서 해요.',
   'Embers come from the rounds you held (paid when the run ends), from bosses and forest lords, and from firsts like your first promotion, first hidden class or a chapter cleared for the first time. Runs with challenge rules pay 1.5×. Embers are earned and spent only in the game. Draw augments from "Augment Codex" on the title screen.',

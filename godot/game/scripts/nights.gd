@@ -21,6 +21,7 @@ var orbs: Array[Dictionary] = []
 var orb_t := 6.0
 var offer: Array = []         # the three upgrades on screen
 var phx := false              # Phoenix Ember used this run
+var tower_m := 1.0            # Ember Altar "Sharpshooter Towers": class turrets × this (S.mods.towerDmg)
 
 
 static func lord_name(id: String) -> String:

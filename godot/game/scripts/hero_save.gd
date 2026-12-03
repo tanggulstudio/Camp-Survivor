@@ -47,6 +47,11 @@ static func load_into(g: Node) -> bool:
 	var f := Store.load_cfg(Store.MP_CHAR)
 	if f == null or not f.has_section("hero"):
 		return false
+	return load_from(g, f)
+
+
+## The same from an already open file (RunSave keeps the hero part in the same shape, section "hero").
+static func load_from(g: Node, f: ConfigFile) -> bool:
 	var v := func(k: String, d: Variant) -> Variant:
 		return f.get_value("hero", k, d)
 	var cid: String = v.call("cls", "")

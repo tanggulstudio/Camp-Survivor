@@ -6,6 +6,10 @@
 ##   pity          draws since the last Rare-or-better ("r") and since the last Legendary ("l")
 ##   sa            starting augments (Rare / Legendary card ids), slots = 1 + aslot
 ##   first         "first time" rewards already paid (p2, p3, hid, ch1…ch10)
+##   up            Ember Altar levels (world.js MUP, Defense list), incl. "aslot" = extra starting-augment slots
+##   dwin          round 100 cleared once: challenge rules unlocked (defense.js META.dwin)
+## The run being set up (title → difficulty and rules → class) lives here too: diff, mut, and "pending" — what
+## main.gd must do after the scene reloads (continue a saved run, or go back to this morning after losing a life).
 extends Node
 
 const ONE := 15
@@ -26,8 +30,13 @@ var pity := {"r": 0, "l": 0}
 var sa: Array = []
 var first := {}
 var pulls := 0
-var aslot := 0
+var up := {}
+var dwin := false
 var best := 0
+var diff := "normal"     # this run's difficulty (net.js DIFF)
+var mut: Array = []     # this run's challenge rules (net.js MUTS)
+var pending := {}       # {"mode": "continue"|"life", ...} read once by main.gd after a scene reload
+var net_after_pick := false   # title "Play with friends": open the room panel once the class is picked
 var run := 0            # embers earned in this run (game over / victory screens)
 var _frac := 0.0
 
@@ -47,20 +56,25 @@ func load_meta() -> void:
 	sa = c.get_value("meta", "sa", [])
 	first = c.get_value("meta", "first", {})
 	pulls = int(c.get_value("meta", "pulls", 0))
-	aslot = int(c.get_value("meta", "aslot", 0))
+	up = c.get_value("meta", "up", {})
+	# the first codex build kept the slot count on its own
+	var old_slots := int(c.get_value("meta", "aslot", 0))
+	if old_slots > int(up.get("aslot", 0)):
+		up["aslot"] = old_slots
+	dwin = bool(c.get_value("meta", "dwin", false))
 	best = int(c.get_value("meta", "best", 0))
 
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "aslot", "best"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; aslot = 0; best = 0; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------
@@ -164,12 +178,11 @@ func desc(a: Dictionary, at := 0) -> String:
 
 # ---------- embers ----------
 
-## Everything earned in a run: counted for the result screen. (The web's ×1.5 for challenge rules has no
-## Godot counterpart yet: this port has no challenge rules.)
+## Everything earned in a run: ×1.5 with challenge rules on, counted for the result screen.
 func give(n: int) -> int:
 	if n <= 0:
 		return 0
-	var v := n + _frac
+	var v := n * (1.5 if not mut.is_empty() else 1.0) + _frac
 	var k := floori(v + 1e-9)
 	_frac = v - k
 	em += k
@@ -254,21 +267,88 @@ func draw(n: int) -> Array:
 
 
 func slots() -> int:
-	return 1 + aslot
+	return 1 + mlv("aslot")
 
 
-func slot_cost() -> int:
-	return SLOT_COST[aslot] if aslot < SLOT_COST.size() else 0
+# ---------- Ember Altar (world.js MUP, the Defense list) ----------
+
+func mlv(id: String) -> int:
+	return int(up.get(id, 0))
 
 
-func buy_slot() -> bool:
-	var c := slot_cost()
-	if c <= 0 or em < c:
-		return false
-	em -= c
-	aslot += 1
-	save_meta()
-	return true
+## g 1 = always on, g 2 = new-game bonuses.
+func mups() -> Array:
+	return [
+		{"id": "body", "g": 1, "max": 3, "cost": [8, 16, 30], "n": Data.L3("강인한 몸", "Hardy Body", "强韧体魄"), "d": Data.L3("최대 체력 +8%", "Max HP +8%", "最大生命+8%")},
+		{"id": "blade", "g": 1, "max": 3, "cost": [10, 20, 35], "n": Data.L3("날 선 손", "Keen Edge", "锋利之手"), "d": Data.L3("공격력 +6%", "ATK +6%", "攻击+6%")},
+		{"id": "xp", "g": 1, "max": 3, "cost": [10, 20, 35], "n": Data.L3("빠른 깨달음", "Quick Study", "快速领悟"), "d": Data.L3("경험치 +5%", "XP +5%", "经验+5%")},
+		{"id": "speed", "g": 1, "max": 3, "cost": [8, 16, 28], "n": Data.L3("날쌘 발", "Fleet Feet", "敏捷步伐"), "d": Data.L3("이동 속도 +3%", "Move speed +3%", "移动速度+3%")},
+		{"id": "luck", "g": 1, "max": 3, "cost": [12, 24, 40], "n": Data.L3("행운의 별", "Lucky Star", "幸运之星"), "d": Data.L3("희귀 장비가 나올 확률 +15%", "Rare gear drop chance +15%", "稀有装备掉落率+15%")},
+		{"id": "wind", "g": 1, "max": 1, "cost": [45], "n": Data.L3("두 번째 숨", "Second Wind", "第二口气"), "d": Data.L3("하루에 한 번, 쓰러질 피해를 받아도 체력 30%로 버텨요", "Once a day, survive a fatal blow with 30% HP", "每天一次，受到致命伤害时以30%生命撑住")},
+		{"id": "day", "g": 1, "max": 3, "cost": [10, 20, 35], "n": Data.L3("긴 하루", "Long Days", "漫长白昼"), "d": Data.L3("낮이 4초 길어져요", "Days last 4s longer", "白天延长4秒")},
+		{"id": "start", "g": 2, "max": 3, "cost": [5, 10, 20], "n": Data.L3("넉넉한 짐", "Full Pack", "充足行囊"), "d": Data.L3("새 게임 시작 금화 +20", "New games start with +20 gold", "新游戏开局金币+20")},
+		{"id": "gold", "g": 2, "max": 3, "cost": [5, 10, 20], "n": Data.L3("두둑한 주머니", "Heavy Purse", "鼓鼓钱袋"), "d": Data.L3("새 게임 시작 금화 +40", "New games start with +40 gold", "新游戏开局金币+40")},
+		{"id": "core", "g": 2, "max": 3, "cost": [8, 16, 30], "n": Data.L3("든든한 화톳불", "Stout Bonfire", "坚实篝火"), "d": Data.L3("새 게임 화톳불 최대 체력 +10%", "Bonfire max HP +10% in new games", "新游戏篝火最大生命+10%")},
+		{"id": "life", "g": 2, "max": 2, "cost": [30, 60], "n": Data.L3("끈질긴 불꽃", "Stubborn Flame", "顽强火焰"), "d": Data.L3("새 게임 목숨 +1", "+1 life in new games", "新游戏生命数+1")},
+		{"id": "wall", "g": 2, "max": 3, "cost": [8, 16, 28], "n": Data.L3("튼튼한 울타리", "Sturdy Walls", "坚固围栏"), "d": Data.L3("새 게임 벽 내구도 +10%", "Wall HP +10% in new games", "新游戏墙壁耐久+10%")},
+		{"id": "tower", "g": 2, "max": 3, "cost": [10, 20, 35], "n": Data.L3("명사수 탑", "Sharpshooter Towers", "神射手塔"), "d": Data.L3("새 게임 포탑(직업 스킬 포탑) 공격력 +6%", "Turret (class skill turret) damage +6% in new games", "新游戏炮塔（职业技能炮塔）攻击+6%")},
+		{"id": "bomb", "g": 2, "max": 2, "cost": [6, 12], "n": Data.L3("폭탄 주머니", "Bomb Pouch", "炸弹袋"), "d": Data.L3("새 게임 시작 폭탄 +2", "Start new games with +2 bombs", "新游戏开局炸弹+2")},
+		{"id": "aslot", "g": 2, "max": 2, "cost": SLOT_COST, "n": Data.L3("시작 증강 칸", "Starting augment slot", "初始增强栏位"), "d": Data.L3("시작 증강을 하나 더 들고 가요 (기본 1칸)", "Carry one more starting augment (1 slot by default)", "多带一个初始增强（默认1格）")},
+	]
+
+
+func mup_cost(u: Dictionary) -> int:
+	var lv := mlv(u["id"])
+	return 0 if lv >= int(u["max"]) else int(u["cost"][lv])
+
+
+func buy_mup(id: String) -> bool:
+	for u in mups():
+		if u["id"] == id:
+			var c := mup_cost(u)
+			if c <= 0 or em < c:
+				return false
+			em -= c
+			up[id] = mlv(id) + 1
+			save_meta()
+			return true
+	return false
+
+
+# ---------- difficulty and challenge rules (net.js DIFF / MUTS) ----------
+
+func diffs() -> Array:
+	return [
+		{"id": "easy", "col": Color("#7fd06a"), "n": Data.L3("쉬움", "Easy", "简单"), "d": Data.L3("몬스터 체력·공격력 -30%, 수 -25%. 화톳불 체력 +150. 처음이라면 이걸 추천해요!", "Monsters −30% HP and damage, 25% fewer. Campfire +150 HP. Recommended for your first run!", "怪物生命和攻击-30%，数量-25%。篝火生命+150。第一次玩推荐这个！")},
+		{"id": "normal", "col": Color("#ffd27a"), "n": Data.L3("보통", "Normal", "普通"), "d": Data.L3("만든 사람이 생각한 기본 난이도예요. 적당히 긴장되고 적당히 버틸 만해요.", "The intended difficulty. Tense, but you can hold.", "制作者设想的基础难度。适度紧张，也能撑住。")},
+		{"id": "hard", "col": Color("#ff8a6a"), "n": Data.L3("어려움", "Hard", "困难"), "d": Data.L3("몬스터 체력 +35%, 공격력 +25%, 수 +30%. 단단히 준비하세요!", "Monsters +35% HP, +25% damage, 30% more. Prepare well!", "怪物生命+35%，攻击+25%，数量+30%。做好准备！")},
+	]
+
+
+func muts() -> Array:
+	return [
+		{"id": "glass", "n": Data.L3("유리 대포", "Glass Cannon", "玻璃大炮"), "d": Data.L3("공격력 ×1.5 · 최대 체력 ×0.6", "ATK ×1.5 · Max HP ×0.6", "攻击×1.5 · 最大生命×0.6")},
+		{"id": "horde", "n": Data.L3("몰려오는 밤", "Endless Horde", "汹涌之夜"), "d": Data.L3("밤 몬스터 수 ×1.4", "Night monsters ×1.4", "夜晚怪物数量×1.4")},
+		{"id": "tough", "n": Data.L3("단단한 몬스터", "Tough Hides", "坚硬怪物"), "d": Data.L3("몬스터 체력 ×1.4", "Monster HP ×1.4", "怪物生命×1.4")},
+		{"id": "short", "n": Data.L3("짧은 낮", "Short Days", "短暂白昼"), "d": Data.L3("낮 길이 -30%", "Days 30% shorter", "白天缩短30%")},
+	]
+
+
+func has_mut(id: String) -> bool:
+	return mut.has(id)
+
+
+## net.js dif(): the difficulty's numbers with the rules folded in.
+func dif() -> Dictionary:
+	var d: Dictionary = Rules.DIFF.get(diff, Rules.DIFF["normal"]).duplicate()
+	d["hp"] *= 1.4 if has_mut("tough") else 1.0
+	d["cnt"] *= 1.4 if has_mut("horde") else 1.0
+	return d
+
+
+## net.js mutXp: +20 % XP per rule.
+func mut_xp() -> float:
+	return 1.0 + 0.2 * mut.size()
 
 
 func start_ok(a: Dictionary) -> bool:

@@ -40,6 +40,9 @@ var _tray_sig := []
 var skillbar: Control
 var pick: PickScreen
 var codex: CodexScreen
+var title: TitleScreen
+var altar: AltarScreen
+var diff: DiffScreen
 var panel: ClassPanel
 var shop: ShopPanel
 var aug: AugScreen
@@ -106,16 +109,46 @@ func _ready() -> void:
 	pick.visible = false
 	pick.picked.connect(func(c): game.pick_class(c))
 	add_child(pick)
+	pick.back.connect(pick_back)
 	codex = CodexScreen.new()
 	codex.game = game
-	codex.closed.connect(func():
-		pick.refresh_embers()
-		if pick.visible and pick._codex_btn:
-			pick._codex_btn.grab_focus())
+	codex.closed.connect(func(): _back_to_title("codex"))
 	add_child(codex)
-	pick.codex.connect(func():
+	# web #ovStart → #ovDiff → #ovPick, #ovMeta, #ovCodex
+	title = TitleScreen.new()
+	title.game = game
+	add_child(title)
+	altar = AltarScreen.new()
+	altar.game = game
+	altar.closed.connect(func(): _back_to_title("altar"))
+	add_child(altar)
+	diff = DiffScreen.new()
+	diff.game = game
+	diff.max_w = 820.0
+	diff.closed.connect(func(): _back_to_title("new"))
+	diff.chosen.connect(func(_d):
+		pick.open())
+	add_child(diff)
+	title.new_game.connect(func():
+		Meta.net_after_pick = false
+		title.visible = false
+		diff.open())
+	title.cont.connect(func(): game.continue_run())
+	title.together.connect(func():
+		# straight to the class pick on Normal; the room window opens once the class is picked
+		Meta.diff = "normal"
+		Meta.mut = []
+		Meta.net_after_pick = true
+		title.visible = false
+		pick.open())
+	title.altar.connect(func():
+		title.visible = false
+		altar.open())
+	title.codex.connect(func():
+		title.visible = false
 		codex.game = game
 		codex.open())
+	title.settings.connect(toggle_opts)
 	net_panel = NetPanel.new()
 	net_panel.game = game
 	add_child(net_panel)
@@ -308,12 +341,35 @@ func show_over(text: String) -> void:
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, aug, panel, shop, pick, codex, net_panel]:
+	for n in [over, aug, panel, shop, title, pick, diff, altar, codex, net_panel, opt_box]:
 		move_child(n, get_child_count() - 1)
 
 
 func open_pick() -> void:
 	pick.open()
+
+
+func open_title() -> void:
+	title.open()
+
+
+func _back_to_title(focus: String) -> void:
+	if game.cls.cls != "":
+		return
+	title.open()
+	var b: Button = title._btn.get(focus)
+	if b and b.visible:
+		b.grab_focus.call_deferred()
+
+
+## Esc or "Back" on the class pick: the difficulty screen (or the title when it came from Play with friends).
+func pick_back() -> void:
+	pick.visible = false
+	if Meta.net_after_pick:
+		Meta.net_after_pick = false
+		_back_to_title("net")
+	else:
+		diff.open()
 
 
 func pick_open() -> bool:
@@ -322,7 +378,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return pick.visible or codex.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+	return pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
 
 
 func toggle_net() -> void:
@@ -478,6 +534,8 @@ func refresh() -> void:
 		opt_box.reset_size()
 		var osz := opt_box.get_combined_minimum_size()
 		opt_box.position = Vector2(maxf(8.0, right - colw - osz.x - 8.0), opt_btn.position.y + opt_btn.size.y - osz.y)
+		if title.visible:
+			opt_box.position = ((s - osz) / 2.0).max(Vector2(8, 8))
 	if Controls.touch_mode:
 		hint.text = Data.L3("화면을 누르고 끌어서 이동 · 가까운 적을 자동으로 공격해요",
 			"Press and drag anywhere to move · Attacks the nearest foe on its own",
@@ -557,7 +615,8 @@ func _draw_card() -> void:
 		card.draw_string(f, Vector2(w - 84, y + 4), r[2], HORIZONTAL_ALIGNMENT_LEFT, 76, 12, INK)
 		y += 20.0
 	var cs: ClassSys = game.cls
-	card.draw_string(f, Vector2(10, 144), cs.cname() + " " + cs.tier_tag(), HORIZONTAL_ALIGNMENT_LEFT, w - 16, 13, cs.col().lightened(0.25))
+	var lv_txt := "" if game.net.is_client() or cs.cls == "" else "  ·  " + Data.L3("목숨 %d", "Lives %d", "命数 %d") % game.lives
+	card.draw_string(f, Vector2(10, 144), cs.cname() + " " + cs.tier_tag() + lv_txt, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 13, cs.col().lightened(0.25))
 	if d.phase == "day":
 		var pl := Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + d.plan_line()
 		card.draw_string(f, Vector2(10, 162), pl, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, Color("#ffb27a"))

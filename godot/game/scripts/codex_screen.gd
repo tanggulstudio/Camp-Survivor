@@ -3,7 +3,7 @@
 ## how many draws are left to each), ×1 for 15 embers and ×10 for 135. Results flip one card at a time;
 ## a Legendary glows gold with a fanfare. Codex: every card in a rarity-coloured frame, "?" until drawn, level,
 ## shards n/needed and the effect at that level. Starting: pick Rare/Legendary cards to carry into a new run
-## (1 slot, more from the Ember Altar button here: 60 and 150 embers).
+## (1 slot; the Ember Altar sells the 2nd and 3rd for 60 and 150 embers).
 ## Mouse, touch, Tab/arrows + Enter, a pad; Esc closes the reveal, then the screen.
 class_name CodexScreen
 extends Control
@@ -356,15 +356,8 @@ func _render_start() -> void:
 		p.add_child(_lbl(Hud.clean(t), 13, INK if k < n else DIM))
 		slots.add_child(p)
 	_body.add_child(slots)
-	var cost := Meta.slot_cost()
-	if cost > 0:
-		var b := _btn(Data.L3("불씨 제단: 시작 증강 칸 +1 (불씨 %d)", "Ember Altar: +1 starting slot (%d embers)", "余烬祭坛：初始增强栏位+1（余烬%d）") % cost, 14)
-		b.disabled = Meta.em < cost
-		b.pressed.connect(func():
-			if Meta.buy_slot():
-				_sfx("upgrade")
-				render())
-		_body.add_child(b)
+	if Meta.slots() < 3:
+		_body.add_child(_lbl(Data.L3("칸은 불씨 제단에서 늘려요 (2칸째 불씨 60, 3칸째 불씨 150)", "Add slots at the Ember Altar (2nd: 60 embers, 3rd: 150)", "栏位在余烬祭坛增加（第2格60余烬，第3格150余烬）"), 12, DIM, HORIZONTAL_ALIGNMENT_LEFT))
 	var ok := Meta.cards().filter(func(a): return Meta.start_ok(a))
 	if ok.is_empty():
 		_body.add_child(_lbl(Data.L3("아직 희귀·전설 카드가 없어요. 뽑기에서 해금해 보세요", "No Rare or Legendary cards yet. Unlock some by drawing", "还没有稀有·传说卡。去抽取解锁吧"), 13, DIM))

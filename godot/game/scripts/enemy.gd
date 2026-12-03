@@ -58,7 +58,7 @@ func setup(type: String, day: int, g: Node) -> void:
 	game = g
 	t = type
 	st = Data.enemy(type)
-	var d: Dictionary = Rules.DIFF["normal"]
+	var d: Dictionary = Meta.dif()
 	max_hp = float(st.get("hp", 30)) * Rules.enemy_hp_mul(day, d["hp"])
 	hp = max_hp
 	m = Rules.enemy_dmg_mul(day, d["dmg"])

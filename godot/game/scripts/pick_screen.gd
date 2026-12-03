@@ -6,7 +6,7 @@ class_name PickScreen
 extends Control
 
 signal picked(c: String)
-signal codex
+signal back
 
 const INK := Color("#f0eedf")
 const DIM := Color("#aab59d")
@@ -37,7 +37,7 @@ func _ready() -> void:
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_sub)
-	# web: "Augment Codex" next to the Ember Altar on the title screen; here the pick screen is the title
+	# Back: to the difficulty screen (Esc does the same); the codex and the altar are on the title screen
 	_codex_btn = Button.new()
 	_codex_btn.focus_mode = Control.FOCUS_ALL
 	_codex_btn.add_theme_font_size_override("font_size", 15)
@@ -55,7 +55,7 @@ func _ready() -> void:
 		_codex_btn.add_theme_stylebox_override(k, ch)
 	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		_codex_btn.add_theme_color_override(k, Color("#24160a"))
-	_codex_btn.pressed.connect(func(): codex.emit())
+	_codex_btn.pressed.connect(func(): back.emit())
 	add_child(_codex_btn)
 	_em = Label.new()
 	_em.add_theme_font_size_override("font_size", 12)
@@ -111,8 +111,16 @@ func build() -> void:
 
 
 func refresh_embers() -> void:
-	_codex_btn.text = Data.L3("증강 도감", "Augment Codex", "增强图鉴")
-	_em.text = Data.L3("불씨 %d · 뽑기 %d회", "Embers %d · %d draw(s)", "余烬 %d · 可抽%d次") % [Meta.em, Meta.draws_left()]
+	_codex_btn.text = Data.L3("돌아가기", "Back", "返回")
+	var dn := ""
+	for d in Meta.diffs():
+		if d["id"] == Meta.diff:
+			dn = d["n"]
+	var mt := []
+	for m in Meta.muts():
+		if Meta.mut.has(m["id"]):
+			mt.append(m["n"])
+	_em.text = dn + (" · " + ", ".join(mt) if not mt.is_empty() else "")
 
 
 func _card(tex: Texture2D, title: String, col: Color, desc: String, sk: String, ps: String) -> Button:

@@ -68,6 +68,13 @@ var _wipe_test := false
 var _gacha_test := false
 var _opts_test := false
 var _steam_test := false
+var _meta_test := false
+var _meta_step := 1
+var _save_runs := true          # tests that start a run from the command line leave the player's saved run alone
+var lives := 3                  # web S.lives: the campfire going out with more than 1 left goes back to this morning
+## net.js RP: chance of a set piece per kill (dropRare)
+const RARE_P := {"yeti": .03, "wisp": .03, "frost": 1.0, "imp": .03, "magma": .035, "flame": 1.0, "goblin": .012, "wolf": .012,
+	"boar": .02, "archer": .015, "burrower": .02, "toad": .02, "shard": .03, "mimic": .5, "chief": 1.0, "hydra": 1.0, "golem": 1.0, "abyss": 1.0}
 
 var director: RoundDirector
 var ach := Achievements.new()   # Steam achievements (stage 8)
@@ -124,7 +131,13 @@ var _hold := 6.0
 
 func _ready() -> void:
 	_parse_args()
-	world.generate(randi() % 1000000000)
+	# Continue / a lost life: the scene was reloaded with Meta.pending set, and the map comes from the saved seed
+	var pend: Dictionary = Meta.pending
+	Meta.pending = {}
+	var rs := RunSave.read() if not pend.is_empty() else {}
+	if pend.get("test", 0):
+		_meta_test = true
+	world.generate(int(rs["seed"]) if not rs.is_empty() else randi() % 1000000000)
 	core.game = self
 	core.position = world.center_px()
 	core.destroyed.connect(_on_core_out)
@@ -184,8 +197,14 @@ func _ready() -> void:
 		_class_arg = "warrior"
 	if _class_arg != "":
 		_start(_class_arg)
-	else:
+	elif not rs.is_empty():
+		_resume(rs, pend)
+	elif _pick_test:
 		hud.open_pick()
+	else:
+		hud.open_title()
+	if _meta_test:
+		_meta_check(int(pend.get("test", 1)))
 	if _gacha_test:
 		_gacha_check()
 	if _host_arg:
@@ -198,9 +217,17 @@ func _ready() -> void:
 func _start(c: String) -> void:
 	Meta.run = 0
 	cls.pick(c)
-	gold = START_GOLD
+	# ui.js startNew / classes.js applyClass: difficulty, then the Ember Altar's new-game bonuses
+	lives = 3 + Meta.mlv("life")
+	gold = START_GOLD + 40 * Meta.mlv("gold") + 20 * Meta.mlv("start")
 	estone = START_STONES
 	soul = 0
+	var dcore: float = Rules.DIFF.get(Meta.diff, Rules.DIFF["normal"])["core"]
+	core.max_hp = roundf((core.max_hp + dcore) * (1.0 + 0.1 * Meta.mlv("core")))
+	core.hp = core.max_hp
+	nights.wall_hp *= 1.0 + 0.1 * Meta.mlv("wall")
+	nights.tower_m = 1.0 + 0.06 * Meta.mlv("tower")
+	shops.bombs += 2 * Meta.mlv("bomb")
 	for k in range(1, _lvl_arg):
 		player.gain_xp(Rules.xp_need(player.lvl))
 	for k in range(1, _tier_arg):
@@ -211,6 +238,7 @@ func _start(c: String) -> void:
 	if cls.C().get("hid", 0):
 		ember_first("hid", Data.L3("첫 히든 직업", "First hidden class", "首个隐藏职业"))
 	director.begin()
+	run_checkpoint()
 	toast_later(cls.cname() + " · " + str(cls.C().get("d", "")), 4.6, 5.2)
 	if _core_hp > 0.0:
 		core.hp = _core_hp
@@ -232,10 +260,70 @@ func _start(c: String) -> void:
 		_opts_check()
 	if _steam_test:
 		_steam_check()
+	# title "Play with friends": the room window right after the class pick
+	if Meta.net_after_pick:
+		Meta.net_after_pick = false
+		hud.toggle_net()
 
 
 func pick_class(c: String) -> void:
 	_start(c)
+
+
+# ---------- the run save (RunSave): Continue and lives ----------
+
+## Each morning (and at the start): what Continue and a lost life go back to.
+func run_checkpoint() -> void:
+	if _save_runs and not net.is_client():
+		RunSave.save(self)
+
+
+## Title "Continue": reload the scene with the saved run.
+func continue_run() -> void:
+	if not RunSave.exists():
+		return
+	Meta.pending = {"mode": "continue"}
+	restart()
+
+
+func _resume(rs: Dictionary, pend: Dictionary) -> void:
+	if not RunSave.apply(self, rs):
+		hud.open_title()
+		return
+	var life: bool = pend.get("mode", "") == "life"
+	if life:
+		# ui.js: back to this morning, keeping the gear you had when the fire went out
+		gear.eq = pend["eq"]
+		gear.inv.assign(pend["inv"])
+		cls.enh = pend["enh"]
+		lives = int(pend["lives"])
+		Meta.run = int(pend["run"])
+	director.resume()
+	nights.extra_aug = int(rs.get("n_extra", 0))
+	player.hp = player.pmax()
+	hud.refresh()
+	snap_camera()
+	run_checkpoint()
+	if life:
+		toast_later(Data.L3("화톳불이 꺼졌지만… 불씨 하나가 다시 타올랐어요. 라운드 %d 아침으로 돌아왔어요 (남은 목숨 %d). 얻은 장비는 그대로예요" % [director.day, lives],
+			"The bonfire went out... but an ember flared back to life. Back to the morning of round %d (lives left: %d). Your gear is kept" % [director.day, lives],
+			"篝火熄灭了……但一颗余烬重新燃起。回到了第%d回合的早晨（剩余命数 %d）。获得的装备保留" % [director.day, lives]), 0.6, 5.2)
+	else:
+		toast_later(Data.L3("라운드 %d 아침부터 이어서 해요" % director.day, "Carrying on from the morning of round %d" % director.day, "从第%d回合早晨继续" % director.day), 0.4, 3.2)
+	if director.day > 1:
+		get_tree().create_timer(1.4, false).timeout.connect(func():
+			if director.phase == "day":
+				nights.open_aug())
+
+
+## The campfire went out with lives left (solo only, like the web): back to this morning.
+func _lose_life() -> void:
+	director.game_over()
+	sfx.play("death")
+	toast(Data.L3("화톳불이 꺼졌다… 하지만 불씨가 남아 있어요", "The bonfire went out... but an ember remains", "篝火熄灭了……但还留有余烬"), 2.3)
+	Meta.pending = {"mode": "life", "eq": gear.eq.duplicate(true), "inv": Array(gear.inv), "enh": cls.enh.duplicate(true),
+		"lives": lives - 1, "run": Meta.run, "test": _meta_step + 1 if _meta_test else 0}
+	get_tree().create_timer(2.3).timeout.connect(restart)
 
 
 func menu_open() -> bool:
@@ -305,12 +393,16 @@ func _parse_args() -> void:
 			_wipe_test = true
 		elif a == "--gacha-test":
 			_gacha_test = true
+		elif a == "--meta-test":
+			_meta_test = true
 		elif a == "--opts-test":
 			_opts_test = true
 		elif a == "--steam-test":
 			_steam_test = true
 	if _shot != "" and _frames <= 0:
 		_frames = 150
+	if _class_arg != "" or _rounds > 0 or _shot != "" or _gacha_test:
+		_save_runs = false
 
 
 ## Work in logical pixels like the web build's CSS pixels: on a phone with pixel ratio 3 the whole
@@ -623,7 +715,17 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if ev.keycode == KEY_ESCAPE:
 				hud.codex.back()
 			return
+		if hud.altar.visible or hud.diff.visible:
+			if ev.keycode == KEY_ESCAPE:
+				(hud.altar if hud.altar.visible else hud.diff).back()
+			return
 		if hud.pick_open():
+			if ev.keycode == KEY_ESCAPE and cls.cls == "":
+				hud.pick_back()
+			return
+		if hud.title.visible:
+			if ev.keycode == KEY_ESCAPE and hud.opts_open():
+				hud.toggle_opts()
 			return
 		if hud.aug_open():
 			if ev.keycode >= KEY_1 and ev.keycode <= KEY_3:
@@ -783,8 +885,9 @@ func _codex_kill(t: String) -> int:
 
 
 ## Fog nights give +30 % XP (net.js gainXp).
+## net.js gainXp: challenge rules +20 % each, Ember Altar "Quick Study" +5 % a level, fog nights ×1.3.
 func xp_mul() -> float:
-	return 1.3 if director.phase == "night" and director.night_ev == "fog" else 1.0
+	return (1.3 if director.phase == "night" and director.night_ev == "fog" else 1.0) * Meta.mut_xp() * (1.0 + 0.05 * Meta.mlv("xp"))
 
 
 # ---------- monsters ----------
@@ -926,6 +1029,11 @@ func _on_enemy_died(e: Enemy) -> void:
 			"You defeated the awakened %s! (#%d)" % [nm, director.awak_k],
 			"击败了觉醒的%s！（第%d次）" % [nm, director.awak_k]), 4.2)
 	add_gold(g, e.position + Vector2(0, -40))
+	# net.js killEnemy: now and then a set piece (Ember Altar "Lucky Star" +15 % a level, a luck item ×2)
+	if not e.arena:
+		var rp: float = RARE_P.get(e.t, 0.0)
+		if rp > 0.0 and randf() < rp * (2.0 if gear.sum("luck") > 0.0 else 1.0) * (1.0 + 0.15 * Meta.mlv("luck")):
+			gear.drop_rare(e.position)
 	# classes.js: kill-gold passives, boss souls and upgrade stones, quest counters, the beast piece
 	cls.on_kill(e, gold - g0)
 	lords.on_kill(e, not _client_kill, true)
@@ -992,7 +1100,12 @@ func _on_phase(ph: String) -> void:
 
 
 func _on_core_out() -> void:
+	if not net.active() and lives > 1 and _save_runs and RunSave.exists():
+		_lose_life()
+		return
 	director.game_over()
+	if _save_runs and not net.is_client():
+		RunSave.clear()
 	# defense: the rounds held are paid in embers when the run ends (a friend got theirs round by round)
 	ember_give(director.day - 1)
 	sfx.play("death")
@@ -1397,8 +1510,8 @@ func _gacha_check() -> void:
 	await get_tree().create_timer(0.6).timeout
 	Meta.reset()
 	Meta.em = 77
-	hud.pick.refresh_embers()
-	await _snap("pick")
+	hud.title.refresh()
+	await _snap("title")
 	Meta.em = 5000
 	var seq := []
 	for k in 10:
@@ -1439,15 +1552,15 @@ func _gacha_check() -> void:
 	for id in ["giant", "storm", "phoenix"]:
 		if not Meta.cx.has(id):
 			Meta.cx[id] = [1, 0]
-	Meta.aslot = 2
+	Meta.up["aslot"] = 2
 	Meta.sa = []
 	for id in ["giant", "storm", "phoenix"]:
 		Meta.toggle_start(id)
 	Meta.save_meta()
-	var before := [Meta.em, Meta.pulls, Meta.cx.size(), Meta.sa, Meta.pity["r"], Meta.pity["l"], Meta.aslot]
+	var before := [Meta.em, Meta.pulls, Meta.cx.size(), Meta.sa, Meta.pity["r"], Meta.pity["l"], Meta.slots()]
 	Meta.reset()
 	Meta.load_meta()
-	var after := [Meta.em, Meta.pulls, Meta.cx.size(), Meta.sa, Meta.pity["r"], Meta.pity["l"], Meta.aslot]
+	var after := [Meta.em, Meta.pulls, Meta.cx.size(), Meta.sa, Meta.pity["r"], Meta.pity["l"], Meta.slots()]
 	print("[gacha] saved=%s reloaded=%s same=%s file=%s" % [before, after, str(before) == str(after), Store.has(Store.META)])
 	hud.codex.open()
 	await _snap("codex_draw")
@@ -1468,7 +1581,7 @@ func _gacha_check() -> void:
 	hud.codex.back()
 	hud.codex.back()
 	hud.codex.close()
-	hud.pick.visible = false
+	hud.title.visible = false
 	_start("warrior")
 	await get_tree().create_timer(0.5).timeout
 	print("[gacha] run augs=%s hp=%d/%d bounce=%d core=%d" % [nights.aug, player.hp, player.pmax(), int(cls.pv("bounce")), core.hp])
@@ -1481,6 +1594,129 @@ func _gacha_check() -> void:
 	print("[gacha] game over: +%d embers | %s" % [Meta.em - e0, over_text_line()])
 	await _snap("codex_over")
 	get_tree().quit()
+
+
+## --meta-test (with --shotdir=): the title, the Ember Altar, the difficulty screen and challenge rules, the new-game
+## bonuses, then the run save: a lost life goes back to the morning keeping new gear (step 2), Continue (step 3),
+## the last life ends the run with embers ×1.5 and the save gone (step 4). Overwrites meta.cfg and run.cfg.
+func _meta_check(step: int) -> void:
+	_meta_step = step
+	await get_tree().create_timer(0.8).timeout
+	match step:
+		1:
+			Meta.reset()
+			RunSave.clear()
+			Meta.em = 600
+			Meta.save_meta()
+			hud.title.refresh()
+			print("[meta] title: continue_shown=%s altar_btn=%s" % [(hud.title._btn["cont"] as Button).visible, (hud.title._btn["altar"] as Button).text])
+			await _snap("title")
+			hud.title.altar.emit()
+			await get_tree().process_frame
+			await _snap("altar")
+			var ids := ["aslot", "life", "body", "blade", "speed", "xp", "luck", "wind", "day", "start", "gold", "core", "wall", "tower", "bomb"]
+			for pass_n in 3:
+				for id in ids:
+					Meta.buy_mup(id)
+			# one more through the screen's own button
+			Meta.em += 50
+			hud.altar.render()
+			var pressed := ""
+			for b in hud.altar._buttons(hud.altar._body):
+				if not b.disabled and b.get_meta("fid", "") != "":
+					pressed = b.get_meta("fid")
+					var lv0 := Meta.mlv(pressed)
+					b.pressed.emit()
+					print("[meta] altar button %s: Lv %d -> %d" % [pressed, lv0, Meta.mlv(pressed)])
+					break
+			print("[meta] altar levels=%s embers left=%d slots=%d" % [Meta.up, Meta.em, Meta.slots()])
+			await get_tree().process_frame
+			await _snap("altar_bought")
+			hud.altar.close()
+			hud.title.new_game.emit()
+			await get_tree().process_frame
+			print("[meta] rules locked: dwin=%s rule buttons=%d" % [Meta.dwin, hud.diff._buttons(hud.diff._body).filter(func(b): return str(b.get_meta("fid", "")).begins_with("mut_")).size()])
+			await _snap("diff_locked")
+			hud.diff.close()
+			Meta.dwin = true
+			Meta.save_meta()
+			hud.title.new_game.emit()
+			await get_tree().process_frame
+			for fid in ["mut_glass", "mut_short"]:
+				for b in hud.diff._buttons(hud.diff._body):
+					if b.get_meta("fid", "") == fid:
+						b.pressed.emit()
+						break
+				await get_tree().process_frame
+			print("[meta] rules open: sel=%s" % [hud.diff.sel])
+			await _snap("diff_rules")
+			for b in hud.diff._buttons(hud.diff._body):
+				if b.get_meta("fid", "") == "diff_easy":
+					b.pressed.emit()
+					break
+			await get_tree().process_frame
+			print("[meta] chosen: diff=%s mut=%s pick_open=%s" % [Meta.diff, Meta.mut, hud.pick.visible])
+			await _snap("pick")
+			hud.pick._pick("warrior")
+			await get_tree().create_timer(0.5).timeout
+			var raw := roundf(roundf(player.max_hp + cls.weapon_hp() + gear.sum("hp")) * cls.max_mul())
+			var raw_atk := (player.dmg + cls.weapon_atk() + gear.sum("atk")) * cls.atk_mul()
+			print("[meta] new game: lives=%d (3+%d) gold=%d (75+40*%d+20*%d) core=%d (exp %d) wall_hp=%.2f tower_m=%.2f bombs=%d" % [lives, Meta.mlv("life"),
+				gold, Meta.mlv("gold"), Meta.mlv("start"), core.max_hp, roundf((Rules.CORE_HP + 150.0) * (1.0 + 0.1 * Meta.mlv("core"))), nights.wall_hp, nights.tower_m, shops.bombs])
+			print("[meta] stats: pmax=%d raw=%d ratio=%.3f (exp %.3f) atk ratio=%.3f (exp %.3f) spd ratio=%.3f day_len=%.1f (base %.1f) xp_mul=%.2f give(10)=%d" % [player.pmax(), raw,
+				player.pmax() / raw, (1.0 + 0.08 * Meta.mlv("body")) * 0.6, player.attack_power() / raw_atk, 1.5 * (1.0 + 0.06 * Meta.mlv("blade")),
+				player.pspd() / (player.spd * (1.0 + gear.sum("spd")) * cls.spd_mul()), director.day_len(), Rules.day_len(director.day), xp_mul(), Meta.give(10)])
+			var en := Rules.enemy_hp_mul(1, Meta.dif()["hp"]) / Rules.enemy_hp_mul(1, 1.0)
+			print("[meta] easy: enemy hp x%.2f count x%.2f" % [en, Meta.dif()["cnt"]])
+			# a morning: a wall, some gold, round 7
+			var cell: int = world.idx(WorldMap.CX + 3, WorldMap.CY + 3)
+			build.bld[cell] = {"t": "swall", "hp": 220.0, "max": 220.0, "lv": 2, "cd": 0.0, "hurt": 0.0}
+			build.refresh_flags(cell)
+			gold = 999
+			estone = 7
+			director.day = 7
+			player.lvl = 9
+			run_checkpoint()
+			print("[meta] saved: %s file=%s" % [RunSave.info(), Store.has(Store.RUN)])
+			# found after the morning: must stay after the lost life
+			var it: String = ""
+			for id in Data.get_table("items"):
+				if Data.get_table("items")[id].get("rare", "") == "set":
+					it = id
+					break
+			gear.inv.append(it)
+			gold = 5
+			print("[meta] after morning: inv=%s gold=%d; the fire goes out (lives %d)" % [gear.inv, gold, lives])
+			core.hurt(core.hp + 5.0)
+		2:
+			var cell: int = world.idx(WorldMap.CX + 3, WorldMap.CY + 3)
+			print("[meta] after a lost life: lives=%d day=%d phase=%s gold=%d stones=%d lvl=%d wall=%s inv=%s diff=%s mut=%s seed_same=%s" % [lives, director.day, director.phase,
+				gold, estone, player.lvl, build.bld.get(cell, {}).get("t", "-"), gear.inv, Meta.diff, Meta.mut, world.seed_v == int(RunSave.read().get("seed", -1))])
+			await get_tree().create_timer(2.0).timeout
+			print("[meta] aug pick open again: %s" % hud.aug_open())
+			await _snap("life")
+			Meta.pending = {"mode": "continue", "test": 3}
+			restart()
+		3:
+			print("[meta] continue: lives=%d day=%d gold=%d lvl=%d cls=%s title=%s" % [lives, director.day, gold, player.lvl, cls.cls, hud.title.visible])
+			lives = 1
+			director.day = 21
+			var e0 := Meta.em
+			core.hurt(core.hp + 5.0)
+			await get_tree().create_timer(2.8).timeout
+			print("[meta] last life: +%d embers (20 rounds x1.5 = 30) save_left=%s | %s" % [Meta.em - e0, RunSave.exists(), over_text_line()])
+			await _snap("over")
+			Meta.pending = {"test": 4}
+			restart()
+		4:
+			print("[meta] back on the title: visible=%s continue_shown=%s" % [hud.title.visible, (hud.title._btn["cont"] as Button).visible])
+			hud.title.settings.emit()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await _snap("title_settings")
+			Meta.reset()
+			Meta.save_meta()
+			get_tree().quit()
 
 
 func over_text_line() -> String:

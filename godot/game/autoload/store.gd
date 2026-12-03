@@ -5,13 +5,15 @@
 ##   mp_char.cfg   your hero when you join someone's camp (class, promotion, level, gold, gear, upgrades …), so
 ##                 joining again carries on (web dmp.js csd-mp-dc-v1)
 ##   meta.cfg      embers, the augment codex (cards, levels, shards), draw pity counters, starting augments,
-##                 "first time" rewards (web csd-meta-v1, autoload/meta.gd)
+##                 "first time" rewards, Ember Altar levels, round 100 cleared (web csd-meta-v1, autoload/meta.gd)
+##   run.cfg       the run in progress as of this morning, for Continue and lives (web csd-save-v1 / -am, RunSave)
 ## With Steam running, the same files are copied to Steam Cloud (SteamLink) and pulled back when the device has none.
 ## "Delete my data" (Settings) calls wipe_all(): every file under user:// and the Steam Cloud copies.
 extends Node
 
 const SETTINGS := "user://settings.cfg"
 const META := "user://meta.cfg"
+const RUN := "user://run.cfg"
 ## --slot=<name> (tests: several windows on one PC each keep their own hero) → user://mp_char_<name>.cfg
 var MP_CHAR := "user://mp_char.cfg"
 var FILES: Array[String] = []
@@ -23,7 +25,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--slot="):
 			MP_CHAR = "user://mp_char_%s.cfg" % a.trim_prefix("--slot=").validate_filename()
-	FILES = [SETTINGS, MP_CHAR, META]
+	FILES = [SETTINGS, MP_CHAR, META, RUN]
 	# a fresh device (or a new PC) gets the Steam Cloud copies back before anything reads them
 	var st := get_node_or_null("/root/SteamLink")
 	if st and st.on:
@@ -56,6 +58,15 @@ func save_cfg(path: String, c: ConfigFile) -> void:
 
 func has(path: String) -> bool:
 	return FileAccess.file_exists(path)
+
+
+## One file gone (here and in Steam Cloud): the run save when a run ends.
+func remove(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	var st := get_node_or_null("/root/SteamLink")
+	if st and st.on:
+		st.cloud_delete(path.get_file())
 
 
 ## Deletes everything this game wrote on the device (all of user://, folders included) and the Steam Cloud copies.

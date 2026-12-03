@@ -24,8 +24,9 @@ const COOLDOWN_DEFAULT := 0.42
 ## Beyond 9 tiles the web skips the line-of-sight test when picking a target.
 const LOS_FREE_TILES := 9.0
 
-## Difficulty (net.js DIFF). Only "normal" until the difficulty screen is ported.
-const DIFF := {"normal": {"hp": 1.0, "dmg": 1.0, "cnt": 1.0, "core": 0.0}}
+## Difficulty (net.js DIFF; picked on the difficulty screen, Meta.diff). Names and text: Meta.diffs().
+const DIFF := {"easy": {"hp": 0.7, "dmg": 0.7, "cnt": 0.75, "core": 150.0}, "normal": {"hp": 1.0, "dmg": 1.0, "cnt": 1.0, "core": 0.0},
+	"hard": {"hp": 1.35, "dmg": 1.25, "cnt": 1.3, "core": 0.0}}
 
 ## Rounds (defense.js).
 const DWIN := 100
@@ -80,8 +81,9 @@ static func prog_for(r: int) -> int:
 
 
 ## Day (preparation) length in seconds (defense.js dayLen).
-static func day_len(day: int) -> float:
-	return 45.0 if day == 1 else 40.0 if day % 5 == 0 else 30.0
+## Ember Altar "Long Days" +4 s a level, challenge rule "Short Days" −30 % (engine.js dayLen).
+static func day_len(day: int, extra := 0.0, short := false) -> float:
+	return ((45.0 if day == 1 else 40.0 if day % 5 == 0 else 30.0) + extra) * (0.7 if short else 1.0)
 
 
 ## Monsters tonight (rounds.js nightCount; blood moon ×1.5).

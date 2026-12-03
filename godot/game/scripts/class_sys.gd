@@ -643,13 +643,13 @@ func _cast(sk: String, p: Player):
 			var ts := zones.filter(func(z): return z["k"] == "turret")
 			if ts.size() >= 3:
 				ts[0]["t"] = ts[0]["life"]
-			_zone({"k": "turret", "x": pos + Vector2(0, 6), "life": 15.0 + 5.0 * tier, "iv": 0.6, "rng": 6.0 * T, "dm": pa * 0.8 * (1.0 + pv("towerp"))})
+			_zone({"k": "turret", "x": pos + Vector2(0, 6), "life": 15.0 + 5.0 * tier, "iv": 0.6, "rng": 6.0 * T, "dm": pa * 0.8 * (1.0 + pv("towerp")) * game.nights.tower_m})
 		"repair":
 			core_heal(0.08)
 		"overclock":
 			bf["oc"] = 8.0
 		"mech":
-			_zone({"k": "cannon", "x": pos + Vector2(0, 6), "life": 15.0, "iv": 0.8, "rng": 8.0 * T, "dm": pa * 2.2 * (1.0 + pv("towerp"))})
+			_zone({"k": "cannon", "x": pos + Vector2(0, 6), "life": 15.0, "iv": 0.8, "rng": 8.0 * T, "dm": pa * 2.2 * (1.0 + pv("towerp")) * game.nights.tower_m})
 		"gobsum":
 			_ally("gob", 2, 18.0)
 		"gobbomb":

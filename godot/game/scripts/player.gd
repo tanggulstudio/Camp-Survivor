@@ -26,6 +26,7 @@ var cls := "warrior"          # class id (classes.json); stage 3 sets it from th
 var tier := 1                 # promotion tier 1–3 → which picture
 var dir := 1                  # 1 faces right, -1 faces left
 var hurt_t := 0.0             # white flash after a hit
+var wind_day := -1            # Ember Altar "Second Wind": the round it was used
 var _now := 0.0               # ms clock for the walk bob, like the web's performance.now()
 
 
@@ -63,12 +64,13 @@ func step(dt: float, phase: String) -> void:
 ## pMax: (base + weapon HP + gear HP) × class passives / forms.
 func pmax() -> float:
 	var v := roundf(max_hp + game.cls.weapon_hp() + game.gear.sum("hp"))
-	return roundf(v * game.cls.max_mul())
+	# engine.js pMax: Ember Altar "Hardy Body" +8 % a level, challenge rule Glass Cannon ×0.6
+	return roundf(v * game.cls.max_mul() * (1.0 + 0.08 * Meta.mlv("body")) * (0.6 if Meta.has_mut("glass") else 1.0))
 
 
 ## pSpd and pDef with the class wrappers.
 func pspd() -> float:
-	return spd * (1.0 + game.gear.sum("spd")) * game.cls.spd_mul()
+	return spd * (1.0 + game.gear.sum("spd")) * game.cls.spd_mul() * (1.0 + 0.03 * Meta.mlv("speed"))
 
 
 func pdef() -> float:
@@ -182,7 +184,8 @@ func _attack(e: Enemy, wc: String) -> void:
 
 ## pAtk: (base + class weapon) × class multipliers (tier, passives, greed / fury, buffs, forms, skill power).
 func attack_power() -> float:
-	return (dmg + game.cls.weapon_atk() + game.gear.sum("atk")) * game.cls.atk_mul()
+	# engine.js pAtk: Glass Cannon ×1.5, Ember Altar "Keen Edge" +6 % a level
+	return (dmg + game.cls.weapon_atk() + game.gear.sum("atk")) * game.cls.atk_mul() * (1.5 if Meta.has_mut("glass") else 1.0) * (1.0 + 0.06 * Meta.mlv("blade"))
 
 
 ## net.js hurtPlayer. Defense has no wood or stone to lose, so falling only costs time.
@@ -198,6 +201,15 @@ func hurt(d: float) -> void:
 	if d > 15.0:
 		game.shake(minf(9.0, d / 5.0))
 	game.fx.float_text(position + Vector2(0, -18), "-" + str(roundi(d)), Color("#ff9a8a"))
+	# net.js hurtPlayer: Ember Altar "Second Wind" — once a round, a fatal blow leaves 30 % HP
+	if hp <= 0.0 and Meta.mlv("wind") > 0 and wind_day != game.director.day:
+		wind_day = game.director.day
+		hp = roundf(pmax() * 0.3)
+		game.fx.burst(position, Color("#ffb04a"), 22)
+		game.fx.ring(position, WorldMap.T * 1.4, Color("#ffd27a"), 0.5)
+		game.sfx.play("upgrade")
+		game.toast(Data.L3("두 번째 숨! 불씨의 힘으로 버텨 냈어요 (오늘은 더 못 써요)", "Second Wind! The embers kept you standing (used up for today)", "第二口气！余烬之力让你撑住了（今天不能再用）"), 2.8)
+		return
 	if hp <= 0.0 and game.tower.active():
 		# net.js: falling in the tower only throws you out, at half HP
 		hp = roundf(pmax() * 0.5)

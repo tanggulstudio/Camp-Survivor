@@ -44,7 +44,7 @@ static func L(a: Array) -> String:
 
 
 func day_len() -> float:
-	return Rules.day_len(day)
+	return Rules.day_len(day, 4.0 * Meta.mlv("day"), Meta.has_mut("short"))
 
 
 func time_left() -> float:
@@ -57,6 +57,11 @@ func begin() -> void:
 	game.toast(Data.L3("밤이 오면 화톳불을 지키세요! 가까운 적은 저절로 공격해요. 준비가 되면 N(또는 밤 부르기)으로 바로 밤을 불러요",
 		"When night falls, guard the campfire! You attack nearby foes on your own. Ready early? Press N (or Call night)",
 		"夜幕降临时守护篝火！会自动攻击附近的敌人。准备好了就按 N（或呼唤夜晚）"), 4.2)
+
+
+## A saved run: back to the morning of `day` (RunSave). The extra chapter pick is set again by main.gd.
+func resume() -> void:
+	_setup_day()
 
 
 func _setup_day() -> void:
@@ -103,7 +108,7 @@ func sync_sides() -> void:
 
 func _plan_night() -> void:
 	var howl := day % 7 == 0
-	var n := Rules.night_count(day, blood, 1.0, game.nights.mods_enemy)
+	var n := Rules.night_count(day, blood, Meta.dif()["cnt"], game.nights.mods_enemy)
 	var q: Array[String] = []
 	for k in n:
 		q.append(Rules.roll_foe(day, howl))
@@ -182,7 +187,7 @@ func start_night() -> void:
 	night_t = 0.0
 	var d := day
 	var howl := d % 7 == 0
-	var n := Rules.night_count(d, blood, 1.0, game.nights.mods_enemy)
+	var n := Rules.night_count(d, blood, Meta.dif()["cnt"], game.nights.mods_enemy)
 	var q := _plan_queue(n)
 	var win := Rules.spawn_window(n)
 	spawn_q.clear()
@@ -453,8 +458,15 @@ func _dawn() -> void:
 		# defense.js: +40 embers for the full clear, then the result line
 		game.ember_give(40)
 		game.toast_later(Meta.run_line(), 6.4, 7.0)
+		# defense.js: the first full clear unlocks the challenge rules
+		if not Meta.dwin:
+			Meta.dwin = true
+			Meta.save_meta()
+			game.toast_later(Data.L3("도전 규칙이 해금됐어요! 다음 판부터 난이도 화면에서 켤 수 있어요", "Challenge rules unlocked! Turn them on from the difficulty screen next run", "挑战规则已解锁！下一局起可在难度画面开启"), 8.0, 5.0)
 		game.banner_later(Data.L3("승리!", "VICTORY!", "胜利！"),
 			Data.L3("100라운드를 모두 막아 냈어요. 이제부터는 무한 라운드!", "All 100 rounds held. Endless rounds from here!", "守住了全部100回合。之后是无尽回合！"), true, 1.2)
+	# web ui.js: the morning save (Continue, and where a lost life goes back to)
+	game.run_checkpoint()
 
 
 func game_over() -> void:
