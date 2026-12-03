@@ -1,6 +1,6 @@
 ## Lords — the four forest lords at 11, 1, 5 and 7 o'clock (defense/js/classes.js "fixed lords", defense.js FBOSS).
-## Each waits in its clearing from round 1. Within 6 tiles it marks the hero's spot and slams it 0.9 s later
-## (2.2 tiles, ×1.8 damage, every 4.5 s). Beaten, it pays stones, a boss soul, gold and a tower ticket, and comes
+## Each waits in its clearing from round 1. Within 6 tiles it attacks with 1–2 patterns, each shown 1 s ahead
+## (BossAI). Beaten, it pays stones, a boss soul, gold and a tower ticket, and comes
 ## back one level stronger two rounds later (it reappears in the morning).
 class_name Lords
 extends Node
@@ -59,30 +59,7 @@ func tick(dt: float) -> void:
 			if d.day >= s["at"] and d.phase == "day":
 				_spawn(b)
 			continue
-		e.fb_t -= dt
-		# multiplayer: the nearest living hero, friends included (net.gd target_for)
-		p = game.net.target_for(e.position)
-		var dp := p.position.distance_to(e.position)
-		if e.fb_t <= 0.0 and dp < 6.0 * T and p.dead <= 0.0:
-			e.fb_t = 4.5
-			e.slam = {"p": p.position, "t": 0.9}
-			game.fx.ring(p.position, 2.2 * T, Color("#ff6a4a"), 0.9, true)
-			game.net.slam(p.position, false)
-		if not e.slam.is_empty():
-			e.slam["t"] -= dt
-			if e.slam["t"] <= 0.0:
-				var at: Vector2 = e.slam["p"]
-				e.slam = {}
-				game.fx.ring(at, 2.2 * T, Color("#ff8a5a"), 0.3)
-				game.fx.burst(at, Color("#ff8a5a"), 18)
-				game.shake(4)
-				game.net.slam(at, true)
-				# everyone under it is hit; a friend's hit goes to their game, which applies their armour
-				for h in game.net.heroes():
-					if h.dead <= 0.0 and h.position.distance_to(at) < 2.2 * T:
-						if h is GhostBody:
-							slam_hits += 1
-						h.hurt(float(e.st.get("dmg", 5)) * e.m * 1.8)
+		# the lord's attacks (slam, charge, cone, nova) live in BossAI
 
 
 ## killEnemy wrapper: level up, back in 2 rounds; stones 3 + lv, a soul, 40·lv·(1 + day × 0.1) gold,

@@ -49,7 +49,8 @@ static func attack_cooldown(cls: String) -> float:
 ## makeEnemy (engine.js) × the Defense wrapper (defense.js).
 static func enemy_hp_mul(day: int, diff_hp: float = 1.0) -> float:
 	var base := (1.0 + (day - 1) * 0.15) * diff_hp
-	return base * (1.0 + (day - 1) * 0.085) * pow(1.035, maxf(0.0, day - 18))
+	# BALANCE.md: bots cruised from round 20 on (full campfire, 6 companions), so +1.5 % a round after 20
+	return base * (1.0 + (day - 1) * 0.085) * pow(1.035, maxf(0.0, day - 18)) * (1.0 + 0.015 * maxf(0.0, day - 20))
 
 
 static func enemy_dmg_mul(day: int, diff_dmg: float = 1.0) -> float:

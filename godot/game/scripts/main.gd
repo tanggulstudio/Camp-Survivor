@@ -51,6 +51,7 @@ const START_STONES := 2
 @onready var build: Build = $Build
 var days: Days
 var relics: Relics
+var boss_ai: BossAI
 var _touch0 := {}               # touch index -> [start position, start time] (taps place buildings)
 var sfx: Sfx
 var net: Net
@@ -123,6 +124,7 @@ var _ui_test := false
 var _classes_test := false
 var _save_test := false
 var _relic_test := false
+var _boss_test := false
 var _zoo := false
 var _scroll_test := false
 var _econ_test := false
@@ -178,6 +180,12 @@ func _ready() -> void:
 	days.game = self
 	add_child(days)
 	move_child(days, allies.get_index())
+	# boss attack warnings, drawn on the ground under the monsters
+	boss_ai = BossAI.new()
+	boss_ai.name = "BossAI"
+	boss_ai.game = self
+	add_child(boss_ai)
+	move_child(boss_ai, enemies.get_index())
 	relics = Relics.new()
 	relics.name = "Relics"
 	relics.game = self
@@ -300,6 +308,8 @@ func _start(c: String) -> void:
 		_save_check()
 	if _relic_test:
 		_relic_check()
+	if _boss_test:
+		_boss_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -455,6 +465,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--boss-test":
+			_boss_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--relic-test":
 			_relic_test = true
 			if _class_arg == "":
@@ -549,6 +563,7 @@ func _process(dt: float) -> void:
 		if not tower.active() and not cl:
 			nights.tick(dt)
 			lords.tick(dt)
+			boss_ai.tick(dt)
 			days.tick(dt)
 		if not cl:
 			tower.tick(dt)
@@ -2042,6 +2057,46 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --boss-test: each pattern is shown, then lands on a hero who stayed (hit) or stepped out (no damage);
+## a raid boss under half HP turns to phase 2; every lord and boss kind runs its patterns for a while.
+func _boss_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	var b := make_enemy("chief", player.position + Vector2(3.0 * WorldMap.T, 0))
+	b.night_boss = true
+	b.spd = 0.0
+	var res := []
+	for pat in ["slam", "cone", "charge", "nova"]:
+		for stay in [true, false]:
+			b.position = player.position + Vector2(3.0 * WorldMap.T, 0)
+			var h0 := player.hp
+			boss_ai.start(b, pat, player.position)
+			if not stay:
+				player.position += Vector2(0, 6.0 * WorldMap.T)
+			if stay and _shotdir != "":
+				await get_tree().create_timer(0.6).timeout
+				await _snap("boss_" + pat)
+			await get_tree().create_timer(1.3).timeout
+			res.append("%s/%s:%d" % [pat, "stay" if stay else "dodge", roundi(h0 - player.hp)])
+			if not stay:
+				player.position -= Vector2(0, 6.0 * WorldMap.T)
+	print("[boss] " + " ".join(res))
+	boss_ai.start(b, "summon", player.position)
+	print("[boss] minions=%d" % live_enemies().filter(func(e): return e.t == "goblin").size())
+	b.spd = 60.0
+	b.hp = b.max_hp * 0.4
+	await get_tree().create_timer(0.3).timeout
+	print("[boss] phase2=%s tint=%s" % [boss_ai.st[b.get_instance_id()]["ph2"], b.modulate])
+	var a := make_enemy("goblin", player.position + Vector2(-3.0 * WorldMap.T, 0))
+	a.awak = true
+	a.set_max(5000.0)
+	var f0 := boss_ai.fired
+	await get_tree().create_timer(12.0).timeout
+	print("[boss] fired in 12 s: %d hits=%d hp=%d errors=%d" % [boss_ai.fired - f0, boss_ai.hits, player.hp, Data.errors.size()])
+	get_tree().quit()
 
 
 ## --relic-test: a lord and a boss die with drops forced, every relic is taken in turn (6 at a time), each trick

@@ -409,7 +409,8 @@ func _spawn(q: Dictionary) -> void:
 		e.awak = true
 		e.night_boss = true
 		e.set_max(float(e.st.get("hp", 1000)) * (0.5 + 0.12 * k) * (1.0 + day * 0.02))
-		e.m = 1.3 + 0.1 * k
+		# BALANCE.md: the first one (round 10) hit a little softer; later ones catch up (×1.3 at the 2nd)
+		e.m = 1.15 + 0.15 * k
 		e.sz = 1.12
 	if q.get("boss", false):
 		e.set_max(e.hp * (1.0 + (day / 10) * 0.6))
