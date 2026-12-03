@@ -119,6 +119,7 @@ var _aug_test := false
 var _altar_test := false
 var _days_test := false
 var _ui_test := false
+var _classes_test := false
 var _zoo := false
 var _scroll_test := false
 var _econ_test := false
@@ -283,6 +284,8 @@ func _start(c: String) -> void:
 		_days_check()
 	if _ui_test:
 		_ui_check()
+	if _classes_test:
+		_classes_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -438,6 +441,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--classes-test":
+			_classes_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--ui-test":
 			_ui_test = true
 			if _class_arg == "":
@@ -1972,6 +1979,81 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --classes-test: every class from tier 1 to 3 through the promotion trial, every skill cast near a pack of
+## goblins at each tier, then the day systems once (contract, wanted, camp level, companions, hunting ground).
+## Prints one line per class; script errors show up in the log as SCRIPT ERROR.
+func _classes_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	var res := []
+	for c in ClassSys.BASE_CLS + ClassSys.HID_CLS:
+		cls.apply_class(c)
+		player.cls = c
+		player.tier = 1
+		days.pq = {}
+		for k in 9:
+			player.gain_xp(Rules.xp_need(player.lvl))
+		var casts := 0
+		var tiers := []
+		for t in [1, 2, 3]:
+			for k in 6:
+				var e := make_enemy("goblin", player.position + Vector2.from_angle(k) * 70.0)
+				e.set_max(400.0)
+			for i in 4:
+				if cls.skill_open(i):
+					cls.acd.clear()
+					gold = 99999
+					cls.cast(i)
+					casts += 1
+					await get_tree().create_timer(0.25).timeout
+			await get_tree().create_timer(0.6).timeout
+			tiers.append(cls.tier)
+			if t == 3:
+				break
+			# reach the promotion level, then walk through the 3 trial steps
+			while player.lvl < int(Data.get_table("promo")[t + 1]["lv"]):
+				player.gain_xp(Rules.xp_need(player.lvl))
+			director.phase = "day"
+			cls.pq_check()
+			var guard := 0
+			while not days.pq.is_empty() and guard < 6:
+				guard += 1
+				days.pq["base"] = -100000
+				tower.best = 99
+				if days.trial_steps(days.pq["t"])[days.pq["step"]][0] == "duel":
+					cls.pq_check()
+					if days.trial_e != null:
+						days.trial_e.hit(1e12)
+						await get_tree().create_timer(0.1).timeout
+				else:
+					cls.pq_check()
+			soul = 99
+			gold = 999999
+			var t0 := cls.tier
+			cls.promote(c)
+			player.tier = cls.tier
+			if cls.tier == t0:
+				print("[classes] %s stuck at tier %d: pq=%s need=%s" % [c, t0, days.pq, cls.promo_need()])
+			for e in live_enemies():
+				e.hit(1e12)
+			await get_tree().create_timer(0.2).timeout
+		res.append("%s:t%s casts=%d" % [c, tiers, casts])
+		for e in live_enemies():
+			if not e.fb:
+				e.hit(1e12)
+		await get_tree().create_timer(0.3).timeout
+	print("[classes] " + " | ".join(res))
+	# day systems once more on the last class
+	director.day = 6
+	gold = 99999
+	for k in ["mate_war", "mate_arc", "mate_heal"]:
+		shops.buy("inn", k)
+	shops.buy("altar", "town")
+	days.new_day()
+	await get_tree().create_timer(1.0).timeout
+	print("[classes] days: contract=%s bounty=%s mates=%d town=%d" % [days.dq.get("k", "-"), days.dq.has("bty"), days.M.size(), days.town])
+	get_tree().quit()
 
 
 ## --ui-test: the screen by day (contract, companions, a toast) and at night, for before/after screenshots.

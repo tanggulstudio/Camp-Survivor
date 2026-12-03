@@ -306,7 +306,7 @@ func mups() -> Array:
 		{"id": "core", "g": 2, "max": 3, "cost": [8, 16, 30], "n": Data.L3("든든한 화톳불", "Stout Bonfire", "坚实篝火"), "d": Data.L3("새 게임 화톳불 최대 체력 +10%", "Bonfire max HP +10% in new games", "新游戏篝火最大生命+10%")},
 		{"id": "life", "g": 2, "max": 2, "cost": [30, 60], "n": Data.L3("끈질긴 불꽃", "Stubborn Flame", "顽强火焰"), "d": Data.L3("새 게임 목숨 +1", "+1 life in new games", "新游戏生命数+1")},
 		{"id": "wall", "g": 2, "max": 3, "cost": [8, 16, 28], "n": Data.L3("튼튼한 울타리", "Sturdy Walls", "坚固围栏"), "d": Data.L3("새 게임 벽 내구도 +10%", "Wall HP +10% in new games", "新游戏墙壁耐久+10%")},
-		{"id": "tower", "g": 2, "max": 3, "cost": [10, 20, 35], "n": Data.L3("명사수 탑", "Sharpshooter Towers", "神射手塔"), "d": Data.L3("새 게임 포탑(직업 스킬 포탑) 공격력 +6%", "Turret (class skill turret) damage +6% in new games", "新游戏炮塔（职业技能炮塔）攻击+6%")},
+		{"id": "tower", "g": 2, "max": 3, "cost": [10, 20, 35], "n": Data.L3("정밀 장치", "Sharpshooter Devices", "精密装置"), "d": Data.L3("새 게임 기술자 장치(지뢰·드론·포격) 공격력 +6%", "Engineer devices (mines, drones, strikes) +6% damage in new games", "新游戏工程师装置（地雷·无人机·炮击）攻击+6%")},
 		{"id": "bomb", "g": 2, "max": 2, "cost": [6, 12], "n": Data.L3("폭탄 주머니", "Bomb Pouch", "炸弹袋"), "d": Data.L3("새 게임 시작 폭탄 +2", "Start new games with +2 bombs", "新游戏开局炸弹+2")},
 		{"id": "estone", "g": 2, "max": 3, "cost": [8, 16, 28], "n": Data.L3("든든한 시작", "Solid Start", "稳健开局"), "d": Data.L3("새 게임 시작 강화석 +2", "Start new games with +2 upgrade stones", "新游戏开局强化石+2")},
 		{"id": "ticket", "g": 2, "max": 2, "cost": [15, 35], "n": Data.L3("탑의 단골", "Tower Regular", "塔的常客"), "d": Data.L3("새 게임 시작 탑 입장권 +1", "Start new games with +1 tower ticket", "新游戏开局塔入场券+1")},

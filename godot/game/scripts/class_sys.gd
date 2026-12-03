@@ -2,7 +2,7 @@
 ## 13 base classes + 4 hidden. Actives open at Lv1 / Lv3 / 2nd job / 3rd job (ultimate); passives the same way,
 ## and every passive grows with the job tier. Promotions need level, boss souls, gold and the class's own token
 ## from its promotion quest. The class weapon line is upgraded with gold + stones (+5) and fused into the next one.
-## Also draws the class's ground zones (turrets, sanctuaries, thorns, falling suns) under the hero.
+## Also draws the class's ground zones (mines, drones, sanctuaries, thorns, falling suns) under the hero.
 class_name ClassSys
 extends Node2D
 
@@ -14,7 +14,7 @@ const KEYS := ["R", "T", "C", "V"]
 const SKILL_SPR := {
 	"charge": ["slash", "self"], "skewer": ["slash", "tgt"], "warcry": ["rune", "self", 1], "judgment": ["holy", "tgt", 1],
 	"rain": ["arrows", "tgt", 1], "pierce": ["arrows", "tgt"], "snipe": ["arrows", "tgt"], "arrowstorm": ["arrows", "tgt", 1],
-	"overclock": ["bolt", "self"], "mech": ["fireball", "self", 1], "gobbomb": ["fireball", "tgt"],
+	"mine": ["fireball", "self"], "drone": ["bolt", "self"], "overclock": ["bolt", "self"], "orbital": ["fireball", "tgt", 1], "gobbomb": ["fireball", "tgt"],
 	"coinshot": ["coins", "tgt"], "hire": ["coins", "self"], "bribe": ["coins", "self", 1], "goldrain": ["coins", "self", 1],
 	"midas": ["coins", "self", 1], "treasury": ["coins", "self", 1],
 	"rage": ["firering", "self"], "whirl": ["slash", "self", 1], "bloodlust": ["void", "self"], "ragnarok": ["firering", "self", 1],
@@ -36,7 +36,7 @@ const SKILL_FX := {"frostnova": ["freeze", 5], "erupt": ["explode", 9], "inferno
 	"iceshard": ["freeze", 0], "glacier": ["freeze", 8], "whirl": ["swing", 0], "skyblade": ["swing", 4], "pierce": ["shoot", 0],
 	"skewer": ["swing", 3], "shadow": ["swing", 0], "smash": ["explode", 10], "sgolem": ["magic", 4], "spark": ["zap", 0],
 	"fireball": ["shoot", 0], "charge": ["swing", 0], "warcry": ["horn", 0], "judgment": ["explode", 8], "snipe": ["hit", 0],
-	"turret": ["build", 0], "repair": ["build", 0], "overclock": ["zap", 0], "mech": ["build", 4], "gobbomb": ["shoot", 0],
+	"mine": ["build", 0], "drone": ["build", 0], "overclock": ["zap", 0], "orbital": ["explode", 4], "gobbomb": ["shoot", 0],
 	"gobking": ["magic", 6], "coinshot": ["coin", 0], "rage": ["horn", 0], "ragnarok": ["explode", 6], "legion": ["magic", 5],
 	"eclipse": ["magic", 7], "treasury": ["coin", 0], "roar": ["horn", 0], "primal": ["zap", 0], "heal": ["level", 0],
 	"divine": ["level", 6], "chainbolt": ["zap", 0], "execute": ["swing", 6], "hymn": ["horn", 0], "march": ["horn", 0],
@@ -202,7 +202,7 @@ static func pk_text(k: String, v: float) -> String:
 		"spd": return L("이동 속도 +%s%%" % p, "Move speed +%s%%" % p, "移速+%s%%" % p)
 		"regen": return L("초당 체력 %s%% 회복" % p1, "Regenerate %s%% HP/s" % p1, "每秒回复%s%%生命" % p1)
 		"coreregen": return L("밤마다 화톳불이 초당 %s%% 회복" % p1, "Campfire heals %s%%/s at night" % p1, "夜间篝火每秒回复%s%%" % p1)
-		"towerp": return L("내 포탑 피해 +%s%%" % p, "My turrets +%s%% damage" % p, "我的炮塔伤害+%s%%" % p)
+		"towerp": return L("내 장치(지뢰·드론·포격) 피해 +%s%%" % p, "My devices (mines, drones, strikes) +%s%% damage" % p, "我的装置（地雷·无人机·炮击）伤害+%s%%" % p)
 		"cheap": return L("건물 값 -%s%%" % p, "Buildings −%s%% cost" % p, "建筑费用-%s%%" % p)
 		"summ": return L("소환수 피해 +%s%%" % p, "Summon damage +%s%%" % p, "召唤物伤害+%s%%" % p)
 		"fam": return L("따라다니는 정령 +%s" % n, "Familiars +%s" % n, "随身灵体+%s" % n)
@@ -665,17 +665,29 @@ func _cast(sk: String, p: Player):
 			var c := tgt_pt()
 			_zone({"k": "rain", "x": c, "r": 3.6 * T, "life": 5.0, "iv": 0.1, "dm": pa * 0.9})
 			game.fx.ring(c, 3.6 * T, Color("#c8f0a0"), 5.0, true)
-		"turret":
-			var ts := zones.filter(func(z): return z["k"] == "turret")
-			if ts.size() >= 3:
-				ts[0]["t"] = ts[0]["life"]
-			_zone({"k": "turret", "x": pos + Vector2(0, 6), "life": 15.0 + 5.0 * tier, "iv": 0.6, "rng": 6.0 * T, "dm": pa * 0.8 * (1.0 + pv("towerp")) * game.nights.tower_m})
-		"repair":
-			core_heal(0.08)
+		# Engineer (no turrets in Defense): mines, a repair drone, an overload device, an orbital strike.
+		# Device damage: ATK × (1 + passive "towerp") × Ember Altar "Sharpshooter Devices".
+		"mine":
+			var dv: float = (1.0 + pv("towerp")) * game.nights.tower_m
+			var ms := zones.filter(func(z): return z["k"] == "mine")
+			for i in range(ms.size() + 3 - 9):
+				ms[i]["t"] = ms[i]["life"]
+			for i in 3:
+				var at := pos + Vector2.from_angle(p.face + (i - 1) * 0.9) * (0.9 * T) + Vector2(0, 6)
+				_zone({"k": "mine", "x": at, "life": 40.0, "iv": 0.1, "r": 1.7 * T, "dm": pa * (2.2 + 0.4 * tier) * dv})
+		"drone":
+			var dv: float = (1.0 + pv("towerp")) * game.nights.tower_m
+			_zone({"k": "drone", "x": pos, "follow": true, "life": 12.0, "iv": 0.5, "rng": 5.0 * T, "dm": pa * 0.55 * dv})
 		"overclock":
 			bf["oc"] = 8.0
-		"mech":
-			_zone({"k": "cannon", "x": pos + Vector2(0, 6), "life": 15.0, "iv": 0.8, "rng": 8.0 * T, "dm": pa * 2.2 * (1.0 + pv("towerp")) * game.nights.tower_m})
+			var dv: float = (1.0 + pv("towerp")) * game.nights.tower_m
+			_zone({"k": "zap", "x": pos, "r": 4.0 * T, "life": 8.0, "dm": pa * 0.6 * dv})
+		"orbital":
+			var dv: float = (1.0 + pv("towerp")) * game.nights.tower_m
+			var c := tgt_pt()
+			for k in 8:
+				var at := c + Vector2.from_angle(randf() * TAU) * randf() * 2.6 * T
+				_zone({"k": "fall", "x": at, "r": 1.6 * T, "life": 0.6 + k * 0.32, "dm": pa * 3.0 * dv})
 		"gobsum":
 			_ally("gob", 2, 18.0)
 		"gobbomb":
@@ -904,7 +916,7 @@ func tick(dt: float) -> void:
 	queue_redraw()
 
 
-## Ground zones: the class ones (dc.z: turret, cannon, rain, coins, sanct, thorn, fall) tick on their own interval;
+## Ground zones: the class ones (mine, drone, rain, coins, sanct, thorn, fall) tick on their own interval;
 ## the weapon-skill ones (S.zones: fire, storm, zap) every 0.45 / 0.25 / 0.4 s and may follow the hero.
 func _zones(dt: float) -> void:
 	var p: Player = game.player
@@ -922,13 +934,25 @@ func _zones(dt: float) -> void:
 			"storm", "zap", "fire":
 				z["tick"] = 0.25 if k == "storm" else 0.4 if k == "zap" else 0.45
 			_:
-				z["tick"] = float(z.get("iv", 9.0)) * (0.5 if buf("oc") and (k == "turret" or k == "cannon") else 1.0)
+				z["tick"] = float(z.get("iv", 9.0)) * (0.5 if buf("oc") and k == "drone" else 1.0)
 		match k:
-			"turret", "cannon":
+			"mine":
+				for e in game.live_enemies():
+					if e.position.distance_to(at) < 0.7 * T + e.r:
+						z["t"] = z["life"]
+						aoe(at, z["r"], z["dm"], {"col": "#ffb04a"})
+						game.sfx.play("explode", at)
+						break
+			"drone":
+				# the drone mends the hero (1.5 % max HP) and, near the campfire, the fire; zaps the nearest foe
+				if p.dead <= 0.0:
+					p.hp = minf(p.pmax(), p.hp + p.pmax() * 0.015)
+				if p.position.distance_to(game.core.position) < 6.0 * T:
+					core_heal(0.004)
 				var e := near(at, z["rng"], 1)
 				if not e.is_empty():
-					z["a"] = (e[0].position - at).angle()
-					game.shots.shoot(at + Vector2(0, -10), e[0], z["dm"], "blast" if k == "cannon" else "arrow")
+					e[0].hit(z["dm"])
+					game.fx.line(PackedVector2Array([at + Vector2(14, -40), e[0].position]), 0.15)
 			"rain", "coins":
 				var x: Vector2 = at + Vector2.from_angle(randf() * TAU) * randf() * z["r"]
 				game.fx.thrust(x + Vector2(0, -60), PI / 2.0, 60, 0.18)
@@ -1300,19 +1324,16 @@ func _draw() -> void:
 	for z in zones:
 		var at: Vector2 = z["x"]
 		match z["k"]:
-			"turret", "cannon":
-				var s := 1.5 if z["k"] == "cannon" else 1.0
-				draw_set_transform(at)
-				draw_circle(Vector2(0, 6 * s), 10 * s, Color(0, 0, 0, 0.3))
-				draw_rect(Rect2(-7 * s, -4 * s, 14 * s, 10 * s), Color("#5a4a3a") if s > 1.0 else Color("#7a6a52"))
-				draw_rect(Rect2(-7 * s, -4 * s, 14 * s, 2.5 * s), Color("#c08a2a"))
-				var a: float = z.get("a", 0.0)
-				draw_line(Vector2.ZERO, Vector2.from_angle(a) * 13 * s, Color("#3a3a44"), 4.4 * s)
-				draw_circle(Vector2.ZERO, 4.5 * s, Color("#3a3a44"))
-				var left: float = 1.0 - z["t"] / z["life"]
-				draw_rect(Rect2(-9, -14 * s, 18, 3), Color(0, 0, 0, 0.5))
-				draw_rect(Rect2(-9, -14 * s, 18 * left, 3), Color("#9fe8ff"))
-				draw_set_transform(Vector2.ZERO)
+			"mine":
+				var bl := 0.5 + 0.5 * sin(now / 160.0 + at.x)
+				draw_circle(at, 6.0, Color("#4a4a50"))
+				draw_circle(at, 2.2, Color(1.0, 0.3, 0.2, 0.4 + 0.6 * bl))
+			"drone":
+				var dp := at + Vector2(14, -40 + sin(now / 200.0) * 3.0)
+				draw_circle(dp + Vector2(0, 46), 5.0, Color(0, 0, 0, 0.2))
+				draw_rect(Rect2(dp - Vector2(7, 3), Vector2(14, 6)), Color("#7a6a52"))
+				draw_line(dp + Vector2(-10, -4), dp + Vector2(10, -4), Color(0.85, 0.9, 1.0, 0.7), 1.5)
+				draw_circle(dp, 2.0, Color("#9fe8ff"))
 			"sanct":
 				draw_circle(at, z["r"], Color(Color("#fff2a0"), 0.22 + 0.08 * sin(now / 250.0)))
 				draw_arc(at, z["r"], 0, TAU, 48, Color(Color("#ffe08a"), 0.8), 2.0)

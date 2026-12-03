@@ -145,25 +145,10 @@
    "cd": 28,
    "desc": "[궁극기] 5초 동안 넓은 범위에 화살이 쏟아져요"
   },
-  "turret": {
-   "name": "포탑 설치",
-   "cd": 12,
-   "desc": "그 자리에 자동 포탑을 세워요 (최대 3개)"
-  },
-  "repair": {
-   "name": "긴급 수리",
-   "cd": 18,
-   "desc": "모든 건물을 40% 수리하고 화톳불을 8% 회복"
-  },
   "overclock": {
-   "name": "과부하",
+   "name": "과부하 장치",
    "cd": 22,
-   "desc": "8초 동안 내 포탑이 두 배 빠르게 쏘고, 나도 공격 속도 +30%"
-  },
-  "mech": {
-   "name": "거대 포",
-   "cd": 35,
-   "desc": "[궁극기] 15초 동안 폭발 포탄을 쏘는 거대 포를 세워요"
+   "desc": "8초 동안 주변 적에게 전기를 튀기는 장치를 내려놓고, 나도 공격 속도 +30%"
   },
   "gobsum": {
    "name": "고블린 호출",
@@ -354,6 +339,21 @@
    "name": "앙코르",
    "cd": 36,
    "desc": "[궁극기] 다른 스킬 재사용 대기 초기화, 15초 동안 찬가 효과, 체력 30% 회복"
+  },
+  "mine": {
+   "name": "지뢰 설치",
+   "cd": 10,
+   "desc": "발밑에 지뢰 3개를 깔아요 (최대 9개). 적이 밟으면 터져 주변에 큰 피해"
+  },
+  "drone": {
+   "name": "수리 드론",
+   "cd": 18,
+   "desc": "12초 동안 따라다니는 드론: 나와 화톳불을 고치고 가까운 적에게 전기를 쏴요"
+  },
+  "orbital": {
+   "name": "궤도 포격",
+   "cd": 35,
+   "desc": "[궁극기] 겨눈 곳에 3초 동안 포격 8발이 떨어져요 (떨어질 자리가 먼저 보여요)"
   }
  },
  "en": {
@@ -502,25 +502,10 @@
    "cd": 28,
    "desc": "[Ultimate] Arrows pour over a wide area for 5s"
   },
-  "turret": {
-   "name": "Deploy Turret",
-   "cd": 12,
-   "desc": "Drops an auto-turret where you stand (up to 3)"
-  },
-  "repair": {
-   "name": "Quick Repair",
-   "cd": 18,
-   "desc": "Repairs every building by 40% and heals the fire 8%"
-  },
   "overclock": {
-   "name": "Overclock",
+   "name": "Overload Device",
    "cd": 22,
-   "desc": "For 8s your turrets fire twice as fast and you attack 30% faster"
-  },
-  "mech": {
-   "name": "Siege Cannon",
-   "cd": 35,
-   "desc": "[Ultimate] A siege cannon firing explosive shells for 15s"
+   "desc": "A device that arcs lightning at nearby foes for 8 s; you get +30% attack speed"
   },
   "gobsum": {
    "name": "Goblin Call",
@@ -711,6 +696,21 @@
    "name": "Encore",
    "cd": 36,
    "desc": "[Ultimate] Resets other cooldowns, Battle Hymn for 15s, heals 30%"
+  },
+  "mine": {
+   "name": "Lay Mines",
+   "cd": 10,
+   "desc": "Drop 3 mines at your feet (up to 9). They blow up on whatever steps on them"
+  },
+  "drone": {
+   "name": "Repair Drone",
+   "cd": 18,
+   "desc": "A drone follows you for 12 s: mends you and the campfire, zaps nearby foes"
+  },
+  "orbital": {
+   "name": "Orbital Strike",
+   "cd": 35,
+   "desc": "[Ultimate] 8 shells fall on the aimed spot over 3 s (each landing spot shows first)"
   }
  },
  "zh": {
@@ -859,25 +859,10 @@
    "cd": 28,
    "desc": "[终极] 5秒内大范围箭雨倾泻"
   },
-  "turret": {
-   "name": "部署炮塔",
-   "cd": 12,
-   "desc": "在原地放置自动炮塔（最多3座）"
-  },
-  "repair": {
-   "name": "紧急修理",
-   "cd": 18,
-   "desc": "修复所有建筑40%，篝火回复8%"
-  },
   "overclock": {
-   "name": "超频",
+   "name": "过载装置",
    "cd": 22,
-   "desc": "8秒内炮塔射速翻倍，自身攻速+30%"
-  },
-  "mech": {
-   "name": "攻城巨炮",
-   "cd": 35,
-   "desc": "[终极] 放置一门发射爆炸炮弹的巨炮，持续15秒"
+   "desc": "放下装置，8秒内向附近敌人释放电弧；你的攻速+30%"
   },
   "gobsum": {
    "name": "哥布林召唤",
@@ -1068,6 +1053,21 @@
    "name": "安可",
    "cd": 36,
    "desc": "[终极] 重置其他技能冷却，15秒战斗赞歌，回复30%生命"
+  },
+  "mine": {
+   "name": "布置地雷",
+   "cd": 10,
+   "desc": "在脚下布置3颗地雷（最多9颗）。敌人踩到就爆炸，造成范围大伤害"
+  },
+  "drone": {
+   "name": "修理无人机",
+   "cd": 18,
+   "desc": "无人机跟随12秒：修复你和篝火，电击附近的敌人"
+  },
+  "orbital": {
+   "name": "轨道炮击",
+   "cd": 35,
+   "desc": "[终极技] 3秒内8发炮弹落在瞄准处（落点会先显示）"
   }
  }
 }

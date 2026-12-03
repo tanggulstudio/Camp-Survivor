@@ -40,15 +40,15 @@
    "w": "hammer",
    "n": [
     "기술자",
-    "포병",
-    "대기공사"
+    "폭파 기술자",
+    "궤도 기술자"
    ],
-   "d": "직접 포탑과 대포를 깔아 싸우는 기술자",
+   "d": "지뢰·드론·과부하 장치로 싸우고 궤도 포격을 부르는 기술자",
    "sk": [
-    "turret",
-    "repair",
+    "mine",
+    "drone",
     "overclock",
-    "mech"
+    "orbital"
    ]
   },
   "tamer": {
@@ -339,15 +339,15 @@
    "w": "hammer",
    "n": [
     "Engineer",
-    "Artillerist",
-    "Grand Machinist"
+    "Demolitionist",
+    "Orbital Engineer"
    ],
-   "d": "Fights by deploying turrets and cannons",
+   "d": "Fights with mines, drones and overload devices, and calls in orbital strikes",
    "sk": [
-    "turret",
-    "repair",
+    "mine",
+    "drone",
     "overclock",
-    "mech"
+    "orbital"
    ]
   },
   "tamer": {
@@ -638,15 +638,15 @@
    "w": "hammer",
    "n": [
     "工程师",
-    "炮兵",
-    "大机工师"
+    "爆破工程师",
+    "轨道工程师"
    ],
-   "d": "亲手部署炮塔与大炮作战的技师",
+   "d": "用地雷、无人机和过载装置战斗，并呼叫轨道炮击",
    "sk": [
-    "turret",
-    "repair",
+    "mine",
+    "drone",
     "overclock",
-    "mech"
+    "orbital"
    ]
   },
   "tamer": {
