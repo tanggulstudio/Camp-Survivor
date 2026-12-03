@@ -73,7 +73,8 @@ function mateTick(dt){if(!S.dc||S.tower)return;if(MATES.length!==mates().length)
     if(m.atk>0)m.atk-=dt;}}
 /* warriors hold enemies: held enemies move at a quarter speed */
 {const _mv=moveE;moveE=function(e,tx,ty,sp,dt){if(e.held>0){e.held-=dt;sp*=.25;}return _mv(e,tx,ty,sp,dt);};}
-function drawMate(m,now){const R=MROLE[m.r],im=clsImg(R.img,Math.min(3,1+Math.floor(((S.dc.mlv||1)-1)/3)));const h=46;
+function mateTier(){return Math.min(3,1+Math.floor(((S.dc.mlv||1)-1)/3))}
+function drawMate(m,now){const R=MROLE[m.r],tr=m.st?1:mateTier(),im=sprImg('mate/'+m.r+'_'+tr)||clsImg(R.img,tr);const h=44+tr*3;
   if(m.down){ctx.save();ctx.globalAlpha=.55;if(im){const w=h*im.naturalWidth/im.naturalHeight;ctx.translate(m.x,m.y+8);ctx.rotate(Math.PI/2*.9);ctx.drawImage(im,-w/2,-h*.6,w*.9,h*.9);}ctx.restore();ctx.font='bold 10px "Gowun Dodum",sans-serif';ctx.textAlign='center';ctx.fillStyle='#e8e0d0';ctx.fillText('💤 '+Math.ceil(m.down)+'s',m.x,m.y-14);ctx.textAlign='left';return;}
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(m.x,m.y+12,10,3.5,0,0,Math.PI*2);ctx.fill();
   if(im){const w=h*im.naturalWidth/im.naturalHeight,bob=m.mv?Math.abs(Math.sin(now/95+m.i))*2:Math.sin(now/600+m.i)*.6,dir=Math.cos(m.face||0)<0?-1:1;
