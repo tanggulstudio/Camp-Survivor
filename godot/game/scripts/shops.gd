@@ -217,6 +217,11 @@ func _draw() -> void:
 		var fs := 13 if big else 10
 		var y := top - 8.0 if big else top
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		# the sign steps up over the hero's head instead of covering the hero
+		var pp: Vector2 = game.player.position
+		var hero := Rect2(pp.x - 20.0, pp.y - 62.0, 40.0, 76.0)
+		if Rect2(c.x - w / 2.0 - 6.0, c.y + y - fs - 3.0, w + 12.0, fs + 9.0).intersects(hero):
+			y = minf(y, pp.y - (80.0 if Meta.title != "" else 66.0) - c.y)
 		if big:
 			draw_rect(Rect2(c + Vector2(-w / 2 - 6, y - fs - 3), Vector2(w + 12, fs + 9)), Color(0, 0, 0, 0.65))
 		draw_string_outline(font, c + Vector2(-w / 2, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.8))

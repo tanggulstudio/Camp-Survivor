@@ -36,6 +36,7 @@ var net_btn: Button
 var more_btn: Button          # short phone screens: class, bag, settings and speed fold into one Menu button
 var more_open := false
 var net_panel: NetPanel
+var _rcol := Rect2()             # the right-hand button column (and minimap), screen space
 var _legal: HFlowContainer      # privacy · terms · refunds · cookies · business info links inside Settings
 var opt_box: PanelContainer      # settings: sound, graphics, shake (M · O · U), language (F2), full screen (F11), delete my data
 var _opt := {}
@@ -705,6 +706,8 @@ func refresh() -> void:
 		col_w = maxf(col_w, w)
 		colw = maxf(colw, right - x_right + w)
 		y += 50.0 if Controls.touch_mode else 40.0
+	# where the right-hand buttons are, so the wave markers keep clear of them
+	_rcol = Rect2(right - colw - 6.0, 0.0, colw + 12.0, minf(y_max, y))
 	if opt_box.visible:
 		# left of the button column, its bottom level with the Settings button
 		opt_box.reset_size()
@@ -997,10 +1000,21 @@ func _edge_marker(d: RoundDirector) -> void:
 			at.y = card.size.y + 24.0
 		var a := dir.angle()
 		var col := Color("#ff6a4a") if sm["boss"] else Color("#ffb27a")
-		var tip := at + Vector2.from_angle(a) * 14.0
-		card.draw_colored_polygon(PackedVector2Array([tip, at + Vector2.from_angle(a + 2.5) * 10.0, at + Vector2.from_angle(a - 2.5) * 10.0]), col)
 		var txt := "%s ×%d" % [Names.side(sm["sd"]), sm["n"]]
 		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		# keep the marker and its words left of the right-hand buttons
+		var edge := _rcol.position.x - card.position.x - 8.0
+		var sy := at.y + card.position.y
+		if _rcol.size.x > 0.0 and at.x > edge - tw / 2.0 - 30.0 and sy > _rcol.position.y - 20.0 and sy < _rcol.end.y + 20.0:
+			if edge - tw / 2.0 - 30.0 + card.position.x > s.x * 0.7:
+				at.x = edge - tw / 2.0 - 30.0
+			else:
+				# a narrow screen: under the buttons instead, still at the edge
+				at.y = _rcol.end.y + 30.0 - card.position.y
+		var tip := at + Vector2.from_angle(a) * 14.0
+		card.draw_colored_polygon(PackedVector2Array([tip, at + Vector2.from_angle(a + 2.5) * 10.0, at + Vector2.from_angle(a - 2.5) * 10.0]), col)
 		var tp := at - Vector2.from_angle(a) * 26.0 - Vector2(tw / 2.0, -5)
+		if at.y + card.position.y < _rcol.end.y:
+			tp.x = minf(tp.x, edge - tw)
 		card.draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
 		card.draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
