@@ -60,6 +60,7 @@ var lights: NightLights
 var post: ColorRect             # fx.js post-processing (bloom, grading, vignette)
 var gfx_on := true
 var shake_on := true            # web SET.shake: screen shake and hit-stop
+var keys_on := false            # keep the controls line at the bottom after round 3 (Settings)
 var shake_amt := 0.0
 var shakes := 0                 # test counters
 var stops := 0
@@ -802,6 +803,7 @@ func _load_settings() -> void:
 	sfx.on = bool(c.get_value("fx", "sound", true))
 	gfx_on = bool(c.get_value("fx", "gfx", true))
 	shake_on = bool(c.get_value("fx", "shake", true))
+	keys_on = bool(c.get_value("ui", "keys", false))
 	post.visible = gfx_on
 	var l := str(c.get_value("ui", "lang", ""))
 	if l != "" and not _lang_arg:
@@ -818,6 +820,7 @@ func _save_settings() -> void:
 	c.set_value("fx", "shake", shake_on)
 	c.set_value("ui", "lang", Data.lang)
 	c.set_value("ui", "full", full)
+	c.set_value("ui", "keys", keys_on)
 	Store.save_cfg(Store.SETTINGS, c)
 
 
@@ -905,6 +908,8 @@ func toggle_opt(k: String) -> void:
 			shake_on = not shake_on
 			shake_amt = 0.0
 			toast(Data.L3("화면 흔들림 켬", "Screen shake on", "屏幕震动 开") if shake_on else Data.L3("화면 흔들림 끔", "Screen shake off", "屏幕震动 关"), 1.2)
+		"keys":
+			keys_on = not keys_on
 	sfx.play("tab")
 	_save_settings()
 	hud.refresh()
@@ -2369,11 +2374,23 @@ func _boss_check() -> void:
 			if stay and _shotdir != "":
 				await get_tree().create_timer(0.6).timeout
 				await _snap("boss_" + pat)
-			await get_tree().create_timer(1.3).timeout
+			await get_tree().create_timer(1.6).timeout
 			res.append("%s/%s:%d" % [pat, "stay" if stay else "dodge", roundi(h0 - player.hp)])
 			if not stay:
 				player.position -= Vector2(0, 6.0 * WorldMap.T)
 	print("[boss] " + " ".join(res))
+	# round 1 vs round 20: warning time and damage of the same slam
+	var w1 := boss_ai.warn()
+	boss_ai.start(b, "slam", player.position)
+	var d1: float = boss_ai.tel[-1]["dm"]
+	boss_ai.tel.clear()
+	director.day = 20
+	var w20 := boss_ai.warn()
+	boss_ai.start(b, "slam", player.position)
+	var d20: float = boss_ai.tel[-1]["dm"]
+	boss_ai.tel.clear()
+	director.day = 1
+	print("[boss] easy warn %.1f/%.1f dmg %.1f/%.1f" % [w1, w20, d1, d20])
 	boss_ai.start(b, "summon", player.position)
 	print("[boss] minions=%d" % live_enemies().filter(func(e): return e.t == "goblin").size())
 	b.spd = 60.0

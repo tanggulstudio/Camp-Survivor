@@ -6,10 +6,14 @@
 ##   turn red (phase 2), act 30 % faster and start calling minions.
 ## Patterns: slam (circle 2.2 tiles on the hero) · cone (70°, 5 tiles, from the boss) · charge (a lane to and past
 ## the hero; the boss rushes along it) · nova (a ring 3.5 tiles around the boss) · summon (3 goblins, at most 6).
+## Rounds 1–10 are gentler: 1.3 s of warning and 20 % less damage (EASY_*).
 class_name BossAI
 extends Node2D
 
 const WARN := 1.0
+const EASY_DAY := 10        # up to this round bosses warn longer and hit softer
+const EASY_WARN := 1.3
+const EASY_DMG := 0.8
 const PAT := {
 	"boar": ["slam", "charge"], "wolf": ["charge", "cone"], "toad": ["slam", "cone"], "crystal": ["slam", "nova"],
 	"chief": ["slam", "charge", "nova"], "awak": ["slam", "cone", "charge"],
@@ -91,23 +95,31 @@ func tick(dt: float) -> void:
 	queue_redraw()
 
 
+## Seconds between the warning and the hit.
+func warn() -> float:
+	return EASY_WARN if game.director.day <= EASY_DAY else WARN
+
+
 ## Shows the warning for one attack (tests call it straight).
 func start(e: Enemy, pat: String, at: Vector2) -> void:
 	var T := WorldMap.T
 	var dm := float(e.st.get("dmg", 5)) * e.m * float(DMG.get(pat, 1.5))
+	var W := warn()
+	if game.director.day <= EASY_DAY:
+		dm *= EASY_DMG
 	var a := (at - e.position).angle()
 	match pat:
 		"slam":
-			tel.append({"k": "slam", "e": e, "at": at, "r": 2.2 * T, "t": WARN, "dm": dm})
-			game.fx.ring(at, 2.2 * T, Color("#ff6a4a"), WARN, true)
+			tel.append({"k": "slam", "e": e, "at": at, "r": 2.2 * T, "t": W, "w": W, "dm": dm})
+			game.fx.ring(at, 2.2 * T, Color("#ff6a4a"), W, true)
 			game.net.slam(at, false)
 		"cone":
-			tel.append({"k": "cone", "e": e, "at": e.position, "a": a, "r": 5.0 * T, "t": WARN, "dm": dm})
+			tel.append({"k": "cone", "e": e, "at": e.position, "a": a, "r": 5.0 * T, "t": W, "w": W, "dm": dm})
 		"charge":
 			var ln := clampf(e.position.distance_to(at) + 1.5 * T, 3.0 * T, 7.0 * T)
-			tel.append({"k": "charge", "e": e, "at": e.position, "a": a, "len": ln, "r": 0.9 * T, "t": WARN, "dm": dm})
+			tel.append({"k": "charge", "e": e, "at": e.position, "a": a, "len": ln, "r": 0.9 * T, "t": W, "w": W, "dm": dm})
 		"nova":
-			tel.append({"k": "nova", "e": e, "at": e.position, "r": 3.5 * T, "t": WARN, "dm": dm})
+			tel.append({"k": "nova", "e": e, "at": e.position, "r": 3.5 * T, "t": W, "w": W, "dm": dm})
 		"summon":
 			var s: Dictionary = st.get(e.get_instance_id(), {"mins": []})
 			s["mins"] = s["mins"].filter(func(m): return is_instance_valid(m) and not m.dead)
@@ -170,7 +182,7 @@ func _land(x: Dictionary) -> void:
 
 func _draw() -> void:
 	for x in tel:
-		var f: float = 1.0 - x["t"] / WARN
+		var f: float = 1.0 - x["t"] / float(x.get("w", WARN))
 		var c := Color(1.0, 0.25, 0.2, 0.18 + 0.22 * f)
 		var edge := Color(1.0, 0.35, 0.25, 0.85)
 		var at: Vector2 = x["at"]

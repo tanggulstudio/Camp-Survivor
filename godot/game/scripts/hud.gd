@@ -36,6 +36,7 @@ var net_btn: Button
 var more_btn: Button          # short phone screens: class, bag, settings and speed fold into one Menu button
 var more_open := false
 var net_panel: NetPanel
+var _legal: HFlowContainer      # privacy · terms · refunds · cookies · business info links inside Settings
 var opt_box: PanelContainer      # settings: sound, graphics, shake (M · O · U), language (F2), full screen (F11), delete my data
 var _opt := {}
 var _clear_ask := false          # the Clear settings button asks once before deleting
@@ -255,7 +256,7 @@ func _build_opts() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	opt_box.add_child(v)
-	for k in ["sound", "gfx", "shake", "lang", "full"]:
+	for k in ["sound", "gfx", "shake", "keys", "lang", "full"]:
 		var b := _button()
 		remove_child(b)
 		v.add_child(b)
@@ -275,6 +276,13 @@ func _build_opts() -> void:
 			_clear_ask = true
 		refresh())
 	_opt["clear"] = cb
+	# the legal pages live here (not on the game or title screen); they open in the browser
+	var lg := HFlowContainer.new()
+	lg.add_theme_constant_override("h_separation", 12)
+	lg.add_theme_constant_override("v_separation", 2)
+	lg.custom_minimum_size.x = 260
+	v.add_child(lg)
+	_legal = lg
 
 
 func toggle_opts() -> void:
@@ -632,6 +640,27 @@ func refresh() -> void:
 	(_opt["full"] as Button).visible = game.can_full()
 	(_opt["full"] as Button).text = Data.L3("전체 화면", "Full screen", "全屏") + ": " + on_off.call(game.full) + " (F11)"
 	(_opt["shake"] as Button).text = Data.L3("화면 흔들림·멈칫", "Screen shake · hit-stop", "屏幕震动·顿帧") + ": " + on_off.call(game.shake_on) + " (U)"
+	(_opt["keys"] as Button).text = Data.L3("조작키 안내 계속 보기", "Always show controls", "一直显示操作说明") + ": " + on_off.call(game.keys_on)
+	(_opt["keys"] as Button).visible = not Controls.touch_mode
+	if _legal.get_child_count() == 0 or str(_legal.get_meta("lang", "")) != Data.lang:
+		_legal.set_meta("lang", Data.lang)
+		for c in _legal.get_children():
+			_legal.remove_child(c)
+			c.queue_free()
+		for l in [["privacy", Data.L3("개인정보처리방침", "Privacy Policy", "隐私政策")], ["terms", Data.L3("이용약관", "Terms of Service", "服务条款")],
+				["refund", Data.L3("환불정책", "Refund Policy", "退款政策")], ["cookies", Data.L3("쿠키정책", "Cookie Policy", "Cookie政策")],
+				["business", Data.L3("사업자 정보", "Business Info", "经营者信息")]]:
+			var lb := LinkButton.new()
+			lb.text = l[1]
+			lb.focus_mode = Control.FOCUS_ALL
+			lb.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+			lb.add_theme_font_size_override("font_size", 13)
+			lb.add_theme_color_override("font_color", Color("#aab59d"))
+			lb.add_theme_color_override("font_hover_color", Color("#ffd27a"))
+			lb.add_theme_color_override("font_focus_color", Color("#ffd27a"))
+			var url: String = TitleScreen.SITE + l[0] + ".html"
+			lb.pressed.connect(func(): OS.shell_open(url))
+			_legal.add_child(lb)
 	# the column stops above the round touch buttons (or the screen edge) and goes on in a second column to its
 	# left, so short landscape phones and a folded phone's cover screen keep every button reachable
 	var colw := 0.0
@@ -692,8 +721,8 @@ func refresh() -> void:
 			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
 			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
 		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
-	# the controls line only while learning (the first day); it comes back with the options box
-	hint.visible = (game.director.day <= 1 and game.director.phase == "day") or opt_box.visible
+	# the controls line only while learning (rounds 1–3), unless Settings keeps it; it shows with the options box
+	hint.visible = (game.director.day <= 3 and game.director.phase != "over") or game.keys_on or opt_box.visible
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
 	skillbar.size = Vector2(4 * 132.0, 44)

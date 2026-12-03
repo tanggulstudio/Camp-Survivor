@@ -1,7 +1,7 @@
 ## TitleScreen — the first screen (web #ovStart with the Defense text from classes.js and gacha.js):
 ## "Camp Defense", the four feature lines, then New game · Continue (only with a saved run) · Play with friends ·
-## Ember Altar · Augment Codex · Settings (· Quit on PC), the language button, and the legal links
-## (privacy, terms, refunds, cookies, business info: they open in the browser).
+## Ember Altar · Augment Codex · Settings (· Quit on PC) and the language button. The legal links (privacy, terms,
+## refunds, cookies, business info) are inside Settings (hud.gd _legal).
 ## Mouse, touch, Tab/arrows + Enter and a pad; New game takes the focus.
 class_name TitleScreen
 extends Control
@@ -163,7 +163,7 @@ func refresh() -> void:
 	(_btn["daily"] as Button).text = Data.L3("오늘의 도전", "Today's Challenge", "今日挑战") + (Data.L3(" ✓", " ✓", " ✓") if Daily.tried_today() else "")
 	(_btn["net"] as Button).text = Data.L3("친구와 함께하기", "Play with friends", "和朋友一起玩")
 	(_btn["net"] as Button).visible = not Controls.is_mobile()
-	_legal.visible = not Controls.is_mobile()
+	_legal.visible = false
 	(_btn["altar"] as Button).text = Data.L3("불씨 제단 · %d", "Ember Altar · %d", "余烬祭坛 · %d") % Meta.em
 	var n := Meta.draws_left()
 	(_btn["codex"] as Button).text = Data.L3("증강 도감", "Augment Codex", "增强图鉴") + (Data.L3(" · 뽑기 %d", " · draws %d", " · 可抽%d") % n if n > 0 else "")
@@ -295,7 +295,7 @@ func _fit() -> void:
 		y += colh + 16.0
 	_legal.position = Vector2(16, y)
 	_legal.size = Vector2(tw, 0)
-	var lh := _legal.get_combined_minimum_size().y
+	var lh := _legal.get_combined_minimum_size().y if _legal.visible else 0.0
 	y += lh + 4.0
 	_ver.position = Vector2(16, y)
 	_ver.size = Vector2(tw, 16)
