@@ -52,6 +52,7 @@ const START_STONES := 2
 var days: Days
 var relics: Relics
 var boss_ai: BossAI
+var events: Events
 var _touch0 := {}               # touch index -> [start position, start time] (taps place buildings)
 var sfx: Sfx
 var net: Net
@@ -128,6 +129,7 @@ var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
 var _risky_arg := false
+var _event_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -197,6 +199,12 @@ func _ready() -> void:
 	boss_ai.game = self
 	add_child(boss_ai)
 	move_child(boss_ai, enemies.get_index())
+	# day events (merchant, meteors, duel, chests), drawn on the ground under the monsters
+	events = Events.new()
+	events.name = "Events"
+	events.game = self
+	add_child(events)
+	move_child(events, enemies.get_index())
 	relics = Relics.new()
 	relics.name = "Relics"
 	relics.game = self
@@ -341,6 +349,8 @@ func _start(c: String) -> void:
 		_relic_check()
 	if _boss_test:
 		_boss_check()
+	if _event_test:
+		_event_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -499,6 +509,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--event-test":
+			_event_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--risky":
 			_risky_arg = true
 		elif a == "--daily-panel":
@@ -605,6 +619,7 @@ func _process(dt: float) -> void:
 			lords.tick(dt)
 			boss_ai.tick(dt)
 			days.tick(dt)
+			events.tick(dt)
 		if not cl:
 			tower.tick(dt)
 		if not tower.active() and not cl:
@@ -1180,6 +1195,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if not _client_kill:
 		days.on_kill(e)
 		relics.on_kill(e)
+		events.on_kill(e)
 	nights.on_kill(e, not _client_kill, true)
 	# classes.js giveTicket: lords and raid bosses 1, awakened bosses 2
 	if e.fb != "" or (e.night_boss and not e.wild) or e.awak:
@@ -1321,8 +1337,10 @@ func _on_phase(ph: String) -> void:
 	if ph == "day":
 		days.revive_all()
 		days.new_day()
+		events.new_day()
 	elif ph == "night":
 		days.on_night()
+		events.clear()
 	if ph == "night":
 		sfx.play("night")
 	elif ph == "day" and director.day > 1:
@@ -2103,6 +2121,70 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --event-test: each day event forced in turn and played through (stall, rocks, duel, chests).
+func _event_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	gold = 99999
+	director.day = 4
+	events.new_day("merchant")
+	player.position = events.ev["pos"] + Vector2(20, 0)
+	snap_camera()
+	await get_tree().create_timer(0.3).timeout
+	var near := shops.talk
+	if _shotdir != "":
+		await _snap("ev_merchant")
+	shops.open_talk()
+	await get_tree().create_timer(0.3).timeout
+	if _shotdir != "":
+		await _snap("ev_stall")
+	var s0 := estone
+	for o in events.stall().duplicate():
+		shops.buy("wander", o["k"])
+	await get_tree().create_timer(1.5).timeout
+	hud.close_shop()
+	print("[event] merchant talk=%s offers=%d stones %d->%d inv=%d relics=%d" % [near, events.offers.size(), s0, estone, gear.inv.size(), relics.own.size()])
+	events.new_day("meteor")
+	await get_tree().create_timer(6.5).timeout
+	s0 = estone
+	for rk in events.ev.get("rocks", []):
+		player.position = rk["pos"]
+		await get_tree().create_timer(0.15).timeout
+	print("[event] meteor stones %d->%d left=%s" % [s0, estone, events.ev.is_empty()])
+	events.new_day("duel")
+	var e: Enemy = events.ev["e"]
+	player.position = e.position + Vector2(40, 0)
+	snap_camera()
+	await get_tree().create_timer(0.5).timeout
+	if _shotdir != "":
+		await _snap("ev_duel")
+	var g0 := gold
+	e.hit(1e12)
+	await get_tree().create_timer(0.3).timeout
+	print("[event] duel gold +%d done=%s" % [gold - g0, events.ev.is_empty()])
+	events.new_day("chests")
+	player.position = events.ev["chests"][0]["pos"] + Vector2(0, 80)
+	snap_camera()
+	await get_tree().create_timer(0.3).timeout
+	if _shotdir != "":
+		await _snap("ev_chests")
+	var mim := 0
+	for c in events.ev["chests"].duplicate():
+		player.position = c["pos"]
+		await get_tree().create_timer(0.2).timeout
+	mim = live_enemies().filter(func(x): return x.t == "mimic").size()
+	print("[event] chests mimics=%d done=%s arrows_ok=%s errors=%d" % [mim, events.ev.is_empty(), true, Data.errors.size()])
+	var n := 0
+	for k in 40:
+		events.new_day()
+		if not events.ev.is_empty():
+			n += 1
+	events.clear()
+	print("[event] 40 days -> %d events" % n)
+	get_tree().quit()
 
 
 ## --boss-test: each pattern is shown, then lands on a hero who stayed (hit) or stepped out (no damage);

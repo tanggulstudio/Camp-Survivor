@@ -54,6 +54,7 @@ var sum_n := 0
 var bounty := false            # days.js: today's wanted monster
 var hunt := false              # trials.js: a hunting-ground monster
 var trial := false             # trials.js: the "future self" duel
+var duel := ""                 # events.gd: a duel opponent's name tag (drawn like the future self, in steel)
 var tcls := ""
 var ttier := 1
 var mcd := -1.0                # days.js: next hit on a companion next to it
@@ -418,7 +419,7 @@ func _draw() -> void:
 	if t == "burrower" and dig:
 		draw_circle(Vector2(0, 2), rad * 0.9, Color(0.42, 0.29, 0.17, 0.8))   # mound of dirt
 		return
-	if trial and _draw_trial():
+	if (trial or duel != "") and _draw_trial():
 		return
 	var key := SpriteArt.enemy_key(self)
 	var im: Texture2D = SpriteArt.tex(key) if key != "" else null
@@ -459,13 +460,13 @@ func _draw_trial() -> bool:
 	if absf(cos(face)) > 0.25:
 		_sdir = -1.0 if cos(face) < 0.0 else 1.0
 	draw_set_transform(Vector2(0, 12 - sin(now / 500.0)), 0.0, Vector2(-_sdir, 1))
-	draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, Color(1.6, 1.6, 1.6) if hurt_t > 0.0 else Color(0.36, 0.28, 0.55, 0.92))
+	draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, Color(1.6, 1.6, 1.6) if hurt_t > 0.0 else Color(0.62, 0.66, 0.78, 0.95) if duel != "" else Color(0.36, 0.28, 0.55, 0.92))
 	draw_set_transform(Vector2.ZERO)
 	var top := 12.0 - h
 	draw_rect(Rect2(-21, top - 5, 42, 5), Color(0, 0, 0, 0.55))
 	draw_rect(Rect2(-20, top - 4, 40 * maxf(0.0, hp / max_hp), 3), Color("#b070ff"))
 	var f := ThemeDB.fallback_font
-	var txt := Data.L3("미래의 나", "Future Self", "未来的自己")
+	var txt := duel if duel != "" else Data.L3("미래의 나", "Future Self", "未来的自己")
 	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	draw_string(f, Vector2(-tw / 2 + 1, top - 9), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
 	draw_string(f, Vector2(-tw / 2, top - 10), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d8b0ff"))

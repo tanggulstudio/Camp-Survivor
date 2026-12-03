@@ -788,6 +788,7 @@ func arrows() -> Array:
 			if e.position.distance_to(game.player.position) < best.position.distance_to(game.player.position):
 				best = e
 		out.append([best.position, Color("#c9a6ff")])
+	out.append_array(game.events.arrows())
 	return out
 
 

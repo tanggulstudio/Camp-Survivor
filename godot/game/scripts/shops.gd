@@ -22,6 +22,7 @@ static func shop_name(id: String) -> Array:
 		"shop": return [Data.L3("잡화점", "General Store", "杂货店"), Data.L3("물약·수리 키트·폭탄·강화석", "Potions, repair kits, bombs, stones", "药水、修理包、炸弹、强化石")]
 		"gem": return [Data.L3("보석상", "Jeweler", "珠宝商"), Data.L3("영구 보석: 살수록 계속 강해져요", "Permanent gems that keep stacking", "永久宝石：越买越强")]
 		"inn": return [Data.L3("여관", "Inn", "旅馆"), Data.L3("휴식과 경비병 고용", "Rest and hire guards", "休息与雇佣守卫")]
+		"wander": return [Data.L3("떠돌이 상인", "Wandering Merchant", "流浪商人"), Data.L3("오늘만 파는 희귀한 물건", "Rare goods, today only", "仅今日出售的稀有物品")]
 		"altar": return [Data.L3("태양의 제단", "Sun Altar", "太阳祭坛"), Data.L3("화톳불 축복과 보스의 혼", "Campfire blessing and boss souls", "篝火祝福与首领之魂")]
 		_: return [Data.L3("도전의 탑", "Challenge Tower", "挑战之塔"), ""]
 
@@ -59,6 +60,8 @@ func items(id: String) -> Array:
 	var p: Player = game.player
 	var core: Campfire = game.core
 	var L := []
+	if id == "wander":
+		return game.events.stall()
 	match id:
 		"shop":
 			L.append({"k": "potion", "n": Data.L3("회복 물약", "Healing Potion", "治疗药水"), "d": Data.L3("지금 체력 60% 회복", "Heal 60% HP now", "立即回复60%生命"), "g": 15 + d * 2})
@@ -92,6 +95,9 @@ func items(id: String) -> Array:
 
 
 func buy(id: String, k: String) -> void:
+	if id == "wander":
+		game.events.buy(k)
+		return
 	var it := {}
 	for o in items(id):
 		if o["k"] == k:
@@ -153,6 +159,8 @@ func throw_bomb() -> void:
 func tick(dt: float) -> void:
 	bomb_cd = maxf(0.0, bomb_cd - dt)
 	var t := near() if not game.tower.active() else ""
+	if t == "" and game.events.near_merchant():
+		t = "wander"
 	if t != talk:
 		talk = t
 	queue_redraw()
