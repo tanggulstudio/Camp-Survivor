@@ -44,13 +44,23 @@ function mateSync(){const want=mates(),p=S.p;
   for(let i=0;i<want.length;i++){if(!MATES[i]||MATES[i].r!==want[i].r)MATES[i]={r:want[i].r,x:p.x+(Math.random()-.5)*50,y:p.y+(Math.random()-.5)*50,cd:Math.random(),face:0,i};MATES[i].i=i;}}
 function matePost(m){const [cx,cy]=dqCore(),sd=S.sides&&S.sides.length?S.sides:[0],side=sd[m.i%sd.length],
   base=[-Math.PI/2,0,Math.PI/2,Math.PI][side]||0,spread=(Math.floor(m.i/sd.length)-.5)*.5,a=base+spread;return {x:cx+Math.cos(a)*2.6*T,y:cy+Math.sin(a)*2.6*T}}
+function mateMax(m){return Math.round(pMax()*({war:1.3,arc:.6,heal:.7}[m.r])*(1+.2*((S.dc.mlv||1)-1)))}
+const MATE_DOWN=25;
+function mateHurt(m,d){if(m.down)return;m.hp-=d;m.hurt=.15;if(m.hp<=0){m.hp=0;m.down=MATE_DOWN;burst(m.x,m.y,'#c0c0c0',10);toast(MROLE[m.r].ic+' '+MROLE[m.r].n+L3('이(가) 쓰러졌어요. '+MATE_DOWN+'초 뒤에 일어나요',' is down. Back up in '+MATE_DOWN+'s','倒下了，'+MATE_DOWN+'秒后起身'),2200);}}
 function mateTick(dt){if(!S.dc||S.tower)return;if(MATES.length!==mates().length)mateSync();const p=S.p,night=S.phase==='night',[cx,cy]=dqCore();
-  for(const m of MATES){m.cd-=dt;let home,leash;
+  for(const m of MATES){const mx=mateMax(m);if(m.hp==null)m.hp=mx;m.max=mx;if(m.hp>mx)m.hp=mx;if(m.hurt>0)m.hurt-=dt;}
+  // enemies next to a companion hit it (once per enemy attack cycle)
+  for(const e of S.enemies){if(e.dead||e.burrow||e.lair||e.stun>0)continue;const E=ET[e.t];if(!E)continue;let best=null,bd=E.r*(e.sz||1)+14;
+    for(const m of MATES){if(m.down)continue;const d=Math.hypot(e.x-m.x,e.y-m.y);if(d<bd){bd=d;best=m;}}
+    if(best){e.mcd=(e.mcd==null?E.cd*.6:e.mcd)-dt;if(e.mcd<=0){e.mcd=E.cd*1.1;mateHurt(best,E.dmg*(e.m||1)*.9);}}}
+  for(const m of MATES){if(m.down){m.down-=dt;if(m.down<=0){m.down=0;m.hp=m.max*.5;burst(m.x,m.y,'#7fe8aa',12);}continue;}
+    m.cd-=dt;let home,leash;
     if(night){home=matePost(m);leash=6.5*T;}else{const k=m.i,ang=(p.face||0)+Math.PI+(k-(MATES.length-1)/2)*.7;home={x:p.x+Math.cos(ang)*44,y:p.y+Math.sin(ang)*44};leash=9*T;}
     const range=m.r==='arc'?7*T:m.r==='heal'?5*T:5.5*T;
     let tg=null,td=range;for(const e of S.enemies){if(e.dead||e.burrow||e.lair)continue;const d=Math.hypot(e.x-m.x,e.y-m.y);if(d<td&&Math.hypot(e.x-home.x,e.y-home.y)<leash){td=d;tg=e;}}
     // healer: heal the player, other companions do not have HP; at night also mend the campfire
     if(m.r==='heal'){if(!p.dead&&Math.hypot(p.x-m.x,p.y-m.y)<6*T&&p.hp<pMax()){p.hp=Math.min(pMax(),p.hp+pMax()*.025*(1+.15*((S.dc.mlv||1)-1))*dt);if(Math.random()<dt*2)float(p.x,p.y-30,'+','#7fe8aa');}
+      for(const o of MATES)if(!o.down&&o.hp<o.max&&Math.hypot(o.x-m.x,o.y-m.y)<5*T)o.hp=Math.min(o.max,o.hp+o.max*.03*(1+.15*((S.dc.mlv||1)-1))*dt);
       if(night&&S.core.hp<S.core.max&&Math.hypot(cx-m.x,cy-m.y)<5*T)S.core.hp=Math.min(S.core.max,S.core.hp+S.core.max*.004*(1+.15*((S.dc.mlv||1)-1))*dt);}
     let tx=home.x,ty=home.y,sp=night?150:170;
     if(tg){m.face=Math.atan2(tg.y-m.y,tg.x-m.x);const melee=m.r==='war',reach=melee?ET[tg.t].r*(tg.sz||1)+16:range;
@@ -64,9 +74,11 @@ function mateTick(dt){if(!S.dc||S.tower)return;if(MATES.length!==mates().length)
 /* warriors hold enemies: held enemies move at a quarter speed */
 {const _mv=moveE;moveE=function(e,tx,ty,sp,dt){if(e.held>0){e.held-=dt;sp*=.25;}return _mv(e,tx,ty,sp,dt);};}
 function drawMate(m,now){const R=MROLE[m.r],im=clsImg(R.img,Math.min(3,1+Math.floor(((S.dc.mlv||1)-1)/3)));const h=46;
+  if(m.down){ctx.save();ctx.globalAlpha=.55;if(im){const w=h*im.naturalWidth/im.naturalHeight;ctx.translate(m.x,m.y+8);ctx.rotate(Math.PI/2*.9);ctx.drawImage(im,-w/2,-h*.6,w*.9,h*.9);}ctx.restore();ctx.font='bold 10px "Gowun Dodum",sans-serif';ctx.textAlign='center';ctx.fillStyle='#e8e0d0';ctx.fillText('💤 '+Math.ceil(m.down)+'s',m.x,m.y-14);ctx.textAlign='left';return;}
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(m.x,m.y+12,10,3.5,0,0,Math.PI*2);ctx.fill();
   if(im){const w=h*im.naturalWidth/im.naturalHeight,bob=m.mv?Math.abs(Math.sin(now/95+m.i))*2:Math.sin(now/600+m.i)*.6,dir=Math.cos(m.face||0)<0?-1:1;
-    ctx.save();ctx.translate(m.x+(m.atk>0?dir*3:0),m.y+13-bob);ctx.rotate(m.mv?Math.sin(now/95+m.i)*.07:0);ctx.scale(-dir,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();}
+    ctx.save();ctx.translate(m.x+(m.atk>0?dir*3:0),m.y+13-bob);if(m.hurt>0)ctx.filter='brightness(2)';ctx.rotate(m.mv?Math.sin(now/95+m.i)*.07:0);ctx.scale(-dir,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();}
+  if(m.max&&m.hp<m.max)hpBar(m.x,m.y-h+14,22,m.hp/m.max,'#5ad06a');
   ctx.font='bold 10px "Gowun Dodum",sans-serif';ctx.textAlign='center';const t=R.ic+' '+R.n;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillText(t,m.x+1,m.y-h+10);ctx.fillStyle=R.col;ctx.fillText(t,m.x,m.y-h+9);ctx.textAlign='left';}
 
 /* inn: hire companions and train them (replaces the old guard hire) */
@@ -152,3 +164,6 @@ window.addEventListener('load',()=>{
   {const _sn=startNew;startNew=function(...a){MATES=[];DQ=null;return _sn(...a);};}
 });
 DSHOP_N.inn[1]=L3('휴식, 동료 고용과 훈련','Rest, hire and train companions','休息、雇佣与训练同伴');
+
+{const _dw=dawn;dawn=function(){_dw();for(const m of MATES){m.down=0;m.hp=m.max||mateMax(m);}};}
+{const _di2=dShopItems;dShopItems=function(){const L2=_di2();if(DSHOP==='inn'){const r=L2.find(x=>x.k==='rest');if(r){const f=r.fn;r.off=r.off&&MATES.every(m=>!m.down&&m.hp>=(m.max||0));r.d=L3('나와 동료의 체력을 모두 채우고, 쓰러진 동료도 일으켜요','Fully heal you and your companions, and revive the fallen','回满你与同伴的生命并扶起倒下的同伴');r.fn=()=>{f();for(const m of MATES){m.down=0;m.hp=m.max||mateMax(m);}};}}return L2;};}
