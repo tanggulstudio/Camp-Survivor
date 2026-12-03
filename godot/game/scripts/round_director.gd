@@ -460,6 +460,10 @@ func _dawn() -> void:
 	game.estone += es
 	game.player.gain_xp(Rules.dawn_xp(r) * game.xp_mul())
 	game.ember_chapter(r)
+	# a story scene after every 10th round, the ending after the 100th
+	var sid := Story.for_round(r)
+	if sid != "":
+		game.get_tree().create_timer(1.2).timeout.connect(func(): game.play_story(sid))
 	day += 1
 	night_ev = ""
 	_setup_day()

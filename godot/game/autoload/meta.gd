@@ -9,6 +9,7 @@
 ##   up            Ember Altar levels (world.js MUP, Defense list), incl. "aslot" = extra starting-augment slots
 ##   hair / hairs  name tag colour picked / bought (web META.hair / META.hairs — once a hair colour)
 ##   cape / capes  aura colour at the hero's feet picked / bought (web META.cape / META.capes — once a cape colour)
+##   story         story scenes seen at least once (scripts/story.gd), to watch again from the codex
 ##   mon           the monster codex: monsters, forest lords and bosses beaten at least once (scripts/bestiary.gd)
 ##   ach / title   achievements earned (id -> true) and the title worn above the name tag (scripts/achievements.gd)
 ##   daily         Today's Challenge records: date -> {c class, r rounds held, t seconds, k kills} (scripts/daily.gd)
@@ -46,6 +47,7 @@ var rel := {}
 var daily := {}
 var ach := {}
 var mon := {}
+var story := {}
 var title := ""
 var daily_run := ""      # this run is Today's Challenge for that date (not saved; Daily)
 var best := 0
@@ -86,6 +88,7 @@ func load_meta() -> void:
 	daily = c.get_value("meta", "daily", {})
 	ach = c.get_value("meta", "ach", {})
 	mon = c.get_value("meta", "mon", {})
+	story = c.get_value("meta", "story", {})
 	title = str(c.get_value("meta", "title", ""))
 	best = int(c.get_value("meta", "best", 0))
 	hair = str(c.get_value("meta", "hair", ""))
@@ -96,14 +99,14 @@ func load_meta() -> void:
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily", "ach", "title", "mon"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily", "ach", "title", "mon", "story"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; ach = {}; title = ""; mon = {}; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; ach = {}; title = ""; mon = {}; story = {}; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------

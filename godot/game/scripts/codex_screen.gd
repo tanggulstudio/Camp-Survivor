@@ -250,7 +250,7 @@ func render() -> void:
 	for b in _tabs.get_children():
 		_tabs.remove_child(b)
 		b.queue_free()
-	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")], ["relic", Data.L3("유물", "Relics", "遗物")], ["mon", Data.L3("몬스터", "Monsters", "怪物")]]:
+	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")], ["relic", Data.L3("유물", "Relics", "遗物")], ["mon", Data.L3("몬스터", "Monsters", "怪物")], ["story", Data.L3("이야기", "Story", "故事")]]:
 		var b := _btn(t[1], 15, tab == t[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.set_meta("tab", t[0])
@@ -269,6 +269,7 @@ func render() -> void:
 		"codex": _render_codex()
 		"relic": _render_relics()
 		"mon": _render_mon()
+		"story": _render_story()
 		_: _render_start()
 	_fit_grids()
 	if _focus_after == "tab":
@@ -408,6 +409,25 @@ func _render_mon() -> void:
 				v.add_child(_lbl(Bestiary.line_of(k), 11, DIM, HORIZONTAL_ALIGNMENT_LEFT))
 			g.add_child(p)
 		_body.add_child(g)
+
+
+## Story scenes seen at least once, to watch again.
+func _render_story() -> void:
+	_body.add_child(_lbl(Data.L3("본 장면 %d/%d · 10라운드마다 하나, 100라운드에 마지막 장면", "Seen %d/%d · one every 10 rounds, the last after round 100", "已看 %d/%d · 每10回合一幕，第100回合后是最后一幕") % [Meta.story.size(), Story.SCENES.size()], 13, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+	var i := 0
+	for sid in Story.SCENES:
+		var seen: bool = Meta.story.has(sid)
+		var when := Data.L3("시작", "Start", "开始") if sid == "s0" else Data.L3("라운드 100", "Round 100", "第100回合") if sid == "end" else Data.L3("라운드 %d", "Round %d", "第%d回合") % (i * 10)
+		var b := _btn(("%s · %s" % [when, Story.title_of(sid)]) if seen else ("%s · ???" % when), 14, false)
+		b.disabled = not seen
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var s2: String = sid
+		b.pressed.connect(func():
+			var st: Story = game.hud.story if game != null else null
+			if st != null:
+				st.play(s2))
+		_body.add_child(b)
+		i += 1
 
 
 func _render_start() -> void:

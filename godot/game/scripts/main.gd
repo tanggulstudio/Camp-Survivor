@@ -134,6 +134,7 @@ var _event_test := false
 var _ach_test := false
 var _codex_tab := ""
 var _mates_test := false
+var _story_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -336,6 +337,7 @@ func _start(c: String) -> void:
 		ember_first("hid", Data.L3("첫 히든 직업", "First hidden class", "首个隐藏职业"))
 	director.begin()
 	run_checkpoint()
+	get_tree().create_timer(0.8).timeout.connect(func(): play_story("s0"))
 	if Daily.active():
 		Daily.record(self)
 		toast_later(Data.L3("오늘의 도전 · ", "Today's Challenge · ", "今日挑战 · ") + cls.cname() + Data.L3(" · 목숨 1개", " · one life", " · 仅一条命"), 1.0, 4.0)
@@ -370,6 +372,8 @@ func _start(c: String) -> void:
 		_ach_check()
 	if _mates_test:
 		_mates_check()
+	if _story_test:
+		_story_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -388,6 +392,13 @@ func _start(c: String) -> void:
 	if Meta.net_after_pick:
 		Meta.net_after_pick = false
 		hud.toggle_net()
+
+
+## A story scene the first time it is reached (seen ones are in the codex). Not in bot runs or with friends.
+func play_story(sid: String) -> void:
+	if sid == "" or Meta.story.has(sid) or _rounds > 0 or net.active() or _class_arg != "":
+		return
+	hud.story.play(sid)
 
 
 func pick_class(c: String) -> void:
@@ -530,6 +541,10 @@ func _parse_args() -> void:
 			_zoo = true
 		elif a.begins_with("--codex-tab="):
 			_codex_tab = a.trim_prefix("--codex-tab=")
+		elif a == "--story-test":
+			_story_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--mates-test":
 			_mates_test = true
 			if _class_arg == "":
@@ -909,6 +924,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if hud.net_panel.visible:
 			if ev.keycode == KEY_ESCAPE:
 				hud.toggle_net()
+			return
+		if hud.story.visible:
+			if ev.keycode == KEY_ESCAPE:
+				hud.story.close()
+			elif ev.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				hud.story.advance()
 			return
 		if hud.codex.visible:
 			if ev.keycode == KEY_ESCAPE:
@@ -2158,6 +2179,42 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --story-test: each scene's lines in order (scene ids for rounds 10 … 100), the box drawn (screenshots), the game
+## waiting while it is open, Skip, and the codex Story tab.
+func _story_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	var ids := []
+	for r in [9, 10, 20, 90, 99, 100]:
+		ids.append(Story.for_round(r))
+	print("[story] for_round=%s" % [ids])
+	hud.story.play("s0")
+	await get_tree().create_timer(0.3).timeout
+	var t0: float = director.t
+	if _shotdir != "":
+		await _snap("story_s0")
+	await get_tree().create_timer(0.5).timeout
+	print("[story] open=%s paused=%s" % [hud.story.visible, is_equal_approx(t0, director.t)])
+	hud.story.advance()
+	hud.story.advance()
+	if _shotdir != "":
+		await _snap("story_last")
+	hud.story.advance()
+	print("[story] closed=%s seen=%s" % [not hud.story.visible, Meta.story.has("s0")])
+	hud.story.play("end")
+	hud.story.close()
+	for sid in Story.SCENES:
+		print("[story] %s lines=%d" % [sid, Story.SCENES[sid][1].size()])
+	hud.codex.game = self
+	hud.codex.open()
+	hud.codex.tab = "story"
+	hud.codex.render()
+	await get_tree().create_timer(0.4).timeout
+	if _shotdir != "":
+		await _snap("story_codex")
+	print("[story] errors=%d" % Data.errors.size())
+	get_tree().quit()
 
 
 ## --mates-test: names and a hire bubble, three of each role (shield wall, volley, sanctuary), a veteran after

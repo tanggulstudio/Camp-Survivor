@@ -44,6 +44,7 @@ var _tray_sig := []
 var skillbar: Control
 var pick: PickScreen
 var codex: CodexScreen
+var story: Story               # story scenes by the fire (one every 10 rounds)
 var title: TitleScreen
 var altar: AltarScreen
 var diff: DiffScreen
@@ -157,6 +158,9 @@ func _ready() -> void:
 	codex.game = game
 	codex.closed.connect(func(): _back_to_title("codex"))
 	add_child(codex)
+	story = Story.new()
+	story.game = game
+	add_child(story)
 	# web #ovStart → #ovDiff → #ovPick, #ovMeta, #ovCodex
 	title = TitleScreen.new()
 	title.game = game
@@ -456,7 +460,7 @@ func show_over(text: String) -> void:
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, aug, panel, shop, title, pick, diff, altar, codex, net_panel, opt_box]:
+	for n in [over, aug, panel, shop, title, pick, diff, altar, codex, net_panel, opt_box, story]:
 		move_child(n, get_child_count() - 1)
 
 
@@ -493,7 +497,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+	return story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
 
 
 func toggle_net() -> void:

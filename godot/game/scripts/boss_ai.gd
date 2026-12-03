@@ -3,7 +3,7 @@
 ## - Forest lords: 1–2 patterns each (boar: slam + charge · wolf: charge + cone · toad: slam + cone ·
 ##   crystal: slam + nova), every 4.5 s when a hero is within 6 tiles.
 ## - Raid bosses (Goblin Chief, awakened bosses): 3 patterns, every 5 s within 7 tiles. Below 50 % HP they
-##   turn red (phase 2), act 30 % faster and add a pattern (chief: nova · awakened: minions).
+##   turn red (phase 2), act 30 % faster and start calling minions.
 ## Patterns: slam (circle 2.2 tiles on the hero) · cone (70°, 5 tiles, from the boss) · charge (a lane to and past
 ## the hero; the boss rushes along it) · nova (a ring 3.5 tiles around the boss) · summon (3 goblins, at most 6).
 class_name BossAI
@@ -12,9 +12,9 @@ extends Node2D
 const WARN := 1.0
 const PAT := {
 	"boar": ["slam", "charge"], "wolf": ["charge", "cone"], "toad": ["slam", "cone"], "crystal": ["slam", "nova"],
-	"chief": ["slam", "charge", "summon"], "awak": ["slam", "cone", "charge"],
+	"chief": ["slam", "charge", "nova"], "awak": ["slam", "cone", "charge"],
 }
-const PH2 := {"chief": "nova", "awak": "summon"}
+const PH2 := {"chief": "summon", "awak": "summon"}
 const DMG := {"slam": 1.8, "cone": 1.5, "charge": 2.0, "nova": 1.4}
 
 var game: Node
