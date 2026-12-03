@@ -69,7 +69,7 @@ func aug_due() -> bool:
 func aug_wait_toast() -> void:
 	var n: int = Meta.AUG_EVERY - (game.director.day - 1) % Meta.AUG_EVERY
 	game.get_tree().create_timer(1.6, false, false, true).timeout.connect(func():
-		game.toast(Data.L3("강화 선택까지 %d라운드 (보스를 잡으면 골라요)" % n, "%d round(s) to the next upgrade pick (after the boss)" % n, "距离下次强化还有%d回合（击败首领后）" % n), 2.6))
+		game.hud.note(Data.L3("강화 선택까지 %d라운드 (보스를 잡으면 골라요)" % n, "%d round(s) to the next upgrade pick (after the boss)" % n, "距离下次强化还有%d回合（击败首领后）" % n)))
 
 
 ## Three different upgrades from those not at their cap (and Wandering Soul only from round 8).

@@ -153,7 +153,9 @@ func _draw() -> void:
 	for f in _items:
 		var a := 1.0 - maxf(0.0, (f["t"] - LIFE * 0.6) / (LIFE * 0.4))
 		var s: String = f["s"]
-		var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		# damage numbers stay small; words (level up, gold) a little bigger
+		var fs := 10 if s.is_valid_int() else 12
+		var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var p: Vector2 = f["p"] - Vector2(w / 2.0, 0)
-		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, 0.6 * a))
-		draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(f["c"], a))
+		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6 * a))
+		draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(f["c"], a))

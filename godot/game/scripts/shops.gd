@@ -200,8 +200,11 @@ func _draw() -> void:
 			if id == "tower":
 				draw_rect(Rect2(c - Vector2(T * 0.22, T * 1.3), Vector2(T * 0.44, T * 1.05)), col.lightened(0.1))
 				top = -1.4 * T
-		var nm: String = shop_name(id)[0]
 		var big := id == talk
+		# name tags only when the hero is close (4 tiles), so the town is not covered in words
+		if not big and c.distance_to(game.player.position) > 4.0 * T:
+			continue
+		var nm: String = shop_name(id)[0]
 		var txt := ("F · " + nm) if big else nm
 		var fs := 13 if big else 10
 		var y := top - 8.0 if big else top

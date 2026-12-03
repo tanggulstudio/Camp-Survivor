@@ -15,6 +15,7 @@ const GOLD := Color("#ffd23a")
 
 var game: Node
 var card: Control
+var card_hit: Control
 var hint: Label
 var night_btn: Button
 var fast_btn: Button
@@ -49,6 +50,10 @@ var aug: AugScreen
 var minimap: Minimap
 
 var _toasts: Array = []        # [text, seconds]
+var card_open := false          # the round card shows its details (tap it, or hover it with the mouse)
+var _card_hover := false
+var log_lines: Array = []       # every message in full, newest last (the open card shows the last few)
+var _log_new := false
 var _toast_t := 0.0
 var _banner_t := 0.0
 
@@ -58,14 +63,38 @@ func _ready() -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.draw.connect(_draw_card)
 	add_child(card)
+	# the round card is small by default: a tap (or the mouse over it) opens the details
+	card_hit = Control.new()
+	card_hit.mouse_filter = Control.MOUSE_FILTER_STOP
+	card_hit.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
+			card_open = not card_open
+			_log_new = false
+			card_hit.accept_event()
+			_fit())
+	card_hit.mouse_entered.connect(func():
+		if not Controls.touch_mode:
+			_card_hover = true
+			_log_new = false
+			_fit())
+	card_hit.mouse_exited.connect(func():
+		_card_hover = false
+		_fit())
+	add_child(card_hit)
 	hint = _label(14, DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_lbl = _label(15, INK)
+	toast_lbl = _label(14, INK)
 	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	banner_title = _label(40, Color("#ffd27a"))
+	toast_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = Color(0, 0, 0, 0.55)
+	tsb.set_corner_radius_all(12)
+	tsb.content_margin_left = 12
+	tsb.content_margin_right = 12
+	toast_lbl.add_theme_stylebox_override("normal", tsb)
+	banner_title = _label(24, Color("#ffd27a"))
 	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner_sub = _label(17, INK)
+	banner_sub = _label(13, INK)
 	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	night_btn = _button()
@@ -260,16 +289,27 @@ func _build_over() -> void:
 
 func _fit() -> void:
 	var s := get_viewport().get_visible_rect().size
-	card.position = Vector2(16, 10)
-	card.size = Vector2(minf(330.0, s.x * 0.56), 194)
+	card.position = Vector2(10, 8)
+	if is_card_open():
+		card.size = Vector2(minf(330.0, s.x - 20.0), 194.0 + _detail_lines().size() * 17.0 + 8.0)
+	else:
+		card.size = Vector2(minf(220.0, s.x * 0.5), 76)
+	card_hit.position = card.position
+	card_hit.size = card.size
 	hint.position = Vector2(0, s.y - 58)
 	hint.size = Vector2(s.x, 24)
-	toast_lbl.position = Vector2(maxf(16.0, (s.x - 520.0) / 2.0), 190)
-	toast_lbl.size = Vector2(minf(520.0, s.x - 32.0), 60)
-	banner_title.position = Vector2(0, s.y * 0.30)
-	banner_title.size = Vector2(s.x, 50)
-	banner_sub.position = Vector2(16, s.y * 0.30 + 52)
-	banner_sub.size = Vector2(s.x - 32, 50)
+	# one short message at a time, low in the middle, above the skill buttons: the centre of the field stays clear
+	var ty := s.y - (TouchUI.BOTTOM + TouchUI.BTN + 44.0 if Controls.touch_mode else 150.0)
+	toast_lbl.size = Vector2.ZERO
+	var tw := toast_lbl.get_combined_minimum_size().x
+	toast_lbl.position = Vector2((s.x - tw) / 2.0, ty)
+	toast_lbl.size = Vector2(tw, 30)
+	# round titles: small, at the top middle, gone after 3 s
+	var by := 96.0 if s.x < 600.0 else 46.0
+	banner_title.position = Vector2(0, by)
+	banner_title.size = Vector2(s.x, 30)
+	banner_sub.position = Vector2(16, by + 30)
+	banner_sub.size = Vector2(s.x - 32, 20)
 	over.position = Vector2.ZERO
 	over.size = s
 	over_text.position = Vector2(0, s.y * 0.25)
@@ -289,6 +329,15 @@ func _process(dt: float) -> void:
 		toast_lbl.text = m[0]
 		_toast_t = m[1]
 	toast_lbl.modulate.a = clampf(_toast_t / 0.25, 0.0, 1.0)
+	toast_lbl.visible = toast_lbl.text != ""
+	if toast_lbl.visible:
+		var s := get_viewport().get_visible_rect().size
+		toast_lbl.size = Vector2.ZERO
+		var tw := toast_lbl.get_combined_minimum_size().x
+		toast_lbl.position = Vector2((s.x - tw) / 2.0, s.y - (TouchUI.BOTTOM + TouchUI.BTN + 44.0 if Controls.touch_mode else 150.0))
+	# the card's height follows its details while open
+	if is_card_open() and absf(card.size.y - (194.0 + _detail_lines().size() * 17.0 + 8.0)) > 1.0:
+		_fit()
 	if _banner_t > 0.0:
 		_banner_t -= dt
 		var a := clampf(_banner_t / 0.5, 0.0, 1.0)
@@ -297,10 +346,57 @@ func _process(dt: float) -> void:
 	refresh()
 
 
-func toast(text: String, secs: float) -> void:
-	if _toasts.size() >= 4:
+## A short message: one at a time, about 15 characters, 2 s. The full text goes to the log (open the round card).
+## The same kind of message waiting in line is replaced, so a burst shows only once.
+func toast(text: String, _secs: float) -> void:
+	var full := clean(text)
+	if full == "":
+		return
+	log_add(full)
+	var sh := short(full)
+	if toast_lbl.text == sh and _toast_t > 0.0:
+		_toast_t = 2.0
+		return
+	var key := sh.left(3)
+	for i in range(_toasts.size() - 1, -1, -1):
+		if str(_toasts[i][0]).left(3) == key:
+			_toasts.remove_at(i)
+	if _toasts.size() >= 2:
 		_toasts.pop_front()
-	_toasts.append([clean(text), secs])
+	_toasts.append([sh, 2.0])
+
+
+## Less important news (rounds to the next pick, settings changed…): only the log, with a dot on the card.
+func note(text: String, _secs := 0.0) -> void:
+	log_add(clean(text))
+	_log_new = true
+
+
+func log_add(t: String) -> void:
+	if t == "" or (not log_lines.is_empty() and log_lines[-1] == t):
+		return
+	log_lines.append(t)
+	if log_lines.size() > 30:
+		log_lines.pop_front()
+
+
+## The first part of a message: up to its first "!", ". ", " — ", " · ", " (", or 20 characters.
+static func short(t: String) -> String:
+	if t.length() <= 16:
+		return t
+	var cut := t.length()
+	for m in ["! ", "!", ". ", "? ", " — ", " · ", " (", ": ", ", "]:
+		var i := t.find(m)
+		if i >= 4 and i < cut:
+			cut = i + (1 if m.begins_with("!") or m.begins_with("?") else 0)
+	var o := t.left(cut).strip_edges()
+	if o.length() > 20:
+		o = o.left(19) + "…"
+	return o
+
+
+func is_card_open() -> bool:
+	return card_open or _card_hover
 
 
 ## Drop characters the bundled fonts cannot draw (the web's emoji like ⚠ 🌫), so no boxes show up.
@@ -325,8 +421,10 @@ static func _fallback_has(f: Font, c: int) -> bool:
 func banner(title: String, sub: String, big: bool) -> void:
 	banner_title.text = clean(title)
 	banner_title.add_theme_color_override("font_color", Color("#ff8a5a") if big else Color("#ffd27a"))
-	banner_sub.text = clean(sub)
-	_banner_t = 2.6
+	banner_sub.text = Hud.short(clean(sub)) if clean(sub).length() > 40 else clean(sub)
+	if sub != "":
+		log_add(clean(title) + " · " + clean(sub))
+	_banner_t = 3.0
 
 
 func show_over(text: String) -> void:
@@ -546,6 +644,8 @@ func refresh() -> void:
 			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
 			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
 		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
+	# the controls line only while learning (the first day); it comes back with the options box
+	hint.visible = (game.director.day <= 1 and game.director.phase == "day") or opt_box.visible
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
 	skillbar.size = Vector2(4 * 132.0, 44)
@@ -571,6 +671,96 @@ func _draw_skills() -> void:
 
 
 func _draw_card() -> void:
+	if game.cls.cls == "":
+		return
+	if is_card_open():
+		_draw_card_full()
+	else:
+		_draw_card_small()
+	_draw_res_edges()
+
+
+## The round card when closed: round, time or foes left, three thin bars (HP, XP, campfire), the next goal in
+## one line and the day icons. Everything else waits behind a tap.
+func _draw_card_small() -> void:
+	var d: RoundDirector = game.director
+	var p: Player = game.player
+	var c: Campfire = game.core
+	var f := ThemeDB.fallback_font
+	var w: float = card.size.x
+	card.draw_rect(Rect2(0, 0, w, card.size.y), PANEL)
+	var ph := ""
+	var bar := Color("#ffa047")
+	var frac := 1.0
+	if d.phase == "day":
+		ph = Data.L3("낮 %d초", "Day %ds", "白天 %d秒") % ceili(d.time_left())
+		frac = clampf(d.t / d.day_len(), 0.0, 1.0)
+	elif d.phase == "night":
+		ph = Data.L3("남은 적 %d", "%d foes", "剩余 %d") % (d.spawn_q.size() + game.alive_raiders())
+		bar = Color("#8a6fd8")
+	var title := Data.L3("라운드 %d", "Round %d", "第%d回合") % d.day
+	card.draw_string(f, Vector2(8, 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	card.draw_string(f, Vector2(14 + tw, 20), ph, HORIZONTAL_ALIGNMENT_LEFT, w - 30 - tw, 12, Color("#ffb27a") if d.phase == "day" else DIM)
+	_bar(Vector2(8, 26), w - 16, frac, bar)
+	var bw := (w - 24.0) / 3.0
+	_bar(Vector2(8, 35), bw, p.hp / p.pmax(), Color("#e0573f"))
+	_bar(Vector2(12 + bw, 35), bw, p.xp / Rules.xp_need(p.lvl), Color("#7fb4e0"))
+	_bar(Vector2(16 + bw * 2, 35), bw, c.hp / c.max_hp, Color("#ffa047"))
+	var goal := _goal_line()
+	if goal != "":
+		card.draw_string(f, Vector2(8, 54), goal, HORIZONTAL_ALIGNMENT_LEFT, w - 30, 11, DIM)
+	_draw_day_row(Vector2(8, 72))
+	# a dot: something new waits in the log
+	if _log_new:
+		card.draw_circle(Vector2(w - 8, 8), 4.0, Color("#ffb27a"))
+	card.draw_string(f, Vector2(w - 16, 72), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, DIM)
+
+
+## "Next goal" folded into one line: the promotion and where its trial stands.
+func _goal_line() -> String:
+	var cs: ClassSys = game.cls
+	if cs.tier >= 3:
+		return ""
+	var t := cs.tier + 1
+	var nm := Data.L3("%d차 전직" % t, "Promotion %d" % t, "%d转" % t)
+	if cs.tok.get(cs.tok_key(t), false):
+		return nm + " · " + Data.L3("증표 ✓", "token ✓", "证物 ✓")
+	var dy: Days = game.days
+	if not dy.pq.is_empty() and int(dy.pq["t"]) == t:
+		var pr := dy.trial_prog()
+		return nm + " · " + Data.L3("시련 %d/3", "trial %d/3", "试炼 %d/3") % (int(dy.pq["step"]) + 1) + (" (%d/%d)" % pr if pr[1] > 1 else "")
+	var lv: int = Data.get_table("promo")[t]["lv"]
+	return nm + " · Lv %d/%d" % [game.player.lvl, lv]
+
+
+## Lines under the open card: the contract, the wanted monster, tonight, the camp, the trial, then the log.
+func _detail_lines() -> Array:
+	var out := []
+	if game == null or game.days == null or game.cls.cls == "":
+		return out
+	var dy: Days = game.days
+	if game.director.phase == "day":
+		if not dy.dq.is_empty():
+			out.append([Data.L3("의뢰: ", "Contract: ", "委托：") + dy.dq_text() + (" ✓" if dy.dq["done"] else ""), Color("#ffd27a")])
+			var b: Dictionary = dy.dq.get("bty", {})
+			if not b.is_empty():
+				out.append([Data.L3("현상수배: ", "Wanted: ", "通缉：") + Days.bty_name(b["t"]) + (" ✓" if b["done"] else ""), Color("#ff8a5a")])
+		out.append([dy.tonight_line(), Color("#ffb27a")])
+	out.append([Data.L3("처치 %d", "Kills %d", "击杀 %d") % game.kills, DIM])
+	out.append([Data.L3("캠프 Lv %d · 동료 %d/%d", "Camp Lv %d · Companions %d/%d", "营地 Lv %d · 同伴 %d/%d") % [dy.town, dy.mates.size(), dy.mate_cap()], INK])
+	var pn = game.cls.promo_need()
+	if pn != null:
+		out.append([_goal_line(), Color("#d8b0ff")])
+		if not dy.pq.is_empty():
+			out.append([dy.trial_text(), DIM])
+	var n := mini(4, log_lines.size())
+	for i in n:
+		out.append([log_lines[log_lines.size() - n + i], Color(DIM, 0.85)])
+	return out
+
+
+func _draw_card_full() -> void:
 	var d: RoundDirector = game.director
 	var p: Player = game.player
 	var c: Campfire = game.core
@@ -579,8 +769,8 @@ func _draw_card() -> void:
 	var s := get_viewport().get_visible_rect().size
 	if game.cls.cls == "":
 		return
-	card.draw_rect(Rect2(0, 0, w, 194), PANEL)
-	card.draw_rect(Rect2(0, 0, w, 194), LINE, false, 1.0)
+	card.draw_rect(Rect2(0, 0, w, card.size.y), PANEL)
+	card.draw_rect(Rect2(0, 0, w, card.size.y), LINE, false, 1.0)
 	var ch := Rules.chapter_of(d.day)
 	var title := Data.L3("라운드 %d" % d.day, "Round %d" % d.day, "第%d回合" % d.day)
 	card.draw_string(f, Vector2(10, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
@@ -621,15 +811,31 @@ func _draw_card() -> void:
 	if d.phase == "day":
 		var pl := Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + d.plan_line()
 		card.draw_string(f, Vector2(10, 162), pl, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, Color("#ffb27a"))
-	# top-right: gold, stones, souls, kills
-	var res := "%s %d   %s %d   %s %d   %s %d" % [Data.L3("금화", "Gold", "金币"), game.gold,
-		Data.L3("강화석", "Stones", "强化石"), game.estone, Data.L3("혼", "Souls", "魂"), game.soul, Data.L3("처치", "Kills", "击杀"), game.kills]
+	var ly := 212.0
+	for ln in _detail_lines():
+		card.draw_string(f, Vector2(10, ly), ln[0], HORIZONTAL_ALIGNMENT_LEFT, w - 18, 12, ln[1])
+		ly += 17.0
 
-	var rw := f.get_string_size(res, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var rx := s.x - 16 - rw - card.position.x
-	card.draw_rect(Rect2(rx - 10, 0, rw + 20, 34), PANEL)
-	card.draw_string(f, Vector2(rx, 23), res, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
-	_draw_day_row(Vector2(10, 186))
+
+## Top right: gold, stones and souls as small pictures; edge arrows by day.
+func _draw_res_edges() -> void:
+	var d: RoundDirector = game.director
+	var f := ThemeDB.fallback_font
+	var s := get_viewport().get_visible_rect().size
+	var x := s.x - 16.0 - card.position.x
+	var items := [["i/soul", str(game.soul)], ["i/estone", str(game.estone)], ["i/gold", str(game.gold)]]
+	var tot := 0.0
+	for it in items:
+		tot += 22.0 + f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8.0
+	card.draw_rect(Rect2(x - tot - 6.0, 0, tot + 8.0, 28), PANEL)
+	for it in items:
+		var tw := f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		x -= tw + 8.0
+		card.draw_string(f, Vector2(x, 20), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GOLD)
+		x -= 22.0
+		var im := SpriteArt.tex(it[0])
+		if im != null:
+			card.draw_texture_rect(im, Rect2(x, 4, 20, 20), false)
 	if d.phase == "day" and not game.tower.active():
 		_edge_marker(d)
 		_day_arrows()

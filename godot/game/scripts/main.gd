@@ -118,6 +118,7 @@ var _pick_test := false
 var _aug_test := false
 var _altar_test := false
 var _days_test := false
+var _ui_test := false
 var _zoo := false
 var _scroll_test := false
 var _econ_test := false
@@ -277,6 +278,8 @@ func _start(c: String) -> void:
 		_altar_check()
 	if _days_test:
 		_days_check()
+	if _ui_test:
+		_ui_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -432,6 +435,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--ui-test":
+			_ui_test = true
+			if _class_arg == "":
+				_class_arg = "archer"
 		elif a == "--days-test":
 			_days_test = true
 			if _class_arg == "":
@@ -618,7 +625,7 @@ func _post_step(dt: float) -> void:
 		_slow = maxf(0.0, _slow - real * 0.5)
 	if _slow > 3.0:
 		set_gfx(false)
-		toast(Data.L3("화면이 느려서 고급 그래픽을 껐어요 (O키로 다시 켤 수 있어요)", "Enhanced graphics turned off to keep things smooth (O to turn back on)", "画面卡顿，已关闭高级画质（按O重新开启）"), 3.6)
+		hud.note(Data.L3("화면이 느려서 고급 그래픽을 껐어요 (O키로 다시 켤 수 있어요)", "Enhanced graphics turned off to keep things smooth (O to turn back on)", "画面卡顿，已关闭高级画质（按O重新开启）"), 3.6)
 
 
 func set_gfx(on: bool) -> void:
@@ -1954,6 +1961,35 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --ui-test: the screen by day (contract, companions, a toast) and at night, for before/after screenshots.
+func _ui_check() -> void:
+	if get_viewport().get_visible_rect().size.x < 1000.0:
+		Controls.set_touch_mode(true)
+	await get_tree().create_timer(0.4).timeout
+	gold = 9999
+	shops.buy("inn", "mate_war")
+	shops.buy("inn", "mate_heal")
+	director.day = 3
+	days.new_day()
+	for k in 2:
+		_spawn_test(1)
+	await get_tree().create_timer(2.8).timeout
+	await _snap("ui_day")
+	hud.card_open = true
+	hud._fit()
+	await get_tree().create_timer(0.2).timeout
+	await _snap("ui_card_open")
+	hud.card_open = false
+	hud._fit()
+	player.position = shops.npc_pos(0) + Vector2(0, 40)
+	await get_tree().create_timer(0.5).timeout
+	await _snap("ui_shop")
+	director.start_night()
+	await get_tree().create_timer(1.0).timeout
+	await _snap("ui_night")
+	get_tree().quit()
 
 
 ## --days-test: companions, camp level, a contract, the wanted monster, the trial with its hunting ground
