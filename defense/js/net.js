@@ -279,7 +279,7 @@ function killEnemy(e){
   {const bd=BDROP[e.t];if(bd&&Math.random()<.6)drop(e.x,e.y,bd,1+(Math.random()<.25?1:0));}
   if(e.t==='bat'&&Math.random()<.06)drop(e.x,e.y,'c',1);
   if(e.elite&&!e.lair&&!e.nightBoss&&!e.awak&&Math.random()<.6)drop(e.x,e.y,'g',8+Math.floor(S.day/3));
-  if(e.awak){S.awakK=(S.awakK||0)+1;metaAdd(12);S.items.token=(S.items.token||0)+5;dropRare(e.x,e.y,true);if(Math.random()<.5)drop(e.x,e.y,'sunstone',1);for(let k=0;k<3;k++){drop(e.x,e.y,'d',1);drop(e.x,e.y,'m',1);}shake(10);burst(e.x,e.y,'#ff6a5a',30);
+  if(e.awak){S.awakK=(S.awakK||0)+1;S.items.token=(S.items.token||0)+5;dropRare(e.x,e.y,true);if(Math.random()<.5)drop(e.x,e.y,'sunstone',1);for(let k=0;k<3;k++){drop(e.x,e.y,'d',1);drop(e.x,e.y,'m',1);}shake(10);burst(e.x,e.y,'#ff6a5a',30);
     toast(_L('각성한 '+(BOSS_NAME[e.t]||'')+'을(를) 쓰러뜨렸어요! 도전 토큰 +5 · 불씨 +12 ('+S.awakK+'번째)','You defeated the awakened '+(BOSS_NAME[e.t]||'')+'! +5 tokens · +12 embers (#'+S.awakK+')'),4200);}
   if(e.lair){
     metaAdd(8);S.restNext=1;const L=e.lair;L.state='dead';L.summoned=0;const first=!L.kills;if(first)drop(e.x,e.y,'sunstone',1);if(STORY[e.t]&&!(S.story||[]).includes(e.t))storyLater(e.t);L.kills=(L.kills||0)+1;L.resp=S.day+3;relicDrop(e.t,e.x,e.y);

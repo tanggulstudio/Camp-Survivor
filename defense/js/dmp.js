@@ -3,7 +3,7 @@
    gold, gear and round upgrades. The host tells clients about kills, round clears and tonight's rule. */
 const DMP_KEY='csd-mp-dc-v1';
 function dIsMP(){return typeof NET!=='undefined'&&!!NET.role}
-const WORLD_AUG={wall:1,spike:1,core:1,coreregen:1,deal:1};
+const WORLD_AUG={wall:1,spike:1,core:1,coreregen:1,deal:1,phoenix:1,goldfire:1};
 
 /* ---------- host → clients ---------- */
 {const _nc=netCredit;netCredit=function(e){const r=_nc(e);if(r&&S.dc){netTo(e.lastBy,{dk:{t:e.t,fb:e.fb||0,lv:e.fb&&S.dc.fb&&S.dc.fb[e.fb]?S.dc.fb[e.fb].lv-1:0,boss:e.nightBoss&&!e.wild?1:0,awak:e.awak?1:0,thief:e.thief?1:0,el:e.elite?1:0,x:Math.round(e.x),y:Math.round(e.y)}});}return r;};}
@@ -13,7 +13,7 @@ const WORLD_AUG={wall:1,spike:1,core:1,coreregen:1,deal:1};
 /* ---------- client side ---------- */
 function clientDawn(m){const dc=S.dc;if(!dc)return;const r=m.r,st=dst();
   if(m.nc){st.nc++;if(r%5===0)givePiece('ember');}
-  const rew=20+6*r,cap=(10+r*2)*Math.max(1,pv('interest')),intr=Math.min(Math.floor(S.gold*(.05+(dc.irate||0))),cap),es=1+Math.floor(r/4);
+  const rew=20+6*r,cap=(10+r*2)*Math.max(1,pv('interest')),intr=augN('midas')?0:Math.min(Math.floor(S.gold*(.05+(dc.irate||0))),cap),es=1+Math.floor(r/4);
   S.gold+=rew+intr;S.items.estone=(S.items.estone||0)+es;gainXp(10+r*4);
   toast(L3('라운드 '+r+' 방어 성공! 보상 +'+rew+'G · 이자 +'+intr+'G · 강화석 +'+es,'Round '+r+' cleared! Reward +'+rew+'G · Interest +'+intr+'G · Upgrade stones +'+es,'第'+r+'回合防守成功！奖励 +'+rew+'G · 利息 +'+intr+'G · 强化石 +'+es),4200);
   if(S.gold>=2000)givePiece('gold');setTimeout(()=>{if(S&&running&&NC())openAug();},1400);saveChar();}

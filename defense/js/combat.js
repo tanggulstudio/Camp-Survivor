@@ -542,7 +542,7 @@ const ACH=[
   {id:'sun8',n:_T('긴 낮'),d:_T('태양의 제단에 태양석 8개를 바친다'),c:()=>(S.sunOff||0)>=8,r:{g:800}},
 ];
 const CODEX_GOALS=[{p:25,r:{g:150}},{p:50,r:{g:400,token:3}},{p:75,r:{g:900,token:6}},{p:100,r:{g:2500,token:12,sunstone:1}}];
-function checkAch(){if(!S.ach)S.ach={};for(const a of ACH){if(S.ach[a.id])continue;let ok=false;try{ok=a.c();}catch(_){}if(!ok)continue;S.ach[a.id]=1;sfx('achieve');metaAdd(2);try{if(window.desktop&&window.desktop.achieve)window.desktop.achieve(a.id);}catch(_){}
+function checkAch(){if(!S.ach)S.ach={};for(const a of ACH){if(S.ach[a.id])continue;let ok=false;try{ok=a.c();}catch(_){}if(!ok)continue;S.ach[a.id]=1;sfx('achieve');try{if(window.desktop&&window.desktop.achieve)window.desktop.achieve(a.id);}catch(_){}
   const r=a.r||{};if(r.g)S.gold+=r.g;if(r.token)S.items.token=(S.items.token||0)+r.token;if(r.sunstone)S.items.sunstone=(S.items.sunstone||0)+r.sunstone;
   toast(_T('업적 달성 · ')+a.n+_T(' — 보상 ')+achReward(r),3600);return;}}
 function achReward(r){const a=[];if(r.g)a.push(_T('금화 ')+r.g);if(r.token)a.push(_T('탑 증표 ')+r.token);if(r.sunstone)a.push(_T('태양석 ')+r.sunstone);return a.join(', ')}

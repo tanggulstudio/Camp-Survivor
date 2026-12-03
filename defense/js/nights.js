@@ -13,27 +13,42 @@ const AUGS=[
   {id:'splash',ic:'💥',pk:'splash',v:.6,n:L3('충격파','Shockwave','冲击波'),d:L3('맞은 적 주변 0.6칸에 40% 피해 (겹치면 넓어짐)','40% splash in 0.6 tiles (stacks wider)','命中周围0.6格40%伤害（叠加变大）')},
   {id:'leech',ic:'🩸',pk:'leech',v:.04,n:L3('흡혈','Lifesteal','吸血'),d:L3('준 피해의 4% 회복','Heal 4% of damage dealt','回复造成伤害的4%')},
   {id:'cdr',ic:'⏱️',pk:'cdr',v:.08,n:L3('집중','Focus','专注'),d:L3('재사용 대기 -8%','Cooldowns −8%','冷却-8%')},
-  {id:'wall',ic:'🧱',n:L3('단단한 벽','Reinforced Walls','坚固城墙'),d:L3('벽 체력 +40%, 모든 건물 수리','Walls +40% HP, repair everything','墙壁生命+40%，修复所有建筑'),fn:()=>{S.mods.wallHp*=1.4;forB(b=>{if(b.max)b.hp=b.max;});}},
-  {id:'spike',ic:'🌵',n:L3('독 가시','Venom Spikes','毒刺'),d:L3('가시 함정 피해 +60%','Spike traps +60% damage','尖刺陷阱伤害+60%'),fn:()=>{S.mods.spike*=1.6;}},
+  {id:'wall',ic:'🧱',n:L3('단단한 벽','Reinforced Walls','坚固城墙'),d:L3('벽 체력 +40%, 모든 건물 수리','Walls +40% HP, repair everything','墙壁生命+40%，修复所有建筑'),fn:()=>{S.mods.wallHp*=1+.4*augM('wall');forB(b=>{if(b.max)b.hp=b.max;});}},
+  {id:'spike',ic:'🌵',n:L3('독 가시','Venom Spikes','毒刺'),d:L3('가시 함정 피해 +60%','Spike traps +60% damage','尖刺陷阱伤害+60%'),fn:()=>{S.mods.spike*=1+.6*augM('spike');}},
   {id:'cheap',ic:'🪙',pk:'cheap',v:.08,max:3,n:L3('알뜰한 설계','Thrifty Design','节俭设计'),d:L3('건물 값 -8%','Buildings −8% cost','建筑费用-8%')},
-  {id:'guard',ic:'🛡️',n:L3('지원군','Reinforcement','援军'),d:L3('계속 곁에서 싸우는 경비병 +1','A permanent guard joins you','一名守卫永久加入'),fn:()=>{S.dc.guards=(S.dc.guards||0)+1;}},
+  {id:'guard',ic:'🛡️',n:L3('지원군','Reinforcement','援军'),d:L3('계속 곁에서 싸우는 경비병 +1','A permanent guard joins you','一名守卫永久加入'),fn:()=>{S.dc.guards=(S.dc.guards||0)+augQ('guard');}},
   {id:'summ',ic:'🌀',pk:'summ',v:.2,n:L3('동료의 결의','Ally Resolve','同伴决心'),d:L3('소환수·경비병 피해 +20%','Summons and guards +20% damage','召唤物与守卫伤害+20%')},
   {id:'gold',ic:'💰',pk:'gold',v:.15,n:L3('현상금','Bounty','赏金'),d:L3('처치 금화 +15%','Kill gold +15%','击杀金币+15%')},
-  {id:'irate',ic:'🏦',max:3,n:L3('복리','Compound Interest','复利'),d:L3('이자율 +2% (기본 5%)','Interest rate +2% (base 5%)','利率+2%（基础5%）'),fn:()=>{S.dc.irate=(S.dc.irate||0)+.02;}},
-  {id:'stones',ic:'💎',n:L3('광맥 발견','Ore Vein','发现矿脉'),d:L3('강화석 +5 지금 받기','Get 5 upgrade stones now','立即获得5个强化石'),fn:()=>{S.items.estone=(S.items.estone||0)+5;}},
-  {id:'soul',ic:'👻',min:8,n:L3('떠도는 혼','Wandering Soul','游荡之魂'),d:L3('보스의 혼 +1 지금 받기','Get 1 boss soul now','立即获得1个首领之魂'),fn:()=>{S.items.soul=(S.items.soul||0)+1;}},
-  {id:'core',ic:'🔥',n:L3('타오르는 불꽃','Roaring Flame','熊熊烈火'),d:L3('화톳불 최대 체력 +20%, 전부 회복','Campfire max HP +20%, full heal','篝火最大生命+20%并回满'),fn:()=>{S.core.max=Math.round(S.core.max*1.2);S.core.hp=S.core.max;}},
+  {id:'irate',ic:'🏦',max:3,n:L3('복리','Compound Interest','复利'),d:L3('이자율 +2% (기본 5%)','Interest rate +2% (base 5%)','利率+2%（基础5%）'),fn:()=>{S.dc.irate=(S.dc.irate||0)+.02*augM('irate');}},
+  {id:'stones',ic:'💎',n:L3('광맥 발견','Ore Vein','发现矿脉'),d:L3('강화석 +5 지금 받기','Get 5 upgrade stones now','立即获得5个强化石'),fn:()=>{S.items.estone=(S.items.estone||0)+Math.round(5*augM('stones'));}},
+  {id:'soul',ic:'👻',min:8,n:L3('떠도는 혼','Wandering Soul','游荡之魂'),d:L3('보스의 혼 +1 지금 받기','Get 1 boss soul now','立即获得1个首领之魂'),fn:()=>{S.items.soul=(S.items.soul||0)+augQ('soul');}},
+  {id:'core',ic:'🔥',n:L3('타오르는 불꽃','Roaring Flame','熊熊烈火'),d:L3('화톳불 최대 체력 +20%, 전부 회복','Campfire max HP +20%, full heal','篝火最大生命+20%并回满'),fn:()=>{S.core.max=Math.round(S.core.max*(1+.2*augM('core')));S.core.hp=S.core.max;}},
   {id:'coreregen',ic:'🕯️',pk:'coreregen',v:.002,n:L3('꺼지지 않는 심지','Everlasting Wick','不灭灯芯'),d:L3('밤마다 화톳불이 초당 0.2% 회복','Campfire heals 0.2%/s at night','夜间篝火每秒回复0.2%')},
-  {id:'ticket',ic:'🎟️',n:L3('탑의 초대장','Tower Invitation','塔的邀请'),d:L3('탑 입장권 +1','Tower ticket +1','塔入场券+1'),fn:()=>{S.items.twticket=(S.items.twticket||0)+1;}},
-  {id:'deal',ic:'😈',risk:1,n:L3('악마와의 거래','Devil\'s Deal','恶魔交易'),d:L3('지금 금화 +'+'150, 대신 적 수 +10%','+150 gold now, but +10% enemies','立即+150金币，但敌人数量+10%'),fn:()=>{S.gold+=150+S.day*5;S.mods.enemy*=1.1;}},
+  {id:'ticket',ic:'🎟️',n:L3('탑의 초대장','Tower Invitation','塔的邀请'),d:L3('탑 입장권 +1','Tower ticket +1','塔入场券+1'),fn:()=>{S.items.twticket=(S.items.twticket||0)+augQ('ticket');}},
+  {id:'deal',ic:'😈',risk:1,n:L3('악마와의 거래','Devil\'s Deal','恶魔交易'),d:L3('지금 금화 +'+'150, 대신 적 수 +10%','+150 gold now, but +10% enemies','立即+150金币，但敌人数量+10%'),fn:()=>{S.gold+=Math.round((150+S.day*5)*augM('deal'));S.mods.enemy*=1.1;}},
   {id:'glass',ic:'🗡️',risk:1,n:L3('유리 칼날','Glass Blade','玻璃之刃'),d:L3('공격력 +30%, 대신 최대 체력 -15%','+30% ATK, but −15% max HP','攻击+30%，但最大生命-15%'),fn:()=>{}}];
+/* rarity: common cards are unlocked from the start; rare and legendary ones come from ember draws (gacha.js) */
+{const C='atk hp aspd crit cdr wall spike cheap gold stones coreregen'.split(' ');for(const a of AUGS)a.r=C.includes(a.id)?'c':'r';}
+AUGS.push(
+  {id:'phoenix',ic:'🪶',r:'l',max:1,n:L3('불사조의 불씨','Phoenix Ember','不死鸟余烬'),fn:()=>{}},
+  {id:'goldfire',ic:'✨',r:'l',max:1,n:L3('황금 불씨','Golden Ember','黄金余烬'),fn:()=>{}},
+  {id:'echo',ic:'🔔',r:'l',max:2,n:L3('메아리','Echo','回响'),fn:()=>{}},
+  {id:'storm',ic:'🌩️',r:'l',pk:'bounce',v:4,n:L3('폭풍의 손','Storm Hand','风暴之手')},
+  {id:'giant',ic:'🗿',r:'l',pk:'hp',v:.4,n:L3('거인의 피','Giant\'s Blood','巨人之血')},
+  {id:'midas',ic:'👑',r:'l',pk:'gold',v:.6,max:1,risk:1,n:L3('미다스의 거래','Midas Deal','迈达斯交易')});
+/* codex level (1–5) from the ember draws: each level adds 15% to the card's effect, or more of the thing it gives */
+function augLv(id){const c=typeof META!=='undefined'&&META.cx&&META.cx[id];if(c&&c.lv)return c.lv;const a=AUGS.find(x=>x.id===id);return a&&a.r==='c'?1:0}
+function augM(id){return 1+.15*(Math.max(1,augLv(id))-1)}
+function augQ(id){return 1+Math.floor((Math.max(1,augLv(id))-1)/2)}
+function augOk(a){return a.r==='c'||!!(typeof META!=='undefined'&&META.cx&&META.cx[a.id])}
+function augAmt(a){if(a.id==='multi')return 1+(augLv('multi')>=5?1:0);if(a.pk==='bounce')return Math.round(a.v*augM(a.id));return a.v*augM(a.id)}
 function augN(id){return (S.dc&&S.dc.aug&&S.dc.aug[id])||0}
-function augV(k){if(!S||!S.dc||!S.dc.aug)return 0;let v=0;for(const a of AUGS)if(a.pk===k&&S.dc.aug[a.id])v+=a.v*S.dc.aug[a.id];if(k==='atk')v+=.3*augN('glass');if(k==='hp')v-=.15*augN('glass');return v}
+function augV(k){if(!S||!S.dc||!S.dc.aug)return 0;let v=0;for(const a of AUGS)if(a.pk===k&&S.dc.aug[a.id])v+=augAmt(a)*S.dc.aug[a.id];if(k==='atk')v+=.3*augM('glass')*augN('glass');if(k==='hp')v-=.15*augN('glass');return v}
 {const _pv=pv;pv=function(k){let v=_pv(k);const a=augV(k);if(!a)return v;if(k==='multi')return (v||1)+a;return v+a;};}
 let AUG_OFFER=null;
-function openAug(){if(!S||!S.dc||NC())return;const pool=AUGS.filter(a=>(!a.max||augN(a.id)<a.max)&&(!a.min||S.day>=a.min));const pick=[];
-  while(pick.length<3&&pool.length){const i=(Math.random()*pool.length)|0;pick.push(pool.splice(i,1)[0]);}AUG_OFFER=pick;
-  $('augList').innerHTML=pick.map(a=>'<button type="button" class="pk'+(a.risk?' risk':'')+'" data-aug="'+a.id+'"><span class="pi">'+a.ic+'</span><b>'+a.n+(augN(a.id)?' <small>Lv '+(augN(a.id)+1)+'</small>':'')+'</b><small>'+a.d+'</small></button>').join('');
+function openAug(){if(!S||!S.dc||NC())return;const pool=AUGS.filter(a=>augOk(a)&&(!a.max||augN(a.id)<a.max)&&(!a.min||S.day>=a.min));const pick=[],RW={c:1,r:.75,l:.4};
+  while(pick.length<3&&pool.length){let t=0;for(const a of pool)t+=RW[a.r]||1;let x=Math.random()*t,i=0;for(;i<pool.length-1;i++){x-=RW[pool[i].r]||1;if(x<=0)break;}pick.push(pool.splice(i,1)[0]);}AUG_OFFER=pick;
+  $('augList').innerHTML=pick.map(a=>'<button type="button" class="pk rar-'+a.r+(a.risk?' risk':'')+'" data-aug="'+a.id+'"><span class="pi">'+a.ic+'</span><b>'+a.n+(augN(a.id)?' <small>×'+(augN(a.id)+1)+'</small>':'')+'</b><em class="rt">'+augRarN(a.r)+(augLv(a.id)>1?' · Lv '+augLv(a.id):'')+'</em><small>'+augDesc(a)+'</small></button>').join('');
   $('augH').textContent=L3('라운드 '+(S.day-1)+' 돌파! 강화를 하나 고르세요','Round '+(S.day-1)+' cleared! Pick an upgrade','第'+(S.day-1)+'回合通过！选择一个强化');
   S.menu=true;$('ovAug').hidden=false;const f=$('augList').querySelector('button');if(f)f.focus();}
 function pickAug(id){const a=AUGS.find(x=>x.id===id);if(!a||!AUG_OFFER)return;AUG_OFFER=null;const dc=S.dc;dc.aug=dc.aug||{};dc.aug[id]=(dc.aug[id]||0)+1;if(a.fn)a.fn();
@@ -103,7 +118,7 @@ function nightDraw(now){const dc=S.dc;if(dc.orbs)for(const o of dc.orbs){const b
 function toggleFast(){if(!S||!S.dc)return;S.dc.fast=!S.dc.fast;const b=$('btnFast');if(b){b.classList.toggle('on',!!S.dc.fast);b.textContent=S.dc.fast?'⏩ 2×':'▶ 1×';}toast(S.dc.fast?L3('밤 2배속','Night speed 2×','夜晚2倍速'):L3('보통 속도','Normal speed','正常速度'),1200);}
 
 /* ---------- hooks: dawn → upgrade pick, interest rate, HUD, save ---------- */
-{const _dw=dawn;dawn=function(){if(!S.dc)return _dw();const g0=S.gold;_dw();const extra=Math.round(g0*(S.dc.irate||0));if(extra>0){S.gold+=extra;}setTimeout(()=>{if(S&&running&&S.phase==='day')openAug();},1400);};}
+{const _dw=dawn;dawn=function(){if(!S.dc)return _dw();const g0=S.gold;_dw();const extra=augN('midas')?0:Math.round(g0*(S.dc.irate||0));if(extra>0){S.gold+=extra;}setTimeout(()=>{if(S&&running&&S.phase==='day')openAug();},1400);};}
 window.addEventListener('load',()=>{const g=id=>document.getElementById(id);
   {const _h2=hud;hud=function(){_h2();if(S&&S.dc){const ev=$('ev');if(ev&&S.dc.aff){ev.textContent=affLabel();ev.classList.remove('calm');}const bf=$('btnFast');if(bf){const t=S.dc.fast?'⏩ 2×':'▶ 1×';if(bf.textContent!==t){bf.textContent=t;bf.classList.toggle('on',!!S.dc.fast);}}}};}
   {const _b2=buildSave;buildSave=function(){const o=_b2();if(S.dc&&o.dfn){o.dfn.aug=S.dc.aug||{};o.dfn.irate=S.dc.irate||0;o.dfn.aff=S.dc.aff||null;o.dfn.fast=!!S.dc.fast;}return o;};}
@@ -119,4 +134,5 @@ function coreDmg(){return (6+S.day*2.2)*(1+.12*(S.dc.bless||0))*(1+.15*((S.coreL
 function coreTick(dt){const dc=S.dc;if(S.phase!=='night'||S.tower)return;dc.coreT=(dc.coreT||0)-dt;if(dc.coreT>0)return;
   const [cx,cy]=cCenter(CI),es=S.enemies.filter(e=>!e.dead&&!e.burrow&&!e.wild&&Math.hypot(e.x-cx,e.y-cy)<5.5*T).sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
   if(!es.length){dc.coreT=.3;return;}dc.coreT=.9;const n=1+Math.floor(((S.coreLv||1)-1)/2)+Math.floor((dc.bless||0)/3);
-  for(const e of es.slice(0,n))S.arrows.push({x:cx,y:cy-18,e,dmg:coreDmg(),kind:'pfire'});sfx('shoot',cx,cy);}
+  for(const e of es.slice(0,n))S.arrows.push({x:cx,y:cy-18,e,dmg:coreDmg(),kind:'pfire'});sfx('shoot',cx,cy);
+  if(augN('goldfire')){const g=Math.min(n,es.length)*augQ('goldfire');S.gold+=g;float(cx,cy-44,'+'+g+'G','#ffd23a');}}

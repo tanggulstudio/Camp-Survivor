@@ -225,13 +225,13 @@ function startNew(diff){
 function begin(){$('ovMap').hidden=true;mapT=0;setTimeout(renderAbil,0);$('ovTrade').hidden=true;$('ovShop').hidden=true;$('ovBag').hidden=true;$('ovStart').hidden=true;$('ovOver').hidden=true;$('ovPause').hidden=true;running=true;paused=false;selectTool(null);resize();}
 function gameOver(){
   if(!NET.role&&(S.lives==null?3:S.lives)>1){let am=null;try{am=JSON.parse(localStorage.getItem(SAVE_KEY+'-am')||'null');}catch(_){}if(!am)am=readSave();
-    if(am){const keep={eq:JSON.parse(JSON.stringify(S.eq)),inv:S.inv.slice(),stash:JSON.parse(JSON.stringify(S.stash||null)),tools:Object.assign({},S.tools),ess:S.items.ess||0,enh:S.enh?JSON.parse(JSON.stringify(S.enh)):null,lives:(S.lives==null?3:S.lives)-1};
-      running=false;loadGame(am);S.eq=keep.eq;S.inv=keep.inv;if(keep.stash)S.stash=keep.stash;S.tools=keep.tools;S.items.ess=Math.max(S.items.ess||0,keep.ess);if(keep.enh)S.enh=keep.enh;S.lives=keep.lives;save();
+    if(am){const keep={eq:JSON.parse(JSON.stringify(S.eq)),inv:S.inv.slice(),stash:JSON.parse(JSON.stringify(S.stash||null)),tools:Object.assign({},S.tools),ess:S.items.ess||0,enh:S.enh?JSON.parse(JSON.stringify(S.enh)):null,lives:(S.lives==null?3:S.lives)-1,emRun:S.dc?S.dc.emRun||0:0};
+      running=false;loadGame(am);S.eq=keep.eq;S.inv=keep.inv;if(keep.stash)S.stash=keep.stash;S.tools=keep.tools;S.items.ess=Math.max(S.items.ess||0,keep.ess);if(keep.enh)S.enh=keep.enh;S.lives=keep.lives;if(S.dc)S.dc.emRun=keep.emRun;save();
       emberFade();setTimeout(()=>{if(S)toast(_L('화톳불이 꺼졌지만… 불씨 하나가 다시 타올랐어요. '+S.day+_T('일째 아침으로 돌아왔어요 (남은 목숨 ')+S.lives+_T('). 얻은 장비는 그대로예요'),'The bonfire went out... but an ember flared back to life. Back to the morning of day '+S.day+' (lives left: '+S.lives+'). Your gear is kept'),5200);},600);return;}}
   running=false;
   try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(SAVE_KEY+'-am');}catch(_){}
-  const emb=NET.role==='client'?0:S.day;if(emb){META.em+=emb;META.tot+=emb;saveMeta();}
-  $('overSum').textContent=_L(S.day+_T('일째 밤에 무너졌다'),'Fell on night '+S.day)+(emb?_L(' · 불씨 +'+emb+' (모은 불씨 '+META.em+')',' · Embers +'+emb+' (total '+META.em+')'):'')+_T(' · 처치 ')+S.kills+_T(' · 레벨 ')+S.p.lvl+_T(' · 주민 ')+S.vill.length+_T('명');
+  const emb=NET.role==='client'?0:emGive(Math.max(0,S.day-1));void emb;
+  $('overSum').textContent=_L(S.day+_T('일째 밤에 무너졌다'),'Fell on night '+S.day)+' · '+emRunLine()+_T(' · 처치 ')+S.kills+_T(' · 레벨 ')+S.p.lvl+_T(' · 주민 ')+S.vill.length+_T('명');
   try{renderOver();}catch(_){}
   $('ovOver').hidden=false;
 }

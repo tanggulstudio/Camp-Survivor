@@ -660,7 +660,7 @@ function makeEnemy(t,x,y){
   S.enemies.push({t,x,y,hp:E.hp*hpM,max:E.hp*hpM,m:dmM,cd:Math.random(),spd:E.spd*(.9+Math.random()*.2),face:0,hurt:0});
 }
 function dawn(){
-  sfx('dawn');S.day++;S.nightEv=null;if(S.day>=100&&!S.peaceOK){S.peaceOK=1;setTimeout(()=>{if(S)toast(_L('100일을 지켜 냈어요! 이제 일시정지 메뉴에서 평화 모드를 켤 수 있어요. 습격 걱정 없이 마을을 꾸미며 지내 보세요','You held out for 100 days! You can now turn on Peace Mode from the pause menu and decorate your village without raids'),7000);},5000);}const eb=S.peace?0:1+Math.floor(S.day/5);{metaAdd(eb);if(S.day>(META.best||0)){META.best=S.day;saveMeta();}}nestDawn();hatchDawn();for(const L of S.lairs)if(L.state==='dead'&&L.resp&&S.day>=L.resp){L.state='sleep';L.resp=0;}S.buffs={};S.earrows=[];
+  sfx('dawn');S.day++;S.nightEv=null;if(S.day>=100&&!S.peaceOK){S.peaceOK=1;setTimeout(()=>{if(S)toast(_L('100일을 지켜 냈어요! 이제 일시정지 메뉴에서 평화 모드를 켤 수 있어요. 습격 걱정 없이 마을을 꾸미며 지내 보세요','You held out for 100 days! You can now turn on Peace Mode from the pause menu and decorate your village without raids'),7000);},5000);}const eb=0;{metaAdd(eb);if(S.day>(META.best||0)){META.best=S.day;saveMeta();}}nestDawn();hatchDawn();for(const L of S.lairs)if(L.state==='dead'&&L.resp&&S.day>=L.resp){L.state='sleep';L.resp=0;}S.buffs={};S.earrows=[];
   S.phase='dawn';
   let huts=0;forB(b=>{if(b.t==='hut')huts++;});
   let extra='';if(huts&&S.vill.length<Math.min(14,4+huts*2)){addVillager();extra=_T(' 오두막에 새 주민이 들어왔다.');}
