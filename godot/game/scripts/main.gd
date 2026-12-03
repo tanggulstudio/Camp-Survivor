@@ -63,7 +63,8 @@ var shake_on := true            # web SET.shake: screen shake and hit-stop
 var shake_amt := 0.0
 var shakes := 0                 # test counters
 var stops := 0
-var _hstop := 0                 # hit-stop: the game stands still until this tick (ms)
+var _hstop := 0.0               # hit-stop: seconds the game still stands still (game time, so fast tests behave too)
+var _hgap := 0.0                # seconds before the next hit-stop may start
 var _post_night := 0.0
 var _slow := 0.0
 ## Settings kept on the device (the web keeps cs-audio-v1 / csd-gfx / cs-set-v1 in localStorage; the web export
@@ -630,7 +631,10 @@ func _process(dt: float) -> void:
 	if _rounds > 0 and not menu_open():
 		_autopilot(dt)
 	# rounds.js hitStop: a heavy kill freezes the action for a blink
-	var stopped := Time.get_ticks_msec() < _hstop
+	var real_dt := dt / maxf(0.01, Engine.time_scale)
+	_hstop -= real_dt
+	_hgap -= real_dt
+	var stopped := _hstop > 0.0
 	# dmp.js: in multiplayer a menu must not freeze everyone else
 	var paused := menu_open() and not net.active()
 	# a friend's game only moves its own hero; the world comes from the host (net.gd)
@@ -737,7 +741,11 @@ func shake(n: float) -> void:
 func hit_stop(ms: int) -> void:
 	if not shake_on:
 		return
-	_hstop = maxi(_hstop, Time.get_ticks_msec() + ms)
+	# at least 200 ms of play between two stops, so fast crits can't chain them into a frozen world
+	if _hgap > 0.0:
+		return
+	_hstop = ms / 1000.0
+	_hgap = _hstop + 0.2
 	stops += 1
 
 
@@ -2554,6 +2562,7 @@ func _days_check() -> void:
 	cls.pq_check()
 	print("[trial] pq=%s steps=%s text=%s" % [days.pq, days.trial_steps(2), days.trial_text()])
 	await get_tree().create_timer(0.5).timeout
+
 	print("[trial] hunt=%d" % days.hunt_alive().size())
 	player.position = days.hunt["at"]
 	await get_tree().create_timer(1.0).timeout
