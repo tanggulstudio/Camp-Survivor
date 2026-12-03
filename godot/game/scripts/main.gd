@@ -23,6 +23,8 @@
 ##   --steam-test  with Steam running: init, a Steam Cloud round trip, an achievement, a lobby and the Steam peer
 ##   --opts-test  press F2 three times, F11 and Alt+Enter as real keys; print title, window mode and the saved file
 ##   --altar-test  Ember Altar new-game items (stones, tickets, level, reroll) and the name tag / aura colours, in memory
+##   --scroll-test  phone check on the pick screen: a finger drag over the class buttons scrolls without picking,
+##                  a flick keeps gliding, a plain tap still picks; with --shotdir, screenshots (use --resolution 412x915)
 ##   --zoo  with --shot: one of every monster picture (plus a thief, a totem and the four lords) around the hero
 ##   --fx-test  in --rounds: print the stage-6 effect counters (sounds, shakes, hit-stops, darkness) each phase
 ## Effects (stage 6): M sound on / off · O enhanced graphics (glow, colour, vignette) · U screen shake on / off.
@@ -115,6 +117,7 @@ var _pick_test := false
 var _aug_test := false
 var _altar_test := false
 var _zoo := false
+var _scroll_test := false
 var _econ_test := false
 var _fight_t := 0.0
 var _hunt_day := 0
@@ -205,6 +208,8 @@ func _ready() -> void:
 		_resume(rs, pend)
 	elif _pick_test:
 		hud.open_pick()
+		if _scroll_test:
+			_scroll_check()
 	else:
 		hud.open_title()
 	if _meta_test:
@@ -412,6 +417,9 @@ func _parse_args() -> void:
 			_gacha_test = true
 		elif a == "--meta-test":
 			_meta_test = true
+		elif a == "--scroll-test":
+			_scroll_test = true
+			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
 		elif a == "--altar-test":
@@ -1074,6 +1082,76 @@ func _on_enemy_died(e: Enemy) -> void:
 
 
 ## Test goblins in a ring a few tiles from the hero.
+func _tch(pressed: bool, pos: Vector2) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.pressed = pressed
+	t.position = pos
+	Input.parse_input_event(t)
+
+
+func _touch_drag(from: Vector2, to: Vector2, steps: int, gap: float) -> void:
+	var last := from
+	for k in range(1, steps + 1):
+		var p := from.lerp(to, float(k) / steps)
+		var d := InputEventScreenDrag.new()
+		d.index = 0
+		d.position = p
+		d.relative = p - last
+		last = p
+		Input.parse_input_event(d)
+		await get_tree().create_timer(gap).timeout
+
+
+func _scroll_check() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var ps: Control = hud.pick
+	var sc: ScrollContainer = ps._scroll
+	var s := get_viewport().get_visible_rect().size
+	print("[scroll] view=%s list=%s max=%d" % [s, sc.size, sc.get_v_scroll_bar().max_value - sc.get_v_scroll_bar().page])
+	await _snap("scroll_0")
+	var picked := [""]
+	ps.picked.connect(func(c): picked[0] = c, CONNECT_ONE_SHOT)
+	# 1) slow drag up over a class button: the list follows the finger, nothing is picked
+	var a := sc.get_global_rect().get_center() + Vector2(0, 120)
+	var s0 := sc.scroll_vertical
+	_tch(true, a)
+	await _touch_drag(a, a - Vector2(0, 260), 26, 0.03)
+	await get_tree().create_timer(0.2).timeout
+	_tch(false, a - Vector2(0, 260))
+	await get_tree().create_timer(0.3).timeout
+	var s1 := sc.scroll_vertical
+	print("[scroll] drag: %d -> %d picked='%s'" % [s0, s1, picked[0]])
+	await _snap("scroll_1")
+	# 2) flick down: keeps gliding after the finger lifts
+	_tch(true, a - Vector2(0, 200))
+	await _touch_drag(a - Vector2(0, 200), a - Vector2(0, 60), 5, 0.016)
+	_tch(false, a - Vector2(0, 60))
+	var s2 := sc.scroll_vertical
+	await get_tree().create_timer(0.5).timeout
+	var s3 := sc.scroll_vertical
+	print("[scroll] flick: at release %d, 0.5 s later %d picked='%s'" % [s2, s3, picked[0]])
+	# 3) a plain tap still picks
+	var b: Button = null
+	for n in ps.find_children("*", "Button", true, false):
+		var bb := n as Button
+		if bb.is_visible_in_tree() and sc.is_ancestor_of(bb) and sc.get_global_rect().encloses(bb.get_global_rect()):
+			b = bb
+			break
+	var tapped := ""
+	if b != null:
+		var c := b.get_global_rect().get_center()
+		_tch(true, c)
+		await get_tree().create_timer(0.08).timeout
+		_tch(false, c)
+		await get_tree().create_timer(0.3).timeout
+		tapped = picked[0]
+	print("[scroll] tap: btn=%s picked='%s'" % [b != null, tapped])
+	var ok := s1 > s0 + 150 and s3 < s2 - 5 and tapped != ""
+	print("[scroll] RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit()
+
+
 func _spawn_zoo() -> void:
 	var L: Array = SpriteArt.EN.duplicate()
 	L.append_array(["thief", "totem", "lord:boar", "lord:wolf", "lord:toad", "lord:crystal"])

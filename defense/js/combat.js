@@ -647,7 +647,7 @@ const AU={ctx:null,master:null,mus:null,fx:null,vol:{mus:.45,fx:.7},mute:false,l
 const AU_KEY='cs-audio-v1';
 try{const v=JSON.parse(localStorage.getItem(AU_KEY)||'null');if(v){AU.vol.mus=v.mus??AU.vol.mus;AU.vol.fx=v.fx??AU.vol.fx;AU.mute=!!v.mute;}}catch(_){}
 function auSave(){try{localStorage.setItem(AU_KEY,JSON.stringify({mus:AU.vol.mus,fx:AU.vol.fx,mute:AU.mute}));}catch(_){}}
-function auInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return;}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+function auInit(){if(AU.ctx){if(AU.ctx.state!=='running'&&AU.ctx.state!=='closed'){try{AU.ctx.resume();}catch(_){}auUnlock();}return;}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{AU.ctx=new C();}catch(_){return;}const c=AU.ctx;AU.master=c.createGain();const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;AU.master.connect(comp);comp.connect(c.destination);
   AU.mus=c.createGain();AU.fx=c.createGain();AU.mus.connect(AU.master);AU.fx.connect(AU.master);auApplyVol();
   const len=c.sampleRate;AU.noise=c.createBuffer(1,len,c.sampleRate);const d=AU.noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
@@ -769,7 +769,10 @@ function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;const c=AU.ctx;co
     if(!AU.motif||st%64===0){AU.motif=[];for(let k=0;k<16;k++)AU.motif.push(rnd()<tr.dens?Math.floor(rnd()*7):-1);}
     const mi=AU.motif[beat];if(mi>=0&&beat%(tr.dens<.4?2:1)===0){const m=tr.root+12+sc[(deg+mi)%sc.length]+((deg+mi)>=sc.length?12:0);tone(NOTE(m),sp*(tr.bell?6:2.2),{type:tr.bell?'sine':tr.lead,v:tr.bell?.07:(tr.lead==='sine'||tr.lead==='triangle'?.07:.035),lp:tr.lead==='sawtooth'||tr.lead==='square'?2200:6000,bus:AU.mus,at:t});if(tr.bell)tone(NOTE(m+12),sp*4,{type:'sine',v:.025,bus:AU.mus,at:t});}
     AU.step++;AU.nextT+=sp;}}
-['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,auInit,{passive:true}));
+/* phones (Chrome on Android, Safari) only let audio start inside a real tap: a touch's pointerdown does not count,
+   its pointerup / touchend / click do. Wake the context on all of them, with a silent sample some browsers need. */
+function auUnlock(){const c=AU.ctx;if(!c)return;try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);}catch(_){}}
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>window.addEventListener(ev,auInit,{passive:true,capture:true}));
 function mvUpd(e){const dx=e.x-(e.px??e.x),dy=e.y-(e.py??e.y);e.px=e.x;e.py=e.y;const sp=Math.hypot(dx,dy);e.walk=(e.walk||0)+sp*.22;if(Math.abs(dx)>.15)e.dir=dx<0?-1:1;else if(e.dir==null)e.dir=Math.cos(e.face||0)<0?-1:1;e.moving=sp>.1;}
 function orb(c,x,y,rx,ry,hurt){const g=ctx.createRadialGradient(x-rx*.35,y-ry*.45,1,x,y,Math.max(rx,ry)*1.1);g.addColorStop(0,hurt?'#fff':shadeC(c,1.25));g.addColorStop(1,hurt?'#fdd':shadeC(c,.78));ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(15,12,8,.55)';ctx.lineWidth=1.4;ctx.stroke();}
 const AMB=[];

@@ -44,6 +44,7 @@ func _ready() -> void:
 	_panel.add_child(_close)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.attach(_scroll)   # drag the list with a finger
 	_panel.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)

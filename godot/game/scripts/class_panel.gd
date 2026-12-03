@@ -55,6 +55,7 @@ func _ready() -> void:
 	top.add_child(_close)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.attach(_scroll)   # drag the list with a finger
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(_scroll)
 	_v = VBoxContainer.new()

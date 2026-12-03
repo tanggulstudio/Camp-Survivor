@@ -64,6 +64,7 @@ func _ready() -> void:
 	add_child(_em)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.attach(_scroll)   # drag the list with a finger
 	add_child(_scroll)
 	_grid = GridContainer.new()
 	_grid.add_theme_constant_override("h_separation", 10)
