@@ -65,6 +65,7 @@ var full := false               # full screen (F11 / Alt+Enter, PC)
 var _lang_arg := false          # --lang= on the command line wins over the saved language
 var _hero_t := 10.0             # a friend's hero is saved every 10 s (HeroSave)
 var _wipe_test := false
+var _gacha_test := false
 var _opts_test := false
 var _steam_test := false
 
@@ -185,6 +186,8 @@ func _ready() -> void:
 		_start(_class_arg)
 	else:
 		hud.open_pick()
+	if _gacha_test:
+		_gacha_check()
 	if _host_arg:
 		net.host_game(_name_arg if _name_arg != "" else "호스트")
 	elif _join_arg != "":
@@ -193,6 +196,7 @@ func _ready() -> void:
 
 ## After the pick screen (classes.js dStartNew): class, start gold and stones, then round 1 begins.
 func _start(c: String) -> void:
+	Meta.run = 0
 	cls.pick(c)
 	gold = START_GOLD
 	estone = START_STONES
@@ -202,7 +206,10 @@ func _start(c: String) -> void:
 	for k in range(1, _tier_arg):
 		cls.tier += 1
 		player.tier = cls.tier
+	nights.start_augs()
 	player.hp = player.pmax()
+	if cls.C().get("hid", 0):
+		ember_first("hid", Data.L3("첫 히든 직업", "First hidden class", "首个隐藏职业"))
 	director.begin()
 	toast_later(cls.cname() + " · " + str(cls.C().get("d", "")), 4.6, 5.2)
 	if _core_hp > 0.0:
@@ -296,6 +303,8 @@ func _parse_args() -> void:
 			_lang_arg = true
 		elif a == "--wipe-test":
 			_wipe_test = true
+		elif a == "--gacha-test":
+			_gacha_test = true
 		elif a == "--opts-test":
 			_opts_test = true
 		elif a == "--steam-test":
@@ -539,6 +548,7 @@ static func can_full() -> bool:
 ## (settings, your hero for joining camps) and its Steam Cloud copies, then back to the defaults.
 func clear_data() -> void:
 	var n := Store.wipe_all()
+	Meta.reset()
 	sfx.on = true
 	shake_on = true
 	set_gfx(true)
@@ -559,6 +569,9 @@ func on_joined_camp() -> void:
 			" — carrying on with your saved hero!", " — 继续使用上次的角色一起战斗！"), 3.6)
 		hud.refresh()
 	else:
+		# a new hero in someone else's camp: the starting cards that change the shared world stay with the host
+		for id in Net.WORLD_AUG:
+			nights.aug.erase(id)
 		print("[hero] new ", HeroSave.summary(self))
 	HeroSave.save(self)
 
@@ -605,6 +618,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if hud.net_panel.visible:
 			if ev.keycode == KEY_ESCAPE:
 				hud.toggle_net()
+			return
+		if hud.codex.visible:
+			if ev.keycode == KEY_ESCAPE:
+				hud.codex.back()
 			return
 		if hud.pick_open():
 			return
@@ -867,6 +884,12 @@ func _on_enemy_died(e: Enemy) -> void:
 	if net.is_host() and e.last_by != 0 and net.ghosts.has(e.last_by):
 		_remote_kill(e)
 		return
+	# gacha.js: raid boss +1, awakened boss +2, forest lord +2 embers
+	if not e.arena:
+		if e.fb != "" or e.awak:
+			ember_give(2)
+		elif e.night_boss and not e.wild:
+			ember_give(1)
 	var g0 := gold
 	add_gold(Rules.kill_gold(Data.kill_gold(e.t), day), e.position + Vector2(10, -26))
 	kills += 1
@@ -970,6 +993,8 @@ func _on_phase(ph: String) -> void:
 
 func _on_core_out() -> void:
 	director.game_over()
+	# defense: the rounds held are paid in embers when the run ends (a friend got theirs round by round)
+	ember_give(director.day - 1)
 	sfx.play("death")
 	toast(Data.L3("화톳불이 꺼졌다", "The bonfire went out", "篝火熄灭了"), 2.3)
 	_over_t = 2.3
@@ -978,7 +1003,40 @@ func _on_core_out() -> void:
 func _show_over() -> void:
 	hud.show_over(Data.L3("화톳불이 꺼졌다\n라운드 %d까지 버텼어요 · 처치 %d · 레벨 %d",
 		"The bonfire went out\nYou held until round %d · %d kills · level %d",
-		"篝火熄灭了\n坚持到第%d回合 · 击杀 %d · 等级 %d") % [director.day, kills, player.lvl])
+		"篝火熄灭了\n坚持到第%d回合 · 击杀 %d · 等级 %d") % [director.day, kills, player.lvl] + "\n" + Meta.run_line())
+
+
+# ---------- embers (Meta, web gacha.js) ----------
+
+## Embers for this player. A friend in someone's camp only gets the ones meant for them (client_ok).
+func ember_give(n: int, client_ok := false) -> int:
+	if n <= 0 or (net.is_client() and not client_ok):
+		return 0
+	var k := Meta.give(n)
+	if k > 0 and player:
+		fx.float_text(player.position + Vector2(14, -48), Data.L3("+%d 불씨", "+%d embers", "+%d 余烬") % k, Color("#ff9a4a"))
+	return k
+
+
+## "First time" (+5, once per device): first promotion, first 3rd promotion, first hidden class, each chapter.
+func ember_first(key: String, label: String) -> void:
+	var k := Meta.first_time(key)
+	if k > 0:
+		toast_later(Data.L3("처음 달성! ", "First time! ", "首次达成！") + label + Data.L3(" · 불씨 +%d", " · Embers +%d", " · 余烬 +%d") % k, 0.9, 4.2)
+
+
+func ember_chapter(r: int) -> void:
+	if r % 10 == 0 and r >= 10 and r <= 100:
+		ember_first("ch%d" % (r / 10), Data.L3("%d장 돌파" % (r / 10), "Chapter %d cleared" % (r / 10), "第%d章突破" % (r / 10)))
+
+
+func ember_promo(t: int, was_hid: bool, now_hid: bool) -> void:
+	if t == 2:
+		ember_first("p2", Data.L3("첫 전직", "First promotion", "首次转职"))
+	elif t == 3:
+		ember_first("p3", Data.L3("첫 3차 전직", "First 3rd promotion", "首次三转"))
+	if now_hid and not was_hid:
+		ember_first("hid", Data.L3("첫 히든 직업", "First hidden class", "首个隐藏职业"))
 
 
 func restart() -> void:
@@ -1330,6 +1388,103 @@ func _wipe_check() -> void:
 	print("[wipe] second press: %s | wiped=%d" % [files.call(), Store.wiped])
 	await _snap("wipe_done")
 	get_tree().quit()
+
+
+## Ember draws (--gacha-test --shotdir=<dir>): 100 draws with plenty of embers (rates, pity), 200 000 rolls for the
+## odds, the forced pity draws, starting augments saved → read back from meta.cfg → applied to a new run,
+## Phoenix Ember, the game-over line, and screenshots of the codex tabs and a ten-card reveal.
+func _gacha_check() -> void:
+	await get_tree().create_timer(0.6).timeout
+	Meta.reset()
+	Meta.em = 77
+	hud.pick.refresh_embers()
+	await _snap("pick")
+	Meta.em = 5000
+	var seq := []
+	for k in 10:
+		for o in Meta.draw(10):
+			seq.append(o["r"])
+	var cnt := {"c": 0, "r": 0, "l": 0}
+	var cr := 0
+	var cl := 0
+	var mr := 0
+	var ml := 0
+	for r in seq:
+		cnt[r] += 1
+		cr = cr + 1 if r == "c" else 0
+		cl = 0 if r == "l" else cl + 1
+		mr = maxi(mr, cr)
+		ml = maxi(ml, cl)
+	print("[gacha] 100 draws: c=%d r=%d l=%d longest_no_rare=%d longest_no_legend=%d em=%d pulls=%d unlocked=%d pity=%s" % [cnt["c"], cnt["r"], cnt["l"], mr, ml, Meta.em, Meta.pulls, Meta.cx.size(), Meta.pity])
+	var keep_cx := Meta.cx.duplicate(true)
+	var keep_p := Meta.pity.duplicate()
+	var N := 200000
+	cnt = {"c": 0, "r": 0, "l": 0}
+	cr = 0; cl = 0; mr = 0; ml = 0
+	for k in N:
+		var r: String = Meta.roll()["r"]
+		cnt[r] += 1
+		cr = cr + 1 if r == "c" else 0
+		cl = 0 if r == "l" else cl + 1
+		mr = maxi(mr, cr)
+		ml = maxi(ml, cl)
+	print("[gacha] %d rolls: c=%.2f%% r=%.2f%% l=%.2f%% longest_no_rare=%d longest_no_legend=%d" % [N, cnt["c"] * 100.0 / N, cnt["r"] * 100.0 / N, cnt["l"] * 100.0 / N, mr, ml])
+	Meta.cx = keep_cx
+	Meta.pity = {"r": 9, "l": 0}
+	var f1: String = Meta.roll()["r"]
+	Meta.pity = {"r": 0, "l": 39}
+	var f2: String = Meta.roll()["r"]
+	Meta.pity = keep_p
+	print("[gacha] forced: 10th=%s 40th=%s" % [f1, f2])
+	for id in ["giant", "storm", "phoenix"]:
+		if not Meta.cx.has(id):
+			Meta.cx[id] = [1, 0]
+	Meta.aslot = 2
+	Meta.sa = []
+	for id in ["giant", "storm", "phoenix"]:
+		Meta.toggle_start(id)
+	Meta.save_meta()
+	var before := [Meta.em, Meta.pulls, Meta.cx.size(), Meta.sa, Meta.pity["r"], Meta.pity["l"], Meta.aslot]
+	Meta.reset()
+	Meta.load_meta()
+	var after := [Meta.em, Meta.pulls, Meta.cx.size(), Meta.sa, Meta.pity["r"], Meta.pity["l"], Meta.aslot]
+	print("[gacha] saved=%s reloaded=%s same=%s file=%s" % [before, after, str(before) == str(after), Store.has(Store.META)])
+	hud.codex.open()
+	await _snap("codex_draw")
+	hud.codex.tab = "codex"
+	hud.codex.render()
+	await get_tree().process_frame
+	await _snap("codex_grid")
+	hud.codex.tab = "start"
+	hud.codex.render()
+	await get_tree().process_frame
+	await _snap("codex_start")
+	hud.codex.tab = "draw"
+	hud.codex.render()
+	Meta.pity["l"] = 39
+	hud.codex._do_draw(10)
+	await get_tree().create_timer(4.5).timeout
+	await _snap("codex_reveal")
+	hud.codex.back()
+	hud.codex.back()
+	hud.codex.close()
+	hud.pick.visible = false
+	_start("warrior")
+	await get_tree().create_timer(0.5).timeout
+	print("[gacha] run augs=%s hp=%d/%d bounce=%d core=%d" % [nights.aug, player.hp, player.pmax(), int(cls.pv("bounce")), core.hp])
+	core.hurt(core.hp + 5.0)
+	print("[gacha] phoenix: used=%s core=%d/%d phase=%s" % [nights.phx, core.hp, core.max_hp, director.phase])
+	director.day = 21
+	var e0 := Meta.em
+	core.hurt(core.hp + 5.0)
+	await get_tree().create_timer(2.6).timeout
+	print("[gacha] game over: +%d embers | %s" % [Meta.em - e0, over_text_line()])
+	await _snap("codex_over")
+	get_tree().quit()
+
+
+func over_text_line() -> String:
+	return hud.over_text.text.replace("\n", " | ")
 
 
 ## Steam check (needs the Steam client; App ID 480 until the real one): what SteamLink can do from here.

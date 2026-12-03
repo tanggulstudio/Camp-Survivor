@@ -20,6 +20,7 @@ var aff := ""                 # tonight's rule
 var orbs: Array[Dictionary] = []
 var orb_t := 6.0
 var offer: Array = []         # the three upgrades on screen
+var phx := false              # Phoenix Ember used this run
 
 
 static func lord_name(id: String) -> String:
@@ -40,13 +41,14 @@ func aug_n(id: String) -> int:
 
 
 ## nights.js augV: what the upgrades add to a passive (Glass Blade: +30 % attack, −15 % max HP).
+## Each card counts at its codex level (Meta: +15 % per level, or more of what it gives).
 func aug_v(k: String) -> float:
 	var v := 0.0
 	for a in augs():
 		if a.get("pk", "") == k and aug.has(a["id"]):
-			v += float(a["v"]) * aug[a["id"]]
+			v += Meta.amt(a) * aug[a["id"]]
 	if k == "atk":
-		v += 0.3 * aug_n("glass")
+		v += 0.3 * Meta.m("glass") * aug_n("glass")
 	if k == "hp":
 		v -= 0.15 * aug_n("glass")
 	return v
@@ -56,13 +58,24 @@ func aug_v(k: String) -> float:
 func open_aug() -> void:
 	if game.director.phase != "day" or game.cls.cls == "":
 		return
-	var pool: Array = augs().filter(func(a): return (not a.has("max") or aug_n(a["id"]) < int(a["max"])) and (not a.has("min") or game.director.day >= int(a["min"])))
+	# only cards unlocked in the codex (commons always are)
+	var pool: Array = augs().filter(func(a): return Meta.ok(a) and (not a.has("max") or aug_n(a["id"]) < int(a["max"])) and (not a.has("min") or game.director.day >= int(a["min"])))
 	# dmp.js: a friend's picks leave out the upgrades that change the shared world
 	if game.net.is_client():
 		pool = pool.filter(func(a): return not Net.WORLD_AUG.has(a["id"]))
 	offer = []
 	while offer.size() < 3 and not pool.is_empty():
-		offer.append(pool.pop_at(randi() % pool.size()))
+		var t := 0.0
+		for a in pool:
+			t += Meta.OFFER_W.get(a.get("r", "c"), 1.0)
+		var x := randf() * t
+		var i := 0
+		while i < pool.size() - 1:
+			x -= Meta.OFFER_W.get(pool[i].get("r", "c"), 1.0)
+			if x <= 0.0:
+				break
+			i += 1
+		offer.append(pool.pop_at(i))
 	var r: int = game.director.day - 1
 	game.hud.open_aug(offer, Data.L3("라운드 %d 돌파! 강화를 하나 고르세요" % r, "Round %d cleared! Pick an upgrade" % r, "第%d回合通过！选择一个强化" % r))
 
@@ -75,26 +88,10 @@ func pick_aug(id: String) -> void:
 	if a.is_empty():
 		return
 	offer = []
-	aug[id] = aug_n(id) + 1
-	match id:
-		"wall":
-			wall_hp *= 1.4
-			game.build.repair_all()
-		"spike": spike *= 1.6
-		"guard": guards += 1
-		"irate": irate += 0.02
-		"stones": game.estone += 5
-		"soul": game.soul += 1
-		"core":
-			game.core.max_hp = roundf(game.core.max_hp * 1.2)
-			game.core.hp = game.core.max_hp
-		"ticket": game.tickets += 1
-		"deal":
-			game.gold += 150 + game.director.day * 5
-			mods_enemy *= 1.1
+	grant(id)
 	game.hud.close_aug()
 	game.fx.ring(game.player.position, 40.0, Color("#ffd27a"), 0.5)
-	game.toast(a["n"] + " · " + a["d"], 2.6)
+	game.toast(a["n"] + " · " + Meta.desc(a), 2.6)
 	var p: Player = game.player
 	p.hp = minf(p.hp, p.pmax())
 	# polish.js: a new chapter's morning gives one more pick
@@ -102,6 +99,67 @@ func pick_aug(id: String) -> void:
 	if extra_aug > 0:
 		extra_aug -= 1
 		game.get_tree().create_timer(0.5, false, false, true).timeout.connect(open_aug)
+
+
+## One copy of a card, as if picked (also starting augments). World cards scale with the codex level.
+func grant(id: String) -> void:
+	aug[id] = aug_n(id) + 1
+	match id:
+		"wall":
+			wall_hp *= 1.0 + 0.4 * Meta.m("wall")
+			game.build.repair_all()
+		"spike": spike *= 1.0 + 0.6 * Meta.m("spike")
+		"guard": guards += Meta.q("guard")
+		"irate": irate += 0.02 * Meta.m("irate")
+		"stones": game.estone += roundi(5 * Meta.m("stones"))
+		"soul": game.soul += Meta.q("soul")
+		"core":
+			game.core.max_hp = roundf(game.core.max_hp * (1.0 + 0.2 * Meta.m("core")))
+			game.core.hp = game.core.max_hp
+		"ticket": game.tickets += Meta.q("ticket")
+		"deal":
+			game.gold += roundi((150 + game.director.day * 5) * Meta.m("deal"))
+			mods_enemy *= 1.1
+
+
+## gacha.js applyStartAugs: the starting augments chosen in the codex, as if picked at the start
+## (a friend joining someone's camp leaves out the cards that change the shared world).
+func start_augs() -> Array:
+	var got := []
+	for id in Meta.sa.slice(0, Meta.slots()):
+		var a := Meta.card(id)
+		if not Meta.start_ok(a) or (a.has("max") and aug_n(id) >= int(a["max"])):
+			continue
+		if game.net.is_client() and Net.WORLD_AUG.has(id):
+			continue
+		grant(id)
+		got.append(Hud.clean(a["n"]))
+	if not got.is_empty():
+		game.player.hp = game.player.pmax()
+		game.toast_later(Data.L3("시작 증강: ", "Starting augments: ", "初始增强：") + ", ".join(got), 2.4, 4.6)
+	return got
+
+
+## Phoenix Ember: once per run the campfire comes back at 50 % (more with codex levels) instead of going out.
+func try_phoenix() -> bool:
+	if phx or aug_n("phoenix") <= 0 or game.net.is_client():
+		return false
+	phx = true
+	var pct := minf(0.8, 0.5 * Meta.m("phoenix"))
+	game.core.hp = roundf(game.core.max_hp * pct)
+	game.fx.burst(game.core.position, Color("#ffb040"), 44)
+	game.fx.burst(game.core.position, Color("#fff0a0"), 26)
+	game.fx.ring(game.core.position, 120.0, Color("#ffd27a"), 0.8)
+	game.shake(8)
+	game.sfx.play("achieve")
+	game.fx.float_text(game.core.position + Vector2(0, -46), "%d%%" % roundi(pct * 100), Color("#ffd27a"))
+	game.toast(Data.L3("불사조의 불씨! 화톳불이 다시 타올랐어요", "Phoenix Ember! The campfire blazes back", "不死鸟余烬！篝火重新燃起"), 3.6)
+	return true
+
+
+## Echo: a skill that just went on cooldown may come straight back.
+func echo_chance() -> float:
+	return minf(0.9, 0.25 * Meta.m("echo") * aug_n("echo"))
 
 
 # ---------- 2. tonight's rule ----------

@@ -39,6 +39,7 @@ var tray: BuildTray
 var _tray_sig := []
 var skillbar: Control
 var pick: PickScreen
+var codex: CodexScreen
 var panel: ClassPanel
 var shop: ShopPanel
 var aug: AugScreen
@@ -105,6 +106,16 @@ func _ready() -> void:
 	pick.visible = false
 	pick.picked.connect(func(c): game.pick_class(c))
 	add_child(pick)
+	codex = CodexScreen.new()
+	codex.game = game
+	codex.closed.connect(func():
+		pick.refresh_embers()
+		if pick.visible and pick._codex_btn:
+			pick._codex_btn.grab_focus())
+	add_child(codex)
+	pick.codex.connect(func():
+		codex.game = game
+		codex.open())
 	net_panel = NetPanel.new()
 	net_panel.game = game
 	add_child(net_panel)
@@ -297,7 +308,7 @@ func show_over(text: String) -> void:
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, aug, panel, shop, pick, net_panel]:
+	for n in [over, aug, panel, shop, pick, codex, net_panel]:
 		move_child(n, get_child_count() - 1)
 
 
@@ -311,7 +322,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return pick.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+	return pick.visible or codex.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
 
 
 func toggle_net() -> void:

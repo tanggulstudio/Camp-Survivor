@@ -27,6 +27,8 @@ func hurt(d: float) -> void:
 		game.fx.float_text(position + Vector2(0, -24), "-" + str(roundi(d)), Color("#ffb27a"))
 	if hp <= 0.0:
 		hp = 0.0
+		if game and game.nights.try_phoenix():
+			return
 		destroyed.emit()
 
 
@@ -58,8 +60,14 @@ func _shoot(day: int) -> void:
 		return
 	_shoot_t = 0.9
 	near.sort_custom(func(a, b): return a.position.distance_to(position) < b.position.distance_to(position))
-	for e in near.slice(0, volley()):
+	var shot := near.slice(0, volley())
+	for e in shot:
 		game.shots.fire_bolt(position + Vector2(0, -18), e, Rules.core_dmg(day, core_lv))
+	# Golden Ember: every bolt the campfire shoots pays gold
+	if game.nights.aug_n("goldfire") > 0:
+		var g: int = shot.size() * Meta.q("goldfire")
+		game.gold += g
+		game.fx.float_text(position + Vector2(0, -44), "+%dG" % g, Color("#ffd23a"))
 
 
 func dawn_grow() -> void:

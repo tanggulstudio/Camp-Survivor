@@ -62,7 +62,8 @@ func pick_slot(i: int) -> void:
 
 func _card(i: int, a: Dictionary, n: int) -> Button:
 	var risk := a.has("risk")
-	var col := Color("#ff6a5a") if risk else Color("#ffd27a")
+	var r: String = a.get("r", "c")
+	var col: Color = Color("#ff6a5a") if risk else Meta.RCOL[r]
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(200, 150)
 	b.focus_mode = Control.FOCUS_ALL
@@ -88,9 +89,10 @@ func _card(i: int, a: Dictionary, n: int) -> Button:
 	v.offset_bottom = -8
 	v.add_theme_constant_override("separation", 6)
 	b.add_child(v)
-	v.add_child(_lbl("%d" % (i + 1) + (Data.L3("  · 위험", "  · Risky", "  · 风险") if risk else ""), 12, Color(col, 0.8)))
-	v.add_child(_lbl(Hud.clean(a["n"]) + ("  Lv %d" % (n + 1) if n > 0 else ""), 17, col))
-	v.add_child(_lbl(Hud.clean(a["d"]), 13, INK))
+	var lv := Meta.lv(a["id"])
+	v.add_child(_lbl("%d · " % (i + 1) + Meta.rar_name(r) + (" Lv %d" % lv if lv > 1 else "") + (Data.L3(" · 위험", " · Risky", " · 风险") if risk else ""), 12, Color(Meta.RCOL[r], 0.9)))
+	v.add_child(_lbl(Hud.clean(a["n"]) + ("  ×%d" % (n + 1) if n > 0 else ""), 17, col))
+	v.add_child(_lbl(Hud.clean(Meta.desc(a)), 13, INK))
 	var id: String = a["id"]
 	b.pressed.connect(func(): picked.emit(id))
 	return b

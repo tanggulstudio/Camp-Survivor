@@ -276,16 +276,19 @@ func client_dawn(r: int, held: bool) -> void:
 	var g0: int = game.gold
 	game.cls.on_dawn(r, -INF if held else INF)
 	var rew := Rules.round_reward(r)
-	var intr := Rules.interest(game.gold, r, game.cls.interest_mul())
+	var intr := 0 if game.nights.aug_n("midas") > 0 else Rules.interest(game.gold, r, game.cls.interest_mul())
 	var es := Rules.dawn_stones(r)
 	game.gold += rew + intr
 	game.estone += es
 	game.player.gain_xp(Rules.dawn_xp(r) * game.xp_mul())
+	# gacha.js: a friend earns +1 ember for every round held (and their own "first chapter" bonus)
+	game.ember_give(1, true)
+	game.ember_chapter(r)
 	game.toast(Data.L3("라운드 %d 방어 성공! 보상 +%dG · 이자 +%dG · 강화석 +%d" % [r, rew, intr, es],
 		"Round %d cleared! Reward +%dG · Interest +%dG · Upgrade stones +%d" % [r, rew, intr, es],
 		"第%d回合防守成功！奖励 +%dG · 利息 +%dG · 强化石 +%d" % [r, rew, intr, es]), 4.2)
 	game.cls.after_dawn()
-	var extra := roundi(g0 * game.nights.irate)
+	var extra := 0 if game.nights.aug_n("midas") > 0 else roundi(g0 * game.nights.irate)
 	if extra > 0:
 		game.gold += extra
 	if day > 1 and day % 10 == 1 and day <= 91:
@@ -418,11 +421,13 @@ func _dawn() -> void:
 	var g0: int = game.gold
 	game.cls.on_dawn(r, core_n)
 	var rew := Rules.round_reward(r)
-	var intr := Rules.interest(game.gold, r, game.cls.interest_mul())
+	# Midas Deal: no interest at all
+	var intr := 0 if game.nights.aug_n("midas") > 0 else Rules.interest(game.gold, r, game.cls.interest_mul())
 	var es := Rules.dawn_stones(r)
 	game.gold += rew + intr
 	game.estone += es
 	game.player.gain_xp(Rules.dawn_xp(r) * game.xp_mul())
+	game.ember_chapter(r)
 	day += 1
 	night_ev = ""
 	_setup_day()
@@ -436,7 +441,7 @@ func _dawn() -> void:
 	if game.net.active() and game.net.players() > 1:
 		game.ach.coop_dawns += 1
 	# nights.js: Compound Interest pays on the gold held before the dawn, then the upgrade pick
-	var extra := roundi(g0 * game.nights.irate)
+	var extra := 0 if game.nights.aug_n("midas") > 0 else roundi(g0 * game.nights.irate)
 	if extra > 0:
 		game.gold += extra
 	game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
@@ -445,6 +450,9 @@ func _dawn() -> void:
 
 	if r == Rules.DWIN and not won:
 		won = true
+		# defense.js: +40 embers for the full clear, then the result line
+		game.ember_give(40)
+		game.toast_later(Meta.run_line(), 6.4, 7.0)
 		game.banner_later(Data.L3("승리!", "VICTORY!", "胜利！"),
 			Data.L3("100라운드를 모두 막아 냈어요. 이제부터는 무한 라운드!", "All 100 rounds held. Endless rounds from here!", "守住了全部100回合。之后是无尽回合！"), true, 1.2)
 

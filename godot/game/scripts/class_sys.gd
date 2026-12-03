@@ -446,6 +446,9 @@ func _no_gold() -> void:
 
 
 ## castW: R T C V. Cooldown = base × (1 − cdr) × (1 − 10 % per promotion); skills hit +30 % per promotion.
+var echoes := 0               # Echo resets this run (tests)
+
+
 func cast(n: int) -> void:
 	if cls == "" or not skill_open(n) or game.director.phase == "over" or game.menu_open():
 		return
@@ -461,7 +464,13 @@ func cast(n: int) -> void:
 	game.phit = false
 	if left != null:
 		acd[sk] = left
-	else:
+	# Echo: the cooldown may reset at once
+	if acd.get(sk, 0.0) > 0.0 and game.nights.aug_n("echo") > 0 and randf() < game.nights.echo_chance():
+		acd[sk] = 0.0
+		game.fx.float_text(p.position + Vector2(0, -56), Data.L3("메아리!", "Echo!", "回响！"), Color("#ffe08a"))
+		game.sfx.play("level")
+		echoes += 1
+	if left == null:
 		var sf: Array = SKILL_FX.get(sk, ["magic", 0])
 		game.sfx.play(sf[0])
 		if sf[1] > 0:
@@ -1151,6 +1160,7 @@ func promote(to := "") -> void:
 	if not can_promote(to):
 		return
 	var n: Dictionary = promo_need()
+	var was_hid: bool = C().get("hid", 0) != 0
 	game.soul -= n["r"]["soul"]
 	game.gold -= n["r"]["g"]
 	if to == cls:
@@ -1164,6 +1174,7 @@ func promote(to := "") -> void:
 		enh[wid] = enh.get(old, 0)
 	game.allies.drop_perm()
 	tier += 1
+	game.ember_promo(tier, was_hid, C().get("hid", 0) != 0)
 	var p: Player = game.player
 	p.cls = cls
 	p.tier = tier

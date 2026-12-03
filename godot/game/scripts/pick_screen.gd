@@ -6,6 +6,7 @@ class_name PickScreen
 extends Control
 
 signal picked(c: String)
+signal codex
 
 const INK := Color("#f0eedf")
 const DIM := Color("#aab59d")
@@ -15,6 +16,8 @@ var _scroll: ScrollContainer
 var _title: Label
 var _sub: Label
 var _first: Button
+var _codex_btn: Button
+var _em: Label
 
 
 func _ready() -> void:
@@ -34,6 +37,31 @@ func _ready() -> void:
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_sub)
+	# web: "Augment Codex" next to the Ember Altar on the title screen; here the pick screen is the title
+	_codex_btn = Button.new()
+	_codex_btn.focus_mode = Control.FOCUS_ALL
+	_codex_btn.add_theme_font_size_override("font_size", 15)
+	var cs := StyleBoxFlat.new()
+	cs.bg_color = Color("#d98a3a")
+	cs.set_corner_radius_all(9)
+	cs.content_margin_left = 12
+	cs.content_margin_right = 12
+	var ch: StyleBoxFlat = cs.duplicate()
+	ch.bg_color = Color("#f0a24a")
+	ch.border_color = Color("#ffd27a")
+	ch.set_border_width_all(2)
+	_codex_btn.add_theme_stylebox_override("normal", cs)
+	for k in ["hover", "pressed", "focus"]:
+		_codex_btn.add_theme_stylebox_override(k, ch)
+	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		_codex_btn.add_theme_color_override(k, Color("#24160a"))
+	_codex_btn.pressed.connect(func(): codex.emit())
+	add_child(_codex_btn)
+	_em = Label.new()
+	_em.add_theme_font_size_override("font_size", 12)
+	_em.add_theme_color_override("font_color", Color("#ff9a4a"))
+	_em.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_em)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
@@ -50,6 +78,7 @@ func build() -> void:
 	for c in _grid.get_children():
 		c.queue_free()
 	_title.text = Data.L3("직업을 골라 주세요", "Choose your class", "选择你的职业")
+	refresh_embers()
 	_sub.text = Data.L3("직업마다 스킬이 전부 달라요. 레벨을 올리고 보스의 혼을 모아 2차·3차 전직을 하면 새 스킬과 궁극기가 열려요. 히든 피스를 찾으면 히든 직업으로 전직할 수 있어요.",
 		"Every class has its own skills. Level up and collect boss souls to promote twice for new skills and an ultimate. Find hidden pieces to switch into hidden classes.",
 		"每个职业的技能都不同。升级并收集首领之魂进行第二、三次转职，解锁新技能和终极技。找到隐藏碎片可转职为隐藏职业。")
@@ -79,6 +108,11 @@ func build() -> void:
 		Data.L3("8% 확률로 히든 직업으로 시작해요", "8% chance to start as a hidden class", "8%概率以隐藏职业开局"), "", "")
 	r.pressed.connect(func(): _pick("random"))
 	_fit()
+
+
+func refresh_embers() -> void:
+	_codex_btn.text = Data.L3("증강 도감", "Augment Codex", "增强图鉴")
+	_em.text = Data.L3("불씨 %d · 뽑기 %d회", "Embers %d · %d draw(s)", "余烬 %d · 可抽%d次") % [Meta.em, Meta.draws_left()]
 
 
 func _card(tex: Texture2D, title: String, col: Color, desc: String, sk: String, ps: String) -> Button:
@@ -152,10 +186,24 @@ func _fit() -> void:
 	size = s
 	_title.position = Vector2(0, 14)
 	_title.size = Vector2(s.x, 34)
-	_sub.position = Vector2(20, 50)
+	_codex_btn.size = Vector2.ZERO
+	_codex_btn.custom_minimum_size = Vector2(0, 40)
+	_codex_btn.reset_size()
+	var bw := maxf(_codex_btn.size.x, 120.0)
+	_codex_btn.position = Vector2(s.x - bw - 14.0, 10)
+	_em.position = Vector2(s.x - 260.0, 52)
+	_em.size = Vector2(246, 16)
+	# narrow screens: keep the title clear of the button
+	if s.x < 760.0:
+		_title.position = Vector2(14, 14)
+		_title.size = Vector2(s.x - bw - 40.0, 34)
+		_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	else:
+		_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sub.position = Vector2(20, 70)
 	_sub.size = Vector2(s.x - 40, 20)
 	# the description wraps to more lines on narrow screens: start the cards below it
-	var top := 50.0 + maxi(1, _sub.get_line_count()) * _sub.get_line_height() + 12.0
+	var top := 70.0 + maxi(1, _sub.get_line_count()) * _sub.get_line_height() + 12.0
 	_grid.columns = maxi(1, int((s.x - 32.0 + 10.0) / 206.0))
 	var gw := _grid.columns * 206.0 - 10.0
 	_scroll.position = Vector2(maxf(16.0, (s.x - gw) / 2.0), top)
@@ -164,6 +212,7 @@ func _fit() -> void:
 
 func open() -> void:
 	visible = true
+	refresh_embers()
 	_fit()
 	_fit.call_deferred()
 	if _first:

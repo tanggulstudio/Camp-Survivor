@@ -45,6 +45,10 @@ func step(dt: float, phase: String) -> void:
 		var rg: float = game.gear.sum("regen")
 		if rg > 0.0:
 			hp = minf(pmax(), hp + rg * dt)
+		# Giant's Blood: 1 % of max HP a second per copy (more with codex levels)
+		var gb: int = game.nights.aug_n("giant")
+		if gb > 0 and hp < pmax():
+			hp = minf(pmax(), hp + pmax() * 0.01 * Meta.m("giant") * gb * dt)
 		if phase == "day":
 			hp = minf(pmax(), hp + 2.0 * dt)
 	wake = maxf(0.0, wake - dt)

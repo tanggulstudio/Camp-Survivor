@@ -104,7 +104,7 @@ Steam으로 실행하면 '친구와 함께하기'가 Steam 로비로 바뀌어�
 - 명령줄로 내보내기: `godot --headless --path godot/game --export-release "Windows" ../build/windows/CampSurvivorDefense.exe`
 
 ### 클라우드
-- 게임이 Steam Remote Storage API로 직접 올리고 받아요(Auto-Cloud 설정 불필요): `settings.cfg`, `mp_char.cfg`
+- 게임이 Steam Remote Storage API로 직접 올리고 받아요(Auto-Cloud 설정 불필요): `settings.cfg`, `mp_char.cfg`, `meta.cfg`(불씨·증강 도감)
 - 앱 관리 → 클라우드: 바이트 할당량 1MB, 파일 수 10이면 충분해요
 - 새 PC에 파일이 없으면 시작할 때 클라우드에서 받아 와요. "설정 → 내 데이터 삭제"는 클라우드 사본도 지워요
 

@@ -15,7 +15,7 @@ extends Node2D
 const PORT := 24680
 const MAX := 4
 ## dmp.js WORLD_AUG: upgrades that change the shared world are the host's
-const WORLD_AUG := ["wall", "spike", "core", "coreregen", "deal"]
+const WORLD_AUG := ["wall", "spike", "core", "coreregen", "deal", "phoenix", "goldfire"]
 
 var game: Node
 var role := ""                  # "" · "host" · "client"
@@ -714,6 +714,8 @@ func _client_kill(k: Array) -> void:
 	_puppets.erase(int(k[0]))
 	e.position = Vector2(k[2], k[3])
 	e.fb = k[4]
+	# gacha.js clientKill: lords and awakened bosses +2 embers, raid bosses +1, for the friend who killed them
+	game.ember_give(2 if (str(k[4]) != "" or int(k[7]) == 1) else (1 if int(k[6]) == 1 else 0), true)
 	e.fb_lv = k[5]
 	e.night_boss = k[6] == 1
 	e.awak = k[7] == 1

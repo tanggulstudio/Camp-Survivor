@@ -6,7 +6,8 @@
    "pk": "atk",
    "v": 0.12,
    "n": "날카로운 칼날",
-   "d": "공격력 +12%"
+   "d": "공격력 +12%",
+   "r": "c"
   },
   {
    "id": "hp",
@@ -14,7 +15,8 @@
    "pk": "hp",
    "v": 0.15,
    "n": "굳센 몸",
-   "d": "최대 체력 +15%"
+   "d": "최대 체력 +15%",
+   "r": "c"
   },
   {
    "id": "aspd",
@@ -22,7 +24,8 @@
    "pk": "aspd",
    "v": 0.1,
    "n": "빠른 손",
-   "d": "공격 속도 +10%"
+   "d": "공격 속도 +10%",
+   "r": "c"
   },
   {
    "id": "crit",
@@ -30,7 +33,8 @@
    "pk": "crit",
    "v": 8,
    "n": "급소 찌르기",
-   "d": "치명타 확률 +8%"
+   "d": "치명타 확률 +8%",
+   "r": "c"
   },
   {
    "id": "multi",
@@ -38,7 +42,8 @@
    "pk": "multi",
    "v": 1,
    "n": "한 명 더",
-   "d": "다중 공격 +1명 (없으면 2명부터)"
+   "d": "다중 공격 +1명 (없으면 2명부터)",
+   "r": "r"
   },
   {
    "id": "bounce",
@@ -46,7 +51,8 @@
    "pk": "bounce",
    "v": 2,
    "n": "튕기는 일격",
-   "d": "튕기는 공격 +2번"
+   "d": "튕기는 공격 +2번",
+   "r": "r"
   },
   {
    "id": "splash",
@@ -54,7 +60,8 @@
    "pk": "splash",
    "v": 0.6,
    "n": "충격파",
-   "d": "맞은 적 주변 0.6칸에 40% 피해 (겹치면 넓어짐)"
+   "d": "맞은 적 주변 0.6칸에 40% 피해 (겹치면 넓어짐)",
+   "r": "r"
   },
   {
    "id": "leech",
@@ -62,7 +69,8 @@
    "pk": "leech",
    "v": 0.04,
    "n": "흡혈",
-   "d": "준 피해의 4% 회복"
+   "d": "준 피해의 4% 회복",
+   "r": "r"
   },
   {
    "id": "cdr",
@@ -70,19 +78,22 @@
    "pk": "cdr",
    "v": 0.08,
    "n": "집중",
-   "d": "재사용 대기 -8%"
+   "d": "재사용 대기 -8%",
+   "r": "c"
   },
   {
    "id": "wall",
    "ic": "🧱",
    "n": "단단한 벽",
-   "d": "벽 체력 +40%, 모든 건물 수리"
+   "d": "벽 체력 +40%, 모든 건물 수리",
+   "r": "c"
   },
   {
    "id": "spike",
    "ic": "🌵",
    "n": "독 가시",
-   "d": "가시 함정 피해 +60%"
+   "d": "가시 함정 피해 +60%",
+   "r": "c"
   },
   {
    "id": "cheap",
@@ -91,13 +102,15 @@
    "v": 0.08,
    "max": 3,
    "n": "알뜰한 설계",
-   "d": "건물 값 -8%"
+   "d": "건물 값 -8%",
+   "r": "c"
   },
   {
    "id": "guard",
    "ic": "🛡️",
    "n": "지원군",
-   "d": "계속 곁에서 싸우는 경비병 +1"
+   "d": "계속 곁에서 싸우는 경비병 +1",
+   "r": "r"
   },
   {
    "id": "summ",
@@ -105,7 +118,8 @@
    "pk": "summ",
    "v": 0.2,
    "n": "동료의 결의",
-   "d": "소환수·경비병 피해 +20%"
+   "d": "소환수·경비병 피해 +20%",
+   "r": "r"
   },
   {
    "id": "gold",
@@ -113,33 +127,38 @@
    "pk": "gold",
    "v": 0.15,
    "n": "현상금",
-   "d": "처치 금화 +15%"
+   "d": "처치 금화 +15%",
+   "r": "c"
   },
   {
    "id": "irate",
    "ic": "🏦",
    "max": 3,
    "n": "복리",
-   "d": "이자율 +2% (기본 5%)"
+   "d": "이자율 +2% (기본 5%)",
+   "r": "r"
   },
   {
    "id": "stones",
    "ic": "💎",
    "n": "광맥 발견",
-   "d": "강화석 +5 지금 받기"
+   "d": "강화석 +5 지금 받기",
+   "r": "c"
   },
   {
    "id": "soul",
    "ic": "👻",
    "min": 8,
    "n": "떠도는 혼",
-   "d": "보스의 혼 +1 지금 받기"
+   "d": "보스의 혼 +1 지금 받기",
+   "r": "r"
   },
   {
    "id": "core",
    "ic": "🔥",
    "n": "타오르는 불꽃",
-   "d": "화톳불 최대 체력 +20%, 전부 회복"
+   "d": "화톳불 최대 체력 +20%, 전부 회복",
+   "r": "r"
   },
   {
    "id": "coreregen",
@@ -147,27 +166,84 @@
    "pk": "coreregen",
    "v": 0.002,
    "n": "꺼지지 않는 심지",
-   "d": "밤마다 화톳불이 초당 0.2% 회복"
+   "d": "밤마다 화톳불이 초당 0.2% 회복",
+   "r": "c"
   },
   {
    "id": "ticket",
    "ic": "🎟️",
    "n": "탑의 초대장",
-   "d": "탑 입장권 +1"
+   "d": "탑 입장권 +1",
+   "r": "r"
   },
   {
    "id": "deal",
    "ic": "😈",
    "risk": 1,
    "n": "악마와의 거래",
-   "d": "지금 금화 +150, 대신 적 수 +10%"
+   "d": "지금 금화 +150, 대신 적 수 +10%",
+   "r": "r"
   },
   {
    "id": "glass",
    "ic": "🗡️",
    "risk": 1,
    "n": "유리 칼날",
-   "d": "공격력 +30%, 대신 최대 체력 -15%"
+   "d": "공격력 +30%, 대신 최대 체력 -15%",
+   "r": "r"
+  },
+  {
+   "id": "phoenix",
+   "ic": "🪶",
+   "r": "l",
+   "max": 1,
+   "n": "불사조의 불씨",
+   "d": "한 판에 한 번, 화톳불이 꺼질 때 50%로 되살아나요"
+  },
+  {
+   "id": "goldfire",
+   "ic": "✨",
+   "r": "l",
+   "max": 1,
+   "n": "황금 불씨",
+   "d": "화톳불이 불씨를 쏠 때마다 금화 +1"
+  },
+  {
+   "id": "echo",
+   "ic": "🔔",
+   "r": "l",
+   "max": 2,
+   "n": "메아리",
+   "d": "스킬을 쓰면 25% 확률로 재사용 대기 초기화"
+  },
+  {
+   "id": "storm",
+   "ic": "🌩️",
+   "r": "l",
+   "pk": "bounce",
+   "v": 4,
+   "n": "폭풍의 손",
+   "d": "튕기는 공격 +4번"
+  },
+  {
+   "id": "giant",
+   "ic": "🗿",
+   "r": "l",
+   "pk": "hp",
+   "v": 0.4,
+   "n": "거인의 피",
+   "d": "최대 체력 +40%, 초당 체력 1% 회복"
+  },
+  {
+   "id": "midas",
+   "ic": "👑",
+   "r": "l",
+   "pk": "gold",
+   "v": 0.6,
+   "max": 1,
+   "risk": 1,
+   "n": "미다스의 거래",
+   "d": "처치 금화 +60%, 대신 이자 없음"
   }
  ],
  "en": [
@@ -177,7 +253,8 @@
    "pk": "atk",
    "v": 0.12,
    "n": "Sharp Edge",
-   "d": "ATK +12%"
+   "d": "ATK +12%",
+   "r": "c"
   },
   {
    "id": "hp",
@@ -185,7 +262,8 @@
    "pk": "hp",
    "v": 0.15,
    "n": "Sturdy Body",
-   "d": "Max HP +15%"
+   "d": "Max HP +15%",
+   "r": "c"
   },
   {
    "id": "aspd",
@@ -193,7 +271,8 @@
    "pk": "aspd",
    "v": 0.1,
    "n": "Quick Hands",
-   "d": "Attack speed +10%"
+   "d": "Attack speed +10%",
+   "r": "c"
   },
   {
    "id": "crit",
@@ -201,7 +280,8 @@
    "pk": "crit",
    "v": 8,
    "n": "Weak Spot",
-   "d": "Crit chance +8%"
+   "d": "Crit chance +8%",
+   "r": "c"
   },
   {
    "id": "multi",
@@ -209,7 +289,8 @@
    "pk": "multi",
    "v": 1,
    "n": "One More Target",
-   "d": "Multi-attack +1 target (starts at 2)"
+   "d": "Multi-attack +1 target (starts at 2)",
+   "r": "r"
   },
   {
    "id": "bounce",
@@ -217,7 +298,8 @@
    "pk": "bounce",
    "v": 2,
    "n": "Ricochet",
-   "d": "Ricochet +2 bounces"
+   "d": "Ricochet +2 bounces",
+   "r": "r"
   },
   {
    "id": "splash",
@@ -225,7 +307,8 @@
    "pk": "splash",
    "v": 0.6,
    "n": "Shockwave",
-   "d": "40% splash in 0.6 tiles (stacks wider)"
+   "d": "40% splash in 0.6 tiles (stacks wider)",
+   "r": "r"
   },
   {
    "id": "leech",
@@ -233,7 +316,8 @@
    "pk": "leech",
    "v": 0.04,
    "n": "Lifesteal",
-   "d": "Heal 4% of damage dealt"
+   "d": "Heal 4% of damage dealt",
+   "r": "r"
   },
   {
    "id": "cdr",
@@ -241,19 +325,22 @@
    "pk": "cdr",
    "v": 0.08,
    "n": "Focus",
-   "d": "Cooldowns −8%"
+   "d": "Cooldowns −8%",
+   "r": "c"
   },
   {
    "id": "wall",
    "ic": "🧱",
    "n": "Reinforced Walls",
-   "d": "Walls +40% HP, repair everything"
+   "d": "Walls +40% HP, repair everything",
+   "r": "c"
   },
   {
    "id": "spike",
    "ic": "🌵",
    "n": "Venom Spikes",
-   "d": "Spike traps +60% damage"
+   "d": "Spike traps +60% damage",
+   "r": "c"
   },
   {
    "id": "cheap",
@@ -262,13 +349,15 @@
    "v": 0.08,
    "max": 3,
    "n": "Thrifty Design",
-   "d": "Buildings −8% cost"
+   "d": "Buildings −8% cost",
+   "r": "c"
   },
   {
    "id": "guard",
    "ic": "🛡️",
    "n": "Reinforcement",
-   "d": "A permanent guard joins you"
+   "d": "A permanent guard joins you",
+   "r": "r"
   },
   {
    "id": "summ",
@@ -276,7 +365,8 @@
    "pk": "summ",
    "v": 0.2,
    "n": "Ally Resolve",
-   "d": "Summons and guards +20% damage"
+   "d": "Summons and guards +20% damage",
+   "r": "r"
   },
   {
    "id": "gold",
@@ -284,33 +374,38 @@
    "pk": "gold",
    "v": 0.15,
    "n": "Bounty",
-   "d": "Kill gold +15%"
+   "d": "Kill gold +15%",
+   "r": "c"
   },
   {
    "id": "irate",
    "ic": "🏦",
    "max": 3,
    "n": "Compound Interest",
-   "d": "Interest rate +2% (base 5%)"
+   "d": "Interest rate +2% (base 5%)",
+   "r": "r"
   },
   {
    "id": "stones",
    "ic": "💎",
    "n": "Ore Vein",
-   "d": "Get 5 upgrade stones now"
+   "d": "Get 5 upgrade stones now",
+   "r": "c"
   },
   {
    "id": "soul",
    "ic": "👻",
    "min": 8,
    "n": "Wandering Soul",
-   "d": "Get 1 boss soul now"
+   "d": "Get 1 boss soul now",
+   "r": "r"
   },
   {
    "id": "core",
    "ic": "🔥",
    "n": "Roaring Flame",
-   "d": "Campfire max HP +20%, full heal"
+   "d": "Campfire max HP +20%, full heal",
+   "r": "r"
   },
   {
    "id": "coreregen",
@@ -318,27 +413,84 @@
    "pk": "coreregen",
    "v": 0.002,
    "n": "Everlasting Wick",
-   "d": "Campfire heals 0.2%/s at night"
+   "d": "Campfire heals 0.2%/s at night",
+   "r": "c"
   },
   {
    "id": "ticket",
    "ic": "🎟️",
    "n": "Tower Invitation",
-   "d": "Tower ticket +1"
+   "d": "Tower ticket +1",
+   "r": "r"
   },
   {
    "id": "deal",
    "ic": "😈",
    "risk": 1,
    "n": "Devil's Deal",
-   "d": "+150 gold now, but +10% enemies"
+   "d": "+150 gold now, but +10% enemies",
+   "r": "r"
   },
   {
    "id": "glass",
    "ic": "🗡️",
    "risk": 1,
    "n": "Glass Blade",
-   "d": "+30% ATK, but −15% max HP"
+   "d": "+30% ATK, but −15% max HP",
+   "r": "r"
+  },
+  {
+   "id": "phoenix",
+   "ic": "🪶",
+   "r": "l",
+   "max": 1,
+   "n": "Phoenix Ember",
+   "d": "Once per run, the campfire revives at 50% when it goes out"
+  },
+  {
+   "id": "goldfire",
+   "ic": "✨",
+   "r": "l",
+   "max": 1,
+   "n": "Golden Ember",
+   "d": "+1 gold every time the campfire shoots an ember"
+  },
+  {
+   "id": "echo",
+   "ic": "🔔",
+   "r": "l",
+   "max": 2,
+   "n": "Echo",
+   "d": "Skills have a 25% chance to reset their cooldown"
+  },
+  {
+   "id": "storm",
+   "ic": "🌩️",
+   "r": "l",
+   "pk": "bounce",
+   "v": 4,
+   "n": "Storm Hand",
+   "d": "Ricochet +4 bounces"
+  },
+  {
+   "id": "giant",
+   "ic": "🗿",
+   "r": "l",
+   "pk": "hp",
+   "v": 0.4,
+   "n": "Giant's Blood",
+   "d": "Max HP +40%, regenerate 1% HP per second"
+  },
+  {
+   "id": "midas",
+   "ic": "👑",
+   "r": "l",
+   "pk": "gold",
+   "v": 0.6,
+   "max": 1,
+   "risk": 1,
+   "n": "Midas Deal",
+   "d": "Kill gold +60%, but no interest"
   }
  ],
  "zh": [
@@ -348,7 +500,8 @@
    "pk": "atk",
    "v": 0.12,
    "n": "锋利刀刃",
-   "d": "攻击+12%"
+   "d": "攻击+12%",
+   "r": "c"
   },
   {
    "id": "hp",
@@ -356,7 +509,8 @@
    "pk": "hp",
    "v": 0.15,
    "n": "强健体魄",
-   "d": "最大生命+15%"
+   "d": "最大生命+15%",
+   "r": "c"
   },
   {
    "id": "aspd",
@@ -364,7 +518,8 @@
    "pk": "aspd",
    "v": 0.1,
    "n": "快手",
-   "d": "攻速+10%"
+   "d": "攻速+10%",
+   "r": "c"
   },
   {
    "id": "crit",
@@ -372,7 +527,8 @@
    "pk": "crit",
    "v": 8,
    "n": "要害",
-   "d": "暴击率+8%"
+   "d": "暴击率+8%",
+   "r": "c"
   },
   {
    "id": "multi",
@@ -380,7 +536,8 @@
    "pk": "multi",
    "v": 1,
    "n": "多一个目标",
-   "d": "多重攻击+1（没有则从2个开始）"
+   "d": "多重攻击+1（没有则从2个开始）",
+   "r": "r"
   },
   {
    "id": "bounce",
@@ -388,7 +545,8 @@
    "pk": "bounce",
    "v": 2,
    "n": "弹射一击",
-   "d": "弹射+2次"
+   "d": "弹射+2次",
+   "r": "r"
   },
   {
    "id": "splash",
@@ -396,7 +554,8 @@
    "pk": "splash",
    "v": 0.6,
    "n": "冲击波",
-   "d": "命中周围0.6格40%伤害（叠加变大）"
+   "d": "命中周围0.6格40%伤害（叠加变大）",
+   "r": "r"
   },
   {
    "id": "leech",
@@ -404,7 +563,8 @@
    "pk": "leech",
    "v": 0.04,
    "n": "吸血",
-   "d": "回复造成伤害的4%"
+   "d": "回复造成伤害的4%",
+   "r": "r"
   },
   {
    "id": "cdr",
@@ -412,19 +572,22 @@
    "pk": "cdr",
    "v": 0.08,
    "n": "专注",
-   "d": "冷却-8%"
+   "d": "冷却-8%",
+   "r": "c"
   },
   {
    "id": "wall",
    "ic": "🧱",
    "n": "坚固城墙",
-   "d": "墙壁生命+40%，修复所有建筑"
+   "d": "墙壁生命+40%，修复所有建筑",
+   "r": "c"
   },
   {
    "id": "spike",
    "ic": "🌵",
    "n": "毒刺",
-   "d": "尖刺陷阱伤害+60%"
+   "d": "尖刺陷阱伤害+60%",
+   "r": "c"
   },
   {
    "id": "cheap",
@@ -433,13 +596,15 @@
    "v": 0.08,
    "max": 3,
    "n": "节俭设计",
-   "d": "建筑费用-8%"
+   "d": "建筑费用-8%",
+   "r": "c"
   },
   {
    "id": "guard",
    "ic": "🛡️",
    "n": "援军",
-   "d": "一名守卫永久加入"
+   "d": "一名守卫永久加入",
+   "r": "r"
   },
   {
    "id": "summ",
@@ -447,7 +612,8 @@
    "pk": "summ",
    "v": 0.2,
    "n": "同伴决心",
-   "d": "召唤物与守卫伤害+20%"
+   "d": "召唤物与守卫伤害+20%",
+   "r": "r"
   },
   {
    "id": "gold",
@@ -455,33 +621,38 @@
    "pk": "gold",
    "v": 0.15,
    "n": "赏金",
-   "d": "击杀金币+15%"
+   "d": "击杀金币+15%",
+   "r": "c"
   },
   {
    "id": "irate",
    "ic": "🏦",
    "max": 3,
    "n": "复利",
-   "d": "利率+2%（基础5%）"
+   "d": "利率+2%（基础5%）",
+   "r": "r"
   },
   {
    "id": "stones",
    "ic": "💎",
    "n": "发现矿脉",
-   "d": "立即获得5个强化石"
+   "d": "立即获得5个强化石",
+   "r": "c"
   },
   {
    "id": "soul",
    "ic": "👻",
    "min": 8,
    "n": "游荡之魂",
-   "d": "立即获得1个首领之魂"
+   "d": "立即获得1个首领之魂",
+   "r": "r"
   },
   {
    "id": "core",
    "ic": "🔥",
    "n": "熊熊烈火",
-   "d": "篝火最大生命+20%并回满"
+   "d": "篝火最大生命+20%并回满",
+   "r": "r"
   },
   {
    "id": "coreregen",
@@ -489,27 +660,84 @@
    "pk": "coreregen",
    "v": 0.002,
    "n": "不灭灯芯",
-   "d": "夜间篝火每秒回复0.2%"
+   "d": "夜间篝火每秒回复0.2%",
+   "r": "c"
   },
   {
    "id": "ticket",
    "ic": "🎟️",
    "n": "塔的邀请",
-   "d": "塔入场券+1"
+   "d": "塔入场券+1",
+   "r": "r"
   },
   {
    "id": "deal",
    "ic": "😈",
    "risk": 1,
    "n": "恶魔交易",
-   "d": "立即+150金币，但敌人数量+10%"
+   "d": "立即+150金币，但敌人数量+10%",
+   "r": "r"
   },
   {
    "id": "glass",
    "ic": "🗡️",
    "risk": 1,
    "n": "玻璃之刃",
-   "d": "攻击+30%，但最大生命-15%"
+   "d": "攻击+30%，但最大生命-15%",
+   "r": "r"
+  },
+  {
+   "id": "phoenix",
+   "ic": "🪶",
+   "r": "l",
+   "max": 1,
+   "n": "不死鸟余烬",
+   "d": "每局一次，篝火熄灭时以50%复燃"
+  },
+  {
+   "id": "goldfire",
+   "ic": "✨",
+   "r": "l",
+   "max": 1,
+   "n": "黄金余烬",
+   "d": "篝火每射出一枚余烬金币+1"
+  },
+  {
+   "id": "echo",
+   "ic": "🔔",
+   "r": "l",
+   "max": 2,
+   "n": "回响",
+   "d": "使用技能时25%几率重置冷却"
+  },
+  {
+   "id": "storm",
+   "ic": "🌩️",
+   "r": "l",
+   "pk": "bounce",
+   "v": 4,
+   "n": "风暴之手",
+   "d": "弹射+4次"
+  },
+  {
+   "id": "giant",
+   "ic": "🗿",
+   "r": "l",
+   "pk": "hp",
+   "v": 0.4,
+   "n": "巨人之血",
+   "d": "最大生命+40%，每秒回复1%生命"
+  },
+  {
+   "id": "midas",
+   "ic": "👑",
+   "r": "l",
+   "pk": "gold",
+   "v": 0.6,
+   "max": 1,
+   "risk": 1,
+   "n": "迈达斯交易",
+   "d": "击杀金币+60%，但没有利息"
   }
  ]
 }

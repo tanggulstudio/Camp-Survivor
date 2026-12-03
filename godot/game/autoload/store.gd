@@ -4,11 +4,14 @@
 ##   settings.cfg  sound, enhanced graphics, screen shake, language, full screen
 ##   mp_char.cfg   your hero when you join someone's camp (class, promotion, level, gold, gear, upgrades …), so
 ##                 joining again carries on (web dmp.js csd-mp-dc-v1)
+##   meta.cfg      embers, the augment codex (cards, levels, shards), draw pity counters, starting augments,
+##                 "first time" rewards (web csd-meta-v1, autoload/meta.gd)
 ## With Steam running, the same files are copied to Steam Cloud (SteamLink) and pulled back when the device has none.
 ## "Delete my data" (Settings) calls wipe_all(): every file under user:// and the Steam Cloud copies.
 extends Node
 
 const SETTINGS := "user://settings.cfg"
+const META := "user://meta.cfg"
 ## --slot=<name> (tests: several windows on one PC each keep their own hero) → user://mp_char_<name>.cfg
 var MP_CHAR := "user://mp_char.cfg"
 var FILES: Array[String] = []
@@ -20,7 +23,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--slot="):
 			MP_CHAR = "user://mp_char_%s.cfg" % a.trim_prefix("--slot=").validate_filename()
-	FILES = [SETTINGS, MP_CHAR]
+	FILES = [SETTINGS, MP_CHAR, META]
 	# a fresh device (or a new PC) gets the Steam Cloud copies back before anything reads them
 	var st := get_node_or_null("/root/SteamLink")
 	if st and st.on:

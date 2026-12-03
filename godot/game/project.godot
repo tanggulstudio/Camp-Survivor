@@ -26,6 +26,7 @@ Store="*res://autoload/store.gd"
 UiFont="*res://autoload/ui_font.gd"
 Data="*res://autoload/data.gd"
 Controls="*res://autoload/controls.gd"
+Meta="*res://autoload/meta.gd"
 
 [display]
 
