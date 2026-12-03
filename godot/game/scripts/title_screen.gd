@@ -12,6 +12,7 @@ signal together
 signal altar
 signal codex
 signal settings
+signal daily
 
 const INK := Color("#f0eedf")
 const DIM := Color("#aab59d")
@@ -56,12 +57,13 @@ func _ready() -> void:
 	_col = VBoxContainer.new()
 	_col.add_theme_constant_override("separation", 8)
 	_panel.add_child(_col)
-	for k in ["new", "cont", "net", "altar", "codex", "set", "lang", "quit"]:
+	for k in ["new", "cont", "daily", "net", "altar", "codex", "set", "lang", "quit"]:
 		var b := _big(k == "new")
 		_col.add_child(b)
 		_btn[k] = b
 	(_btn["new"] as Button).pressed.connect(func(): new_game.emit())
 	(_btn["cont"] as Button).pressed.connect(func(): cont.emit())
+	(_btn["daily"] as Button).pressed.connect(_open_daily)
 	(_btn["net"] as Button).pressed.connect(func(): together.emit())
 	(_btn["altar"] as Button).pressed.connect(func(): altar.emit())
 	(_btn["codex"] as Button).pressed.connect(func(): codex.emit())
@@ -77,6 +79,7 @@ func _ready() -> void:
 	_panel.add_child(_legal)
 	_ver = _lbl(11, Color(DIM, 0.7))
 	_panel.add_child(_ver)
+	_build_daily()
 	get_viewport().size_changed.connect(_fit)
 	Data.lang_changed.connect(func(_l): if visible: refresh())
 	visible = false
@@ -157,6 +160,7 @@ func refresh() -> void:
 	(_btn["cont"] as Button).visible = not rs.is_empty()
 	if not rs.is_empty():
 		(_btn["cont"] as Button).text = Data.L3("이어하기 · 라운드 %d", "Continue · Round %d", "继续 · 第%d回合") % int(rs["day"])
+	(_btn["daily"] as Button).text = Data.L3("오늘의 도전", "Today's Challenge", "今日挑战") + (Data.L3(" ✓", " ✓", " ✓") if Daily.tried_today() else "")
 	(_btn["net"] as Button).text = Data.L3("친구와 함께하기", "Play with friends", "和朋友一起玩")
 	(_btn["net"] as Button).visible = not Controls.is_mobile()
 	_legal.visible = not Controls.is_mobile()
@@ -178,10 +182,87 @@ func refresh() -> void:
 	_fit()
 
 
+# ---------- Today's Challenge panel ----------
+
+var _dp: PanelContainer
+var _dv: VBoxContainer
+
+
+func _build_daily() -> void:
+	_dp = PanelContainer.new()
+	var sb := _sb(Color(0.08, 0.11, 0.09, 0.98), Color(GOLD, 0.5), 1)
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	sb.set_corner_radius_all(16)
+	_dp.add_theme_stylebox_override("panel", sb)
+	_dv = VBoxContainer.new()
+	_dv.add_theme_constant_override("separation", 8)
+	_dp.add_child(_dv)
+	_dp.visible = false
+	add_child(_dp)
+
+
+func _open_daily() -> void:
+	for c in _dv.get_children():
+		_dv.remove_child(c)
+		c.queue_free()
+	var day := Daily.today()
+	var cid := Daily.cls_for(day)
+	var cn: String = Data.get_table("classes").get(cid, {}).get("n", ["?"])[0]
+	var h := _lbl(22, GOLD)
+	h.text = Data.L3("오늘의 도전", "Today's Challenge", "今日挑战") + " · " + day
+	_dv.add_child(h)
+	var d := _lbl(14, INK)
+	d.text = Data.L3("오늘은 모두 같은 지도·직업(%s)·밤 규칙·강화 카드로 싸워요. 하루 한 번만 기록돼요. 목숨 1개, 보통 난이도, 불씨 제단·시작 증강 효과 없음.",
+		"Everyone gets the same map, class (%s), night rules and upgrade cards today. One recorded try a day. One life, Normal, no Ember Altar or starting augments.",
+		"今天大家使用相同的地图、职业（%s）、夜晚规则和强化卡。每天只记录一次。一条命、普通难度、无余烬祭坛与初始增强效果。") % cn
+	_dv.add_child(d)
+	var tried := Daily.tried_today()
+	var go := _big(true)
+	go.text = Data.L3("오늘은 이미 도전했어요", "Already tried today", "今天已挑战") if tried else Data.L3("도전 시작", "Start", "开始挑战")
+	go.disabled = tried
+	go.pressed.connect(func(): daily.emit())
+	_dv.add_child(go)
+	var rh := _lbl(15, GOLD)
+	rh.text = Data.L3("내 기록", "My records", "我的记录")
+	_dv.add_child(rh)
+	var ls := Daily.lines()
+	var rl := _lbl(13, INK)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rl.text = "
+".join(ls) if not ls.is_empty() else Data.L3("아직 기록이 없어요", "No records yet", "还没有记录")
+	_dv.add_child(rl)
+	var nb := _lbl(11, DIM)
+	nb.text = Data.L3("온라인 순위(Steam·Google Play)는 준비 중이에요. 지금은 내 기록만 보여요.", "Online boards (Steam, Google Play) are coming. For now only your own records show.", "在线排行（Steam·Google Play）准备中。目前只显示自己的记录。")
+	_dv.add_child(nb)
+	var back := _big(false)
+	back.text = Data.L3("뒤로", "Back", "返回")
+	back.pressed.connect(_close_daily)
+	_dv.add_child(back)
+	_panel.visible = false
+	_dp.visible = true
+	_fit()
+	# autowrapped labels know their height only after a layout pass
+	await get_tree().process_frame
+	_fit()
+	(back if tried else go).grab_focus.call_deferred()
+
+
+func _close_daily() -> void:
+	_dp.visible = false
+	_panel.visible = true
+	(_btn["daily"] as Button).grab_focus.call_deferred()
+
+
 func _fit() -> void:
 	var s := get_viewport().get_visible_rect().size
 	position = Vector2.ZERO
 	size = s
+	if _dp != null and _dp.visible:
+		var w := minf(520.0, s.x - 16.0)
+		_dp.custom_minimum_size = Vector2(w, 0)
+		_dp.size = Vector2(w, _dp.get_combined_minimum_size().y)
+		_dp.position = Vector2((s.x - w) / 2.0, maxf(8.0, (s.y - _dp.size.y) / 2.0))
 	var pw := minf(460.0, s.x - 16.0)
 	var wide := s.x >= 900.0 and s.y < 640.0
 	if wide:

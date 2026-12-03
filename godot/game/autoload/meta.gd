@@ -9,6 +9,7 @@
 ##   up            Ember Altar levels (world.js MUP, Defense list), incl. "aslot" = extra starting-augment slots
 ##   hair / hairs  name tag colour picked / bought (web META.hair / META.hairs — once a hair colour)
 ##   cape / capes  aura colour at the hero's feet picked / bought (web META.cape / META.capes — once a cape colour)
+##   daily         Today's Challenge records: date -> {c class, r rounds held, t seconds, k kills} (scripts/daily.gd)
 ##   rel           relics found at least once (relics.gd codex): id -> true
 ##   dwin          round 100 cleared once: challenge rules unlocked (defense.js META.dwin)
 ## The run being set up (title → difficulty and rules → class) lives here too: diff, mut, and "pending" — what
@@ -40,6 +41,8 @@ var pulls := 0
 var up := {}
 var dwin := false
 var rel := {}
+var daily := {}
+var daily_run := ""      # this run is Today's Challenge for that date (not saved; Daily)
 var best := 0
 var hair := ""
 var hairs := {}
@@ -75,6 +78,7 @@ func load_meta() -> void:
 		up["aslot"] = old_slots
 	dwin = bool(c.get_value("meta", "dwin", false))
 	rel = c.get_value("meta", "rel", {})
+	daily = c.get_value("meta", "daily", {})
 	best = int(c.get_value("meta", "best", 0))
 	hair = str(c.get_value("meta", "hair", ""))
 	hairs = c.get_value("meta", "hairs", {})
@@ -84,14 +88,14 @@ func load_meta() -> void:
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------
@@ -291,6 +295,9 @@ func slots() -> int:
 # ---------- Ember Altar (world.js MUP, the Defense list) ----------
 
 func mlv(id: String) -> int:
+	# Today's Challenge is the same for everyone: no Ember Altar bonuses in it
+	if daily_run != "":
+		return 0
 	return int(up.get(id, 0))
 
 

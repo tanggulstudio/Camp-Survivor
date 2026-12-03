@@ -70,6 +70,14 @@
 | ACH_CDX75 | 숲의 백과사전 | Forest Encyclopedia | Fill 75% of the codex |
 | ACH_CDX100 | 모든 것을 본 자 | Seen It All | Fill the whole codex |
 | ACH_SUN8 | 긴 낮 | Long Day | Offer 8 sunstones at the Altar of the Sun |
+## 4-1. 순위표 (오늘의 도전)
+
+- 게임 안 연결부는 `godot/game/scripts/leaderboard.gd`(지금은 비어 있음, 내 기록만 표시).
+- 날마다 순위표 이름 `daily_YYYY-MM-DD` (예: `daily_2026-12-04`), 정렬: 높은 점수 순, 표시: 숫자.
+- 점수 = 버틴 라운드 × 100000 + 처치 수(최대 99999).
+- 연결할 때: Steamworks에서 순위표를 "게임이 만들기"로 두고, `findOrCreateLeaderboard` → `uploadLeaderboardScore`.
+  Google Play판은 Play Games Services 순위표 ID가 필요해요(날마다 바뀌는 이름 대신 "오늘의 도전" 하나 + 매일 초기화 설정).
+
 ## 5. 스팀 덱
 - 컨트롤러 조작과 버튼 안내가 이미 있어요. 출시 전 "Steam Deck 호환성 검토"를 신청해요
 - 앱 관리의 Steam 입력 설정에서 게임이 컨트롤러를 직접 지원한다고 표시해 두면 돼요

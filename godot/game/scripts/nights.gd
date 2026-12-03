@@ -77,7 +77,9 @@ func open_aug() -> void:
 	if game.director.phase != "day" or game.cls.cls == "":
 		return
 	# only cards unlocked in the codex (commons always are)
-	var pool: Array = augs().filter(func(a): return Meta.ok(a) and (not a.has("max") or aug_n(a["id"]) < int(a["max"])) and (not a.has("min") or game.director.day >= int(a["min"])))
+	# Today's Challenge: every card, the same offers for everyone
+	var rg: RandomNumberGenerator = Daily.rng("aug%d_%d_%d" % [game.director.day, rr_used, extra_aug]) if Daily.active() else null
+	var pool: Array = augs().filter(func(a): return (Meta.ok(a) or rg != null) and (not a.has("max") or aug_n(a["id"]) < int(a["max"])) and (not a.has("min") or game.director.day >= int(a["min"])))
 	# dmp.js: a friend's picks leave out the upgrades that change the shared world
 	if game.net.is_client():
 		pool = pool.filter(func(a): return not Net.WORLD_AUG.has(a["id"]))
@@ -86,7 +88,7 @@ func open_aug() -> void:
 		var t := 0.0
 		for a in pool:
 			t += Meta.OFFER_W.get(a.get("r", "c"), 1.0)
-		var x := randf() * t
+		var x := (rg.randf() if rg != null else randf()) * t
 		var i := 0
 		while i < pool.size() - 1:
 			x -= Meta.OFFER_W.get(pool[i].get("r", "c"), 1.0)
@@ -209,7 +211,7 @@ func aff_desc() -> String:
 func on_setup_day(d: int) -> void:
 	aff = ""
 	if d >= 3 and d % 5 != 0:
-		aff = RULES[randi() % RULES.size()]
+		aff = RULES[(Daily.rng("rule%d" % d).randi() if Daily.active() else randi()) % RULES.size()]
 		_later(1.5, func():
 			if aff != "" and game.director.phase == "day":
 				game.toast(Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + aff_name() + " — " + aff_desc(), 4.6))

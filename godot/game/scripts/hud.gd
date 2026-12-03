@@ -168,6 +168,9 @@ func _ready() -> void:
 		title.visible = false
 		diff.open())
 	title.cont.connect(func(): game.continue_run())
+	title.daily.connect(func():
+		Meta.pending = {"mode": "daily"}
+		game.restart())
 	title.together.connect(func():
 		# straight to the class pick on Normal; the room window opens once the class is picked
 		Meta.diff = "normal"

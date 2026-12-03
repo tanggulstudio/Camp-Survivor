@@ -125,6 +125,9 @@ var _classes_test := false
 var _save_test := false
 var _relic_test := false
 var _boss_test := false
+var _daily_arg := false
+var _daily_panel := false
+var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
 var _econ_test := false
@@ -157,7 +160,14 @@ func _ready() -> void:
 	var rs := RunSave.read() if not pend.is_empty() else {}
 	if pend.get("test", 0):
 		_meta_test = true
-	world.generate(int(rs["seed"]) if not rs.is_empty() else randi() % 1000000000)
+	if pend.get("mode", "") == "daily":
+		Meta.daily_run = Daily.today()
+		rs = {}
+	elif _class_arg == "" or not _daily_arg:
+		Meta.daily_run = ""
+	if _daily_arg:
+		Meta.daily_run = Daily.today()
+	world.generate(Daily.seed_for(Meta.daily_run) if Meta.daily_run != "" else int(rs["seed"]) if not rs.is_empty() else randi() % 1000000000)
 	core.game = self
 	core.position = world.center_px()
 	core.destroyed.connect(_on_core_out)
@@ -233,7 +243,9 @@ func _ready() -> void:
 	_fit_zoom()
 	if _class_arg == "" and not _pick_test and (_shot != "" or _rounds > 0):
 		_class_arg = "warrior"
-	if _class_arg != "":
+	if Meta.daily_run != "":
+		_start(Daily.cls_for(Meta.daily_run))
+	elif _class_arg != "":
 		_start(_class_arg)
 	elif not rs.is_empty():
 		_resume(rs, pend)
@@ -243,6 +255,13 @@ func _ready() -> void:
 			_scroll_check()
 	else:
 		hud.open_title()
+		if _daily_panel:
+			# --daily-panel: the title's Today's Challenge panel, a screenshot, quit
+			await get_tree().create_timer(0.4).timeout
+			hud.title._open_daily()
+			await get_tree().create_timer(0.4).timeout
+			await _snap("daily_panel")
+			get_tree().quit()
 	if _meta_test:
 		_meta_check(int(pend.get("test", 1)))
 	if _gacha_test:
@@ -259,6 +278,12 @@ func _start(c: String) -> void:
 	cls.pick(c)
 	# ui.js startNew / classes.js applyClass: difficulty, then the Ember Altar's new-game bonuses
 	lives = 3 + Meta.mlv("life")
+	if Daily.active():
+		# one try, one life, Normal, no rules (Daily)
+		lives = 1
+		Meta.diff = "normal"
+		Meta.mut = []
+		daily_t0 = Time.get_ticks_msec()
 	gold = START_GOLD + 40 * Meta.mlv("gold") + 20 * Meta.mlv("start")
 	estone = START_STONES + 2 * Meta.mlv("estone")
 	tickets = 1 + Meta.mlv("ticket")     # classes.js applyClass: one ticket to start, plus the altar's
@@ -280,13 +305,18 @@ func _start(c: String) -> void:
 	for k in range(1, _tier_arg):
 		cls.tier += 1
 		player.tier = cls.tier
-	nights.start_augs()
+	if not Daily.active():
+		nights.start_augs()
 	player.hp = player.pmax()
 	if cls.C().get("hid", 0):
 		ember_first("hid", Data.L3("첫 히든 직업", "First hidden class", "首个隐藏职业"))
 	director.begin()
 	run_checkpoint()
-	toast_later(cls.cname() + " · " + str(cls.C().get("d", "")), 4.6, 5.2)
+	if Daily.active():
+		Daily.record(self)
+		toast_later(Data.L3("오늘의 도전 · ", "Today's Challenge · ", "今日挑战 · ") + cls.cname() + Data.L3(" · 목숨 1개", " · one life", " · 仅一条命"), 1.0, 4.0)
+	else:
+		toast_later(cls.cname() + " · " + str(cls.C().get("d", "")), 4.6, 5.2)
 	if _core_hp > 0.0:
 		core.hp = _core_hp
 	if _shot != "":
@@ -338,6 +368,9 @@ func pick_class(c: String) -> void:
 
 ## Each morning (and at the start): what Continue and a lost life go back to.
 func run_checkpoint() -> void:
+	if Daily.active():
+		Daily.record(self)
+		return
 	if _save_runs and not net.is_client():
 		RunSave.save(self)
 
@@ -465,6 +498,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--daily-panel":
+			_daily_panel = true
+		elif a == "--daily":
+			_daily_arg = true
 		elif a == "--boss-test":
 			_boss_test = true
 			if _class_arg == "":
@@ -1309,7 +1346,9 @@ func _on_core_out() -> void:
 		_lose_life()
 		return
 	director.game_over()
-	if _save_runs and not net.is_client():
+	if Daily.active():
+		Daily.record(self)
+	elif _save_runs and not net.is_client():
 		RunSave.clear()
 	# defense: the rounds held are paid in embers when the run ends (a friend got theirs round by round)
 	ember_give(director.day - 1)
