@@ -10,7 +10,11 @@
 ##    Enemies next to a companion hit it; a fallen one gets up after 25 s, at dawn or after a rest at the inn.
 ##  + Promotion trial: at the promotion level, 3 steps (class task → contracts / wanted monsters → a duel with your
 ##    "future self", a dark copy of your next look that roams by day). Kill-type steps open a hunting ground.
-## Saved with the hero: mates, mlv, town, pq (HeroSave).
+##  + Companion personality: each one has a name (nm) and counts the rounds held together (rd). Short speech bubbles
+##    on hiring, falling and at dawn (at most one every 25 s, falls excepted). After 10 rounds together a companion
+##    is a veteran (★, +15 % attack and HP). Three of one role: warriors' shield wall (hero and companions take
+##    −20 %), archers' volley (an arrow rain every 5 s at night), healers' sanctuary (their healing ×2).
+## Saved with the hero: mates (r, nm, rd), mlv, town, pq (HeroSave).
 class_name Days
 extends Node2D
 
@@ -18,6 +22,17 @@ const T := WorldMap.T
 const TOWN_MAX := 5
 const MATE_DOWN := 25.0
 const ROLES := ["war", "arc", "heal"]
+const MATE_NAMES := [["보리", "Bori", "宝莉"], ["다온", "Daon", "多温"], ["하람", "Haram", "夏蓝"], ["누리", "Nuri", "努丽"],
+	["솔", "Sol", "索尔"], ["가람", "Garam", "伽蓝"], ["로아", "Roa", "罗雅"], ["새벽", "Saebyeok", "晨曦"], ["단비", "Danbi", "丹碧"],
+	["윤슬", "Yunseul", "允瑟"], ["마루", "Maru", "玛露"], ["별", "Byeol", "星"], ["이든", "Eden", "伊登"], ["나래", "Narae", "娜莱"],
+	["한결", "Hangyeol", "韩洁"], ["초롱", "Chorong", "初珑"]]
+const SAY := {
+	"hire": [["잘 부탁해요!", "Glad to be here!", "请多关照！"], ["불은 제가 지킬게요.", "I'll guard the fire.", "篝火交给我。"], ["같이 가요!", "Let's go together!", "一起走吧！"]],
+	"fall": [["으윽… 조금만 쉴게요", "Ugh... need a moment", "呜……让我歇一下"], ["먼저 쓰러져서 미안해요…", "Sorry for going down...", "抱歉先倒下了……"]],
+	"win": [["오늘 밤도 버텼어요!", "We held another night!", "今晚也撑过来了！"], ["아침이다! 해냈어요.", "Morning! We did it.", "天亮了！成功了。"], ["다들 무사하죠?", "Everyone all right?", "大家都没事吧？"]],
+	"vet": [["이제 손발이 척척 맞네요.", "We really work well together now.", "现在配合得很默契了。"]],
+}
+const VET := 10
 const BTY_T := [[1, ["boar", "wolf", "toad"]], [12, ["scorp", "imp", "magma"]], [25, ["yeti", "snowwolf", "wisp", "cinder"]], [45, ["magma", "yeti", "snowwolf"]]]
 ## trials.js PQ2: the day-life step of each class (tier 2, tier 3)
 const PQ2 := {"warrior": [["bty", 1], ["dq", 3]], "archer": [["bty", 1], ["bty", 3]], "engineer": [["dq", 2], ["dq", 4]],
@@ -32,7 +47,9 @@ const HUNT_K := {"kill": 1, "kills": 1, "crit": 1, "skill": 1, "summon": 1, "for
 var game: Node
 var town := 1
 var mlv := 1                       # companion training level (inn)
-var mates: Array = []              # saved: [{r}]
+var mates: Array = []              # saved: [{r, nm, rd}]
+var _say_cd := 0.0
+var _volley_t := 5.0
 var M: Array = []                  # live companions: {r, pos, cd, face, i, hp, max, down, hurt, atk, mv}
 var dq := {}                       # today's contract (empty = none)
 var pq := {}                       # promotion trial {t, step, base, won}
@@ -206,9 +223,81 @@ func shop_tier_add() -> int:
 func mate_add(r: String) -> bool:
 	if mates.size() >= mate_cap():
 		return false
-	mates.append({"r": r})
+	mates.append({"r": r, "nm": _free_name(), "rd": 0})
 	_sync()
+	say(M[M.size() - 1], "hire", true)
+	var n := role_n(r)
+	if n == 3:
+		game.hud.note(trio_name(r) + " — " + trio_desc(r))
 	return true
+
+
+func _free_name() -> int:
+	var used := mates.map(func(x): return int(x.get("nm", -1)))
+	var free := range(MATE_NAMES.size()).filter(func(i): return not used.has(i))
+	return free.pick_random() if not free.is_empty() else randi() % MATE_NAMES.size()
+
+
+func mate_name(m: Dictionary) -> String:
+	var i: int = int(mates[m["i"]].get("nm", 0)) if m["i"] < mates.size() else 0
+	var n: Array = MATE_NAMES[i % MATE_NAMES.size()]
+	return L(n[0], n[1], n[2])
+
+
+func vet(m: Dictionary) -> bool:
+	return m["i"] < mates.size() and int(mates[m["i"]].get("rd", 0)) >= VET
+
+
+## A short bubble over a companion's head (2.6 s). Not more than one every 25 s unless forced (hire, fall).
+func say(m: Dictionary, kind: String, force := false) -> void:
+	if not force and _say_cd > 0.0:
+		return
+	_say_cd = 25.0
+	# one bubble on screen at a time
+	for o in M:
+		o["say_t"] = 0.0
+	var l: Array = SAY[kind].pick_random()
+	m["say"] = L(l[0], l[1], l[2])
+	m["say_t"] = 2.6
+
+
+func role_n(r: String) -> int:
+	return mates.filter(func(x): return x["r"] == r).size()
+
+
+func trio(r: String) -> bool:
+	return role_n(r) >= 3
+
+
+func trio_name(r: String) -> String:
+	match r:
+		"war": return L("방패벽", "Shield wall", "盾墙")
+		"arc": return L("일제 사격", "Volley", "齐射")
+	return L("성역", "Sanctuary", "圣域")
+
+
+func trio_desc(r: String) -> String:
+	match r:
+		"war": return L("전사 3명: 나와 동료가 받는 피해 −20%", "3 warriors: you and companions take −20% damage", "3名战士：你和同伴受到的伤害−20%")
+		"arc": return L("궁수 3명: 밤마다 5초에 한 번 화살비", "3 archers: an arrow rain every 5 s at night", "3名弓手：夜晚每5秒一次箭雨")
+	return L("치유사 3명: 치유사의 회복 ×2", "3 healers: healers' healing ×2", "3名治疗师：治疗师的回复×2")
+
+
+## Player.hurt: the warriors' shield wall.
+func hurt_mul() -> float:
+	return 0.8 if trio("war") else 1.0
+
+
+## Dawn: one more round together; a companion that reaches 10 becomes a veteran; someone cheers.
+func on_dawn() -> void:
+	for i in mates.size():
+		mates[i]["rd"] = int(mates[i].get("rd", 0)) + 1
+		if int(mates[i]["rd"]) == VET and i < M.size():
+			say(M[i], "vet", true)
+			game.hud.note(mate_name(M[i]) + L(" 베테랑! 공격력·체력 +15%", " is a veteran! +15% ATK and HP", " 成为老兵！攻击·生命+15%"))
+	var up: Array = M.filter(func(m): return m["down"] <= 0.0)
+	if not up.is_empty() and randf() < 0.5:
+		say(up.pick_random(), "win")
 
 
 func _sync() -> void:
@@ -217,6 +306,9 @@ func _sync() -> void:
 		M.resize(mates.size())
 	for i in mates.size():
 		var r: String = mates[i]["r"]
+		if not mates[i].has("nm"):
+			mates[i]["nm"] = _free_name()
+			mates[i]["rd"] = int(mates[i].get("rd", 0))
 		if i >= M.size() or M[i]["r"] != r:
 			var m := {"r": r, "pos": p.position + Vector2(randf() - 0.5, randf() - 0.5) * 50.0, "cd": randf(), "face": 0.0, "i": i,
 				"hp": -1.0, "max": 1.0, "down": 0.0, "hurt": 0.0, "atk": 0.0, "mv": false}
@@ -232,11 +324,11 @@ func mate_tier() -> int:
 
 
 func _atk(m: Dictionary) -> float:
-	return game.player.attack_power() * {"war": 0.55, "arc": 0.5, "heal": 0.22}[m["r"]] * (1.0 + 0.2 * (mlv - 1)) * (1.0 + game.cls.summ())
+	return game.player.attack_power() * {"war": 0.55, "arc": 0.5, "heal": 0.22}[m["r"]] * (1.0 + 0.2 * (mlv - 1)) * (1.0 + game.cls.summ()) * (1.15 if vet(m) else 1.0)
 
 
 func _mmax(m: Dictionary) -> float:
-	return roundf(game.player.pmax() * {"war": 1.3, "arc": 0.6, "heal": 0.7}[m["r"]] * (1.0 + 0.2 * (mlv - 1)))
+	return roundf(game.player.pmax() * {"war": 1.3, "arc": 0.6, "heal": 0.7}[m["r"]] * (1.0 + 0.2 * (mlv - 1)) * (1.15 if vet(m) else 1.0))
 
 
 func _post(m: Dictionary) -> Vector2:
@@ -250,13 +342,14 @@ func _post(m: Dictionary) -> Vector2:
 func _hurt(m: Dictionary, d: float) -> void:
 	if m["down"] > 0.0:
 		return
-	m["hp"] -= d
+	m["hp"] -= d * hurt_mul()
 	m["hurt"] = 0.15
 	if m["hp"] <= 0.0:
 		m["hp"] = 0.0
 		m["down"] = MATE_DOWN
 		game.fx.burst(m["pos"], Color("#c0c0c0"), 10)
-		game.toast(role_name(m["r"]) + L(" 쓰러짐 (25초)", " down (25s)", " 倒下（25秒）"), 2.0)
+		say(m, "fall", true)
+		game.hud.note(mate_name(m) + L(" 쓰러짐 (25초)", " down (25s)", " 倒下（25秒）"))
 
 
 func revive_all() -> void:
@@ -277,7 +370,12 @@ func _mates_tick(dt: float) -> void:
 	var p: Player = game.player
 	var night: bool = game.director.phase == "night"
 	var c: Campfire = game.core
+	_say_cd = maxf(0.0, _say_cd - dt)
+	if _top != null:
+		_top.queue_redraw()
 	for m in M:
+		if m.get("say_t", 0.0) > 0.0:
+			m["say_t"] -= dt
 		var mx := _mmax(m)
 		if m["hp"] < 0.0:
 			m["hp"] = mx
@@ -305,7 +403,13 @@ func _mates_tick(dt: float) -> void:
 			if e.mcd <= 0.0:
 				e.mcd = float(e.st.get("cd", 1)) * 1.1
 				_hurt(best, float(e.st.get("dmg", 5)) * e.m * 0.9)
-	var hm := 1.0 + 0.15 * (mlv - 1)
+	var hm := (1.0 + 0.15 * (mlv - 1)) * (2.0 if trio("heal") else 1.0)
+	# three archers: an arrow rain on the thickest spot near the fire, every 5 s at night
+	if night and trio("arc"):
+		_volley_t -= dt
+		if _volley_t <= 0.0:
+			_volley_t = 5.0
+			_volley(live)
 	for m in M:
 		if m["down"] > 0.0:
 			m["down"] -= dt
@@ -830,6 +934,33 @@ func _motion(m: Dictionary, dt: float) -> void:
 	mo.step(m["pos"], dt, -dir, 170.0, game.fx if int(m.get("i", 0)) < 2 else null, float(m.get("i", 0)) * 1.7)
 
 
+func _volley(live: Array) -> void:
+	var best: Enemy = null
+	var bn := 0
+	for e in live:
+		if e.wild or e.position.distance_to(core_pos()) > 9.0 * T:
+			continue
+		var n := 0
+		for o in live:
+			if o.position.distance_to(e.position) < 2.2 * T:
+				n += 1
+		if n > bn:
+			bn = n
+			best = e
+	if best == null:
+		return
+	var at := best.position
+	var arc: Array = M.filter(func(m): return m["r"] == "arc")
+	var dm: float = _atk(arc[0]) * 1.2 if not arc.is_empty() else game.player.attack_power() * 0.5
+	for k in 8:
+		var x := at + Vector2.from_angle(randf() * TAU) * randf() * 2.0 * T
+		game.fx.thrust(x + Vector2(0, -80), PI / 2.0, 80, 0.2)
+	for e in live:
+		if is_instance_valid(e) and not e.dead and e.position.distance_to(at) < 2.2 * T + e.r:
+			e.hit(dm)
+	game.sfx.play("shoot", at)
+
+
 func _draw_mate(m: Dictionary, now: int) -> void:
 	var tr := 1 if m.get("npc", false) else mate_tier()
 	var im := SpriteArt.tex("mate/%s_%d" % [m["r"], tr])
@@ -843,6 +974,7 @@ func _draw_mate(m: Dictionary, now: int) -> void:
 			draw_set_transform(Vector2.ZERO)
 		var f := ThemeDB.fallback_font
 		draw_string(f, mp + Vector2(-10, -14), "%ds" % ceili(m["down"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e8e0d0"))
+		_draw_say(m, mp, 20.0)
 		return
 	if not m.has("mo"):
 		m["mo"] = Motion.new()
@@ -856,10 +988,42 @@ func _draw_mate(m: Dictionary, now: int) -> void:
 		draw_set_transform(mp + Vector2(lx, 13.0) + mo.off, mo.rot - dir * hk * 0.15, Vector2(mo.sx, mo.sy))
 		draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, Color(2, 2, 2) if m["hurt"] > 0.0 else Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
+	var f2 := ThemeDB.fallback_font
+	if not m.get("npc", false) and vet(m):
+		draw_string(f2, mp + Vector2(-4, -h + 6.0), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffd27a"))
+	_draw_say(m, mp, h)
 	if not m.get("npc", false) and m["max"] > 0.0 and m["hp"] < m["max"]:
 		var y := mp.y - h + 10.0
 		draw_rect(Rect2(mp.x - 12, y, 24, 4), Color(0, 0, 0, 0.55))
 		draw_rect(Rect2(mp.x - 11, y + 1, 22.0 * clampf(m["hp"] / m["max"], 0.0, 1.0), 2), Color("#5ad06a"))
+
+
+## The speech bubble: "Name: line" on a white strip over the head, drawn on a layer above everyone (_top).
+var _top: Node2D
+
+
+func _draw_say(m: Dictionary, mp: Vector2, h: float) -> void:
+	if m.get("say_t", 0.0) <= 0.0 or m.get("npc", false):
+		return
+	m["say_at"] = Vector2(mp.x, mp.y - h - 12.0)
+	if _top == null:
+		_top = Node2D.new()
+		_top.z_index = 100
+		_top.draw.connect(_draw_top)
+		add_child(_top)
+	_top.queue_redraw()
+
+
+func _draw_top() -> void:
+	var f2 := ThemeDB.fallback_font
+	for m in M:
+		if m.get("say_t", 0.0) <= 0.0 or not m.has("say_at"):
+			continue
+		var at: Vector2 = m["say_at"]
+		var tx: String = mate_name(m) + ": " + str(m["say"])
+		var tw := f2.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		_top.draw_rect(Rect2(at.x - tw / 2.0 - 6.0, at.y - 13.0, tw + 12.0, 18.0), Color(1, 1, 1, 0.9))
+		_top.draw_string(f2, Vector2(at.x - tw / 2.0, at.y), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#2a2418"))
 
 
 func _ell(c: Vector2, rx: float, ry: float, col: Color) -> void:

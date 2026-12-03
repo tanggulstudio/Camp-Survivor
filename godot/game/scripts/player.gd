@@ -203,7 +203,7 @@ func hurt(d: float) -> void:
 	if dead > 0.0:
 		return
 	hurt_t = 0.14
-	d *= game.cls.hurt_mul()
+	d *= game.cls.hurt_mul() * game.days.hurt_mul()
 	d *= 100.0 / (100.0 + pdef() * 8.0) * (1.0 - game.gear.sum("dr"))
 	hp -= d
 	game.relics.on_hurt(d)

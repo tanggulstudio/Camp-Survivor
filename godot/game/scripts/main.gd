@@ -132,6 +132,7 @@ var _risky_arg := false
 var _event_test := false
 var _ach_test := false
 var _codex_tab := ""
+var _mates_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -366,6 +367,8 @@ func _start(c: String) -> void:
 		_event_check()
 	if _ach_test:
 		_ach_check()
+	if _mates_test:
+		_mates_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -526,6 +529,10 @@ func _parse_args() -> void:
 			_zoo = true
 		elif a.begins_with("--codex-tab="):
 			_codex_tab = a.trim_prefix("--codex-tab=")
+		elif a == "--mates-test":
+			_mates_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--ach-test":
 			_ach_test = true
 			if _class_arg == "":
@@ -2143,6 +2150,39 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --mates-test: names and a hire bubble, three of each role (shield wall, volley, sanctuary), a veteran after
+## 10 dawns, a fall bubble; a screenshot with bubbles.
+func _mates_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	days.town = 5
+	for r in ["war", "war", "war", "arc", "arc", "arc"]:
+		days.mate_add(r)
+	await get_tree().create_timer(0.4).timeout
+	if _shotdir != "":
+		await _snap("mates_hire")
+	var names := []
+	for m in days.M:
+		names.append(days.mate_name(m))
+	var h0 := player.hp
+	player.hurt(10.0)
+	print("[mates] names=%s shield=%s hurt=%.1f volley=%s heal=%s" % [names, days.trio("war"), h0 - player.hp, days.trio("arc"), days.trio("heal")])
+	for k in 10:
+		days.on_dawn()
+	print("[mates] vet=%s atk=%.0f" % [days.vet(days.M[0]), days._atk(days.M[0])])
+	director.start_night()
+	await get_tree().create_timer(0.5).timeout
+	for k in 6:
+		make_enemy("goblin", core.position + Vector2(4.0 * WorldMap.T, 0) + Vector2.from_angle(k) * 20.0)
+	var k0 := kills
+	await get_tree().create_timer(6.0).timeout
+	days._hurt(days.M[1], 1e9)
+	await get_tree().create_timer(0.2).timeout
+	if _shotdir != "":
+		await _snap("mates_fall")
+	print("[mates] night kills=%d fall_say=%s errors=%d" % [kills - k0, days.M[1].get("say", ""), Data.errors.size()])
+	get_tree().quit()
 
 
 ## --ach-test: counters pushed past several goals, the unlocks and colour rewards checked, a title worn

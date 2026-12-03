@@ -442,6 +442,7 @@ func _dawn() -> void:
 	var r := day
 	var g0: int = game.gold
 	game.cls.on_dawn(r, core_n)
+	game.days.on_dawn()
 	var rew := Rules.round_reward(r)
 	# Midas Deal: no interest at all
 	var intr := 0 if game.nights.aug_n("midas") > 0 else Rules.interest(game.gold, r, game.cls.interest_mul())
