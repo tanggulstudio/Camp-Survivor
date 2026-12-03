@@ -332,7 +332,7 @@ func _resume(rs: Dictionary, pend: Dictionary) -> void:
 			"篝火熄灭了……但一颗余烬重新燃起。回到了第%d回合的早晨（剩余命数 %d）。获得的装备保留" % [director.day, lives]), 0.6, 5.2)
 	else:
 		toast_later(Data.L3("라운드 %d 아침부터 이어서 해요" % director.day, "Carrying on from the morning of round %d" % director.day, "从第%d回合早晨继续" % director.day), 0.4, 3.2)
-	if director.day > 1:
+	if director.day > 1 and nights.aug_due():
 		get_tree().create_timer(1.4, false).timeout.connect(func():
 			if director.phase == "day":
 				nights.open_aug())

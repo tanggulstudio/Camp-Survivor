@@ -22,6 +22,10 @@ const PITY_L := 40
 const MAX_LV := 5
 const SLOT_COST := [60, 150]
 const RCOL := {"c": Color("#c3ccd5"), "r": Color("#4aa8ff"), "l": Color("#ffc23a")}
+## nights.js: the pick of 3 comes only after every 5th round (the boss rounds), so each card is stronger:
+## ×AUG_X to its effect and +1 to counts (augM / augQ)
+const AUG_EVERY := 5
+const AUG_X := 1.75
 ## in-run pick of 3: rarer cards come up a little less often
 const OFFER_W := {"c": 1.0, "r": 0.75, "l": 0.4}
 
@@ -114,11 +118,11 @@ func lv(id: String) -> int:
 
 
 func m(id: String) -> float:
-	return 1.0 + 0.15 * (maxi(1, lv(id)) - 1)
+	return (1.0 + 0.15 * (maxi(1, lv(id)) - 1)) * AUG_X
 
 
 func q(id: String) -> int:
-	return 1 + (maxi(1, lv(id)) - 1) / 2
+	return 2 + (maxi(1, lv(id)) - 1) / 2
 
 
 func ok(a: Dictionary) -> bool:
@@ -148,8 +152,8 @@ static func _f2(x: float) -> String:
 ## The card's effect at a codex level (web gacha.js augDesc).
 func desc(a: Dictionary, at := 0) -> String:
 	var L := maxi(1, at if at > 0 else lv(a["id"]))
-	var M := 1.0 + 0.15 * (L - 1)
-	var Q := 1 + (L - 1) / 2
+	var M := (1.0 + 0.15 * (L - 1)) * AUG_X
+	var Q := 2 + (L - 1) / 2
 	var t: Array
 	match a["id"]:
 		"atk": t = ["공격력 +{v}%", "ATK +{v}%", "攻击+{v}%", _f(12 * M)]

@@ -319,7 +319,7 @@ func _render_draw() -> void:
 		b.pressed.connect(func(): _do_draw(nn))
 		row.add_child(b)
 	_body.add_child(row)
-	_body.add_child(_lbl(Data.L3("새 카드는 도감에 해금돼 판 중 강화 3택1에 나와요. 이미 있는 카드는 조각 1개가 되고, 조각이 모이면 레벨업(레벨×2개, 최대 Lv 5, 레벨마다 효과 +15%%). 일반 카드는 처음부터 모두 해금돼 있어요. 불씨는 게임 안에서만 벌고 써요. 실제 돈으로 사거나 파는 방법은 없어요. 지금까지 %d회 뽑았어요.",
+	_body.add_child(_lbl(Data.L3("새 카드는 도감에 해금돼 판 중 강화 3택1(5라운드마다)에 나와요. 이미 있는 카드는 조각 1개가 되고, 조각이 모이면 레벨업(레벨×2개, 최대 Lv 5, 레벨마다 효과 +15%%). 일반 카드는 처음부터 모두 해금돼 있어요. 불씨는 게임 안에서만 벌고 써요. 실제 돈으로 사거나 파는 방법은 없어요. 지금까지 %d회 뽑았어요.",
 		"New cards unlock in the codex and can appear in the in-run pick of 3. Duplicates become 1 shard; shards level a card up (level×2 shards, max Lv 5, +15%% effect per level). Common cards are unlocked from the start. Embers are earned and spent only in the game. There is no way to buy or sell them for real money. Draws so far: %d.",
 		"新卡会在图鉴中解锁，并出现在局内三选一强化中。重复的卡变为1个碎片，碎片集满即升级（等级×2个，最高Lv5，每级效果+15%%）。普通卡一开始就全部解锁。余烬只能在游戏中获得和使用，无法用真实货币购买或出售。累计抽取%d次。") % Meta.pulls, 12, DIM, HORIZONTAL_ALIGNMENT_LEFT))
 

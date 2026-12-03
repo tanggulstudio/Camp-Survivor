@@ -300,9 +300,10 @@ func client_dawn(r: int, held: bool) -> void:
 		game.nights.extra_aug += 1
 	game.ach.coop_dawns += 1
 	game.save_hero()
-	game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
-		if phase == "day" and game.net.is_client():
-			game.nights.open_aug())
+	if game.nights.aug_due():
+		game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
+			if phase == "day" and game.net.is_client():
+				game.nights.open_aug())
 
 
 func _sort_q() -> void:
@@ -449,9 +450,12 @@ func _dawn() -> void:
 	var extra := 0 if game.nights.aug_n("midas") > 0 else roundi(g0 * game.nights.irate)
 	if extra > 0:
 		game.gold += extra
-	game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
-		if phase == "day":
-			game.nights.open_aug())
+	if game.nights.aug_due():
+		game.get_tree().create_timer(1.4, false, false, true).timeout.connect(func():
+			if phase == "day":
+				game.nights.open_aug())
+	else:
+		game.nights.aug_wait_toast()
 
 	if r == Rules.DWIN and not won:
 		won = true
