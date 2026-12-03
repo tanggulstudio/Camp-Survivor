@@ -400,7 +400,9 @@ func _flow_target(w: WorldMap, kp: Vector2) -> Vector2:
 
 
 func _process(_dt: float) -> void:
-	queue_redraw()
+	# only redraw what is on screen (plus a margin): off-screen monsters keep their last picture for free
+	if game == null or game.on_screen(position, 120.0):
+		queue_redraw()
 
 
 const COL := {

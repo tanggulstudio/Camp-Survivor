@@ -120,6 +120,7 @@ var _altar_test := false
 var _days_test := false
 var _ui_test := false
 var _classes_test := false
+var _save_test := false
 var _zoo := false
 var _scroll_test := false
 var _econ_test := false
@@ -139,6 +140,9 @@ var _client_kill := false       # on_client_kill: the world-side parts belong to
 var _wait_n := 0
 var _hold := 6.0
 var _lead := Vector2.ZERO
+var _bot_step := ""
+var _bot_step_day := 0
+var view_rect := Rect2()        # the world area on screen this frame (drawing skips what is outside)
 
 
 func _ready() -> void:
@@ -286,6 +290,8 @@ func _start(c: String) -> void:
 		_ui_check()
 	if _classes_test:
 		_classes_check()
+	if _save_test:
+		_save_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -441,6 +447,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--save-test":
+			_save_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--classes-test":
 			_classes_test = true
 			if _class_arg == "":
@@ -557,6 +567,8 @@ func _process(dt: float) -> void:
 	if build.open:
 		build.aim = world.cell_of(get_global_mouse_position()) if build.mouse_aim and not Controls.touch_mode else build.front_cell()
 	_follow(dt)
+	var vs := get_viewport().get_visible_rect().size / cam.zoom
+	view_rect = Rect2(cam.get_screen_center_position() - vs / 2.0, vs)
 	if _over_t > 0.0:
 		_over_t -= dt
 		if _over_t <= 0.0:
@@ -897,6 +909,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 
 # ---------- economy ----------
+
+func on_screen(p: Vector2, margin := 64.0) -> bool:
+	return view_rect.size == Vector2.ZERO or view_rect.grow(margin).has_point(p)
+
 
 func add_gold(n: int, at: Vector2) -> void:
 	if n <= 0:
@@ -1462,6 +1478,40 @@ func _spend() -> void:
 			break
 	if cls.can_promote(cls.cls):
 		cls.promote()
+	if _rounds < 10:
+		return
+	# long balance runs: a trial step counts as done one day after it starts (a player does it by day),
+	# the future self is beaten the day it shows up
+	if not days.pq.is_empty():
+		var key := "%d_%d" % [days.pq["t"], days.pq["step"]]
+		if _bot_step != key:
+			_bot_step = key
+			_bot_step_day = director.day
+		elif director.day > _bot_step_day:
+			days.pq["base"] = -100000
+			tower.best = maxi(tower.best, 99)
+			cls.pq_check()
+			if days.trial_e != null and is_instance_valid(days.trial_e):
+				days.trial_e.hit(1e12)
+		if cls.can_promote(cls.cls):
+			cls.promote()
+	# long balance runs: spend like a careful player (weapon, gear, companions, camp), keeping 60 G spare
+	var wo := gear.weapon_offer()
+	if not wo.is_empty() and gold >= int(wo[1]) + 60:
+		gear.buy(wo[0], int(wo[1]))
+	for sl in ["body", "head", "hands", "feet", "neck", "acc"]:
+		var id := gear.best_buy(sl)
+		if id != "" and gold >= gear.buy_price(id) + 60:
+			gear.buy(id, gear.buy_price(id))
+	for k in ["mate_war", "mate_heal", "mate_arc", "mate_war", "mate_arc", "mate_heal"]:
+		for o in shops.items("inn"):
+			if o["k"] == k and not o.get("off", false) and gold >= int(o["g"]) + 60:
+				shops.buy("inn", k)
+	for k in [["altar", "town"], ["inn", "mtrain"], ["altar", "bless"]]:
+		for o in shops.items(k[0]):
+			if o["k"] == k[1] and not o.get("off", false) and gold >= int(o["g"]) + 150:
+				shops.buy(k[0], k[1])
+	print("[spend] day=%d gold=%d wt=%d mates=%d mlv=%d town=%d lvl=%d tier=%d" % [director.day, gold, cls.wt, days.mates.size(), days.mlv, days.town, player.lvl, cls.tier])
 
 
 func _hunt_target() -> Enemy:
@@ -1979,6 +2029,27 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --save-test: two morning saves, then the newest run.cfg is broken on purpose; Continue must still find the
+## run (from run.cfg.bak). Cleans up after itself.
+func _save_check() -> void:
+	await get_tree().create_timer(0.3).timeout
+	RunSave.save(self)
+	director.day = 2
+	RunSave.save(self)
+	var bak := FileAccess.file_exists(Store.RUN + ".bak")
+	var fa := FileAccess.open(Store.RUN, FileAccess.WRITE)
+	fa.store_string("[run]
+day=2
+cls=\"warrior\"
+[[[ broken")
+	fa.close()
+	var r := RunSave.read()
+	print("[save] bak=%s recovered=%s day=%s cls=%s" % [bak, Store.recovered, r.get("day", "-"), r.get("cls", "-")])
+	RunSave.clear()
+	print("[save] cleared: run=%s bak=%s" % [FileAccess.file_exists(Store.RUN), FileAccess.file_exists(Store.RUN + ".bak")])
+	get_tree().quit()
 
 
 ## --classes-test: every class from tier 1 to 3 through the promotion trial, every skill cast near a pack of

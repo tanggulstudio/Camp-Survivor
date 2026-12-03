@@ -17,9 +17,13 @@ func _ready() -> void:
 	material = m
 
 
+## Phones keep fewer particles (220 instead of 400); off-screen ones are not drawn.
+var cap := 220 if Controls.is_mobile() else 400
+
+
 func burst(at: Vector2, col: Color, n: int) -> void:
 	for k in n:
-		if _parts.size() > 400:
+		if _parts.size() > cap:
 			_parts.pop_front()
 		var a := randf() * TAU
 		var v := 30.0 + randf() * 90.0
@@ -31,6 +35,8 @@ func smoke(at: Vector2, n: int, col := Color(0.78, 0.75, 0.67)) -> void:
 		if _parts.size() > 400:
 			_parts.pop_front()
 		var a := randf() * TAU
+		if _parts.size() > cap:
+			_parts.pop_front()
 		var v := 10.0 + randf() * 30.0
 		_parts.append({"k": "s", "p": at + Vector2.from_angle(a) * 6.0, "v": Vector2.from_angle(a) * v + Vector2(0, -12),
 			"c": col, "t": 0.0, "life": 0.5 + randf() * 0.4, "r": 5.0 + randf() * 5.0})
@@ -136,7 +142,11 @@ func step(dt: float) -> void:
 
 
 func _draw() -> void:
+	var g := get_parent()
+	var vr: Rect2 = g.view_rect.grow(40.0) if g != null and "view_rect" in g and g.view_rect.size != Vector2.ZERO else Rect2(-1e9, -1e9, 2e9, 2e9)
 	for f in _parts:
+		if not vr.has_point(f["p"]):
+			continue
 		var a: float = 1.0 - f["t"] / f["life"]
 		var c: Color = f["c"]
 		if f["k"] == "p":

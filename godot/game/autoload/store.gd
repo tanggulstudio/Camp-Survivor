@@ -7,6 +7,7 @@
 ##   meta.cfg      embers, the augment codex (cards, levels, shards), draw pity counters, starting augments,
 ##                 "first time" rewards, Ember Altar levels, round 100 cleared (web csd-meta-v1, autoload/meta.gd)
 ##   run.cfg       the run in progress as of this morning, for Continue and lives (web csd-save-v1 / -am, RunSave)
+##   <file>.bak    the save before the last one of each file above, used when the newest can't be read
 ## With Steam running, the same files are copied to Steam Cloud (SteamLink) and pulled back when the device has none.
 ## "Delete my data" (Settings) calls wipe_all(): every file under user:// and the Steam Cloud copies.
 extends Node
@@ -40,16 +41,45 @@ func _ready() -> void:
 						print("[store] restored %s from Steam Cloud" % f.get_file())
 
 
+## Safe saving: each file is written to <file>.tmp first and read back; only then the old file becomes
+## <file>.bak (the save before) and the new one takes its place. If a file can't be read (cut off by a crash or
+## a full disk), load_cfg quietly falls back to the .bak copy.
+var recovered: Array[String] = []    # files that came back from their .bak this session
+
+
 func load_cfg(path: String) -> ConfigFile:
 	var c := ConfigFile.new()
-	if c.load(path) != OK:
-		return null
-	return c
+	if FileAccess.file_exists(path) and c.load(path) == OK:
+		return c
+	var bak := path + ".bak"
+	if FileAccess.file_exists(bak):
+		var b := ConfigFile.new()
+		if b.load(bak) == OK:
+			push_warning("[store] %s could not be read, using the previous save" % path.get_file())
+			recovered.append(path.get_file())
+			return b
+	return null
 
 
 func save_cfg(path: String, c: ConfigFile) -> void:
-	if c.save(path) != OK:
+	var tmp := path + ".tmp"
+	if c.save(tmp) != OK:
 		push_warning("[store] could not write " + path)
+		return
+	var chk := ConfigFile.new()
+	if chk.load(tmp) != OK:
+		push_warning("[store] the new %s did not read back, keeping the old one" % path.get_file())
+		DirAccess.remove_absolute(tmp)
+		return
+	if FileAccess.file_exists(path):
+		var old := ConfigFile.new()
+		# only a good old file becomes the backup (a broken one would replace a good .bak)
+		if old.load(path) == OK:
+			DirAccess.rename_absolute(path, path + ".bak")
+		else:
+			DirAccess.remove_absolute(path)
+	if DirAccess.rename_absolute(tmp, path) != OK:
+		push_warning("[store] could not move the new " + path.get_file() + " in place")
 		return
 	var st := get_node_or_null("/root/SteamLink")
 	if st and st.on:
@@ -62,8 +92,9 @@ func has(path: String) -> bool:
 
 ## One file gone (here and in Steam Cloud): the run save when a run ends.
 func remove(path: String) -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	for f in [path, path + ".bak", path + ".tmp"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
 	var st := get_node_or_null("/root/SteamLink")
 	if st and st.on:
 		st.cloud_delete(path.get_file())
