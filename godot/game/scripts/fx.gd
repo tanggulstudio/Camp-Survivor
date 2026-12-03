@@ -59,6 +59,21 @@ func slash(at: Vector2, a: float, r: float, life: float) -> void:
 	_add({"k": "slash", "p": at, "a": a, "r": r, "life": life})
 
 
+## sprites.js SKILL_FX: a skill's element picture (assets/fx) pops over the drawn effect: it grows quickly and
+## fades (≈0.5 s). The pictures are flat ground discs, so they never rotate. At most 24 at once.
+func spr(at: Vector2, name: String, big: bool) -> void:
+	var n := 0
+	for f in _shapes:
+		if f["k"] == "spr":
+			n += 1
+	if n >= 24:
+		return
+	var t := SpriteArt.tex("fx/" + name)
+	if t == null:
+		return
+	_add({"k": "spr", "p": at, "tex": t, "sz": 140.0 if big else 84.0, "life": 0.6 if big else 0.45})
+
+
 func _add(d: Dictionary) -> void:
 	if _shapes.size() > 160:
 		_shapes.pop_front()
@@ -124,6 +139,13 @@ func _draw() -> void:
 			"thrust":
 				var p: Vector2 = f["p"]
 				draw_line(p, p + Vector2.from_angle(f["a"]) * f["len"], Color(1, 0.96, 0.85, 0.8 * (1.0 - k)), 5.0 * (1.0 - k) + 1.0)
+			"spr":
+				var t: Texture2D = f["tex"]
+				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.35), 3.0)
+				var al := k / 0.12 if k < 0.12 else maxf(0.0, 1.0 - (k - 0.35) / 0.65)
+				var w: float = f["sz"] * (0.5 + 0.65 * e)
+				var h := w * t.get_height() / t.get_width()
+				draw_texture_rect(t, Rect2(f["p"] - Vector2(w, h) / 2.0, Vector2(w, h)), false, Color(1, 1, 1, al))
 			"slash":
 				var a0: float = f["a"] - 1.0 + k * 0.6
 				draw_arc(f["p"], f["r"], a0, a0 + 1.4, 12, Color(1, 1, 0.85, 0.9 * (1.0 - k)), 4.0)

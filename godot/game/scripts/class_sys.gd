@@ -10,6 +10,24 @@ const BASE_CLS := ["warrior", "archer", "engineer", "tamer", "merchant", "berser
 	"priest", "frostmage", "stormcaller", "assassin", "bard"]
 const HID_CLS := ["ember", "shadow", "goldking", "beast"]
 const KEYS := ["R", "T", "C", "V"]
+## sprites.js SKILL_FX: [picture, at the hero ("self") or the aimed spot ("tgt"), 1 = big]
+const SKILL_SPR := {
+	"charge": ["slash", "self"], "skewer": ["slash", "tgt"], "warcry": ["rune", "self", 1], "judgment": ["holy", "tgt", 1],
+	"rain": ["arrows", "tgt", 1], "pierce": ["arrows", "tgt"], "snipe": ["arrows", "tgt"], "arrowstorm": ["arrows", "tgt", 1],
+	"overclock": ["bolt", "self"], "mech": ["fireball", "self", 1], "gobbomb": ["fireball", "tgt"],
+	"coinshot": ["coins", "tgt"], "hire": ["coins", "self"], "bribe": ["coins", "self", 1], "goldrain": ["coins", "self", 1],
+	"midas": ["coins", "self", 1], "treasury": ["coins", "self", 1],
+	"rage": ["firering", "self"], "whirl": ["slash", "self", 1], "bloodlust": ["void", "self"], "ragnarok": ["firering", "self", 1],
+	"wolfform": ["rune", "self"], "bearform": ["rune", "self"], "thornfield": ["poison", "tgt", 1], "dragonform": ["fireball", "self", 1],
+	"summon": ["rune", "self"], "sgolem": ["rune", "self"], "sfairy": ["rune", "self"], "legion": ["void", "self", 1],
+	"heal": ["holy", "self"], "holybolt": ["holy", "tgt"], "sanctuary": ["holy", "self", 1], "divine": ["holy", "self", 1],
+	"iceshard": ["ice", "tgt"], "blizzard": ["frostring", "tgt", 1], "frostnova": ["frostring", "self", 1], "glacier": ["ice", "tgt", 1],
+	"spark": ["bolt", "tgt"], "chainbolt": ["bolt", "tgt"], "thunder": ["bolt", "tgt", 1], "overload": ["bolt", "self", 1],
+	"shadow": ["void", "self"], "venomblade": ["poison", "self"], "smokebomb": ["void", "self", 1], "execute": ["slash", "self", 1],
+	"hymn": ["rune", "self"], "lullaby": ["rune", "self", 1], "march": ["rune", "self"], "encore": ["holy", "self", 1],
+	"fireball": ["fireball", "tgt"], "inferno": ["firering", "self", 1], "emberwall": ["firering", "self", 1], "sunfall": ["fireball", "tgt", 1],
+	"fan": ["slash", "self"], "clone": ["void", "self"], "eclipse": ["void", "self", 1], "packcall": ["rune", "self"],
+	"roar": ["rune", "self", 1], "primal": ["void", "self", 1]}
 const CODEX_M := [25, 100, 300]
 ## Summoner books: familiars by the book's material rank (combat.js updAllies, wTier / gearTier)
 const BOOK_FAM := {"book_w": 1, "book_u": 1, "book_a": 2, "book_e": 2, "book_d": 3, "book_m": 3}
@@ -459,9 +477,15 @@ func cast(n: int) -> void:
 	skm = 1.0 + 0.3 * (tier - 1)
 	stt["skill"] += 1
 	acd[sk] = float(skill(sk)["cd"]) * (1.0 - cdr()) * (1.0 - 0.1 * (tier - 1))
+	var fxs: Array = SKILL_SPR.get(sk, [])
+	var fx_at := p.position + Vector2(0, -8)
+	if not fxs.is_empty() and fxs[1] == "tgt":
+		fx_at = tgt_pt()
 	game.phit = true
 	var left = _cast(sk, p)
 	game.phit = false
+	if left == null and not fxs.is_empty():
+		game.fx.spr(fx_at, fxs[0], fxs.size() > 2)
 	if left != null:
 		acd[sk] = left
 	# Echo: the cooldown may reset at once

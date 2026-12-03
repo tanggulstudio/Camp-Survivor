@@ -1979,6 +1979,10 @@ func _days_check() -> void:
 			hurt += 1
 	print("[days] live mates=%d hurt=%d held=%d" % [days.M.size(), hurt, days.held.size()])
 	await _snap("days_mates")
+	cls.acd.clear()
+	cls.cast(0)
+	await get_tree().create_timer(0.15).timeout
+	await _snap("days_fx")
 	# the contract done by hand
 	if days.dq["k"] == "crates":
 		for c in days.dq["crates"]:
