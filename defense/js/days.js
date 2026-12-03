@@ -93,8 +93,10 @@ function drawMate(m,now){const R=MROLE[m.r],im=clsImg(R.img,Math.min(3,1+Math.fl
   return L2;};}
 
 /* ---------- 2. tonight preview ---------- */
+function affIco(k){return '<img class="affi" src="img/aff/'+k+'.png" alt="">'}
+{const st=document.createElement('style');st.textContent='img.affi{width:18px;height:18px;vertical-align:-4px;margin-right:1px}';document.head.appendChild(st);}
 function tonightHard(){return S&&S.dc&&(S.day%5===0||!!S.dc.aff)}
-function tonightLine(){if(!S||!S.dc)return '';const parts=[];if(S.day%5===0)parts.push(L3('👹 보스 라운드','👹 Boss round','👹 首领回合'));if(S.dc.aff&&AFF[S.dc.aff])parts.push(AFF[S.dc.aff].ic+' '+AFF[S.dc.aff].n);
+function tonightLine(){if(!S||!S.dc)return '';const parts=[];if(S.day%5===0)parts.push(L3('👹 보스 라운드','👹 Boss round','👹 首领回合'));if(S.dc.aff&&AFF[S.dc.aff])parts.push(affIco(S.dc.aff)+' '+AFF[S.dc.aff].n);
   return parts.length?L3('🌙 오늘 밤: ','🌙 Tonight: ','🌙 今晚：')+parts.join(' · ')+L3(' — 잡화점 물약·수리 키트 30% 할인',' — potions and repair kits 30% off',' — 杂货店药水与修理包7折'):L3('🌙 오늘 밤: 평범한 습격','🌙 Tonight: a normal raid','🌙 今晚：普通袭击')}
 
 /* ---------- 1 + 3. daily contract and wanted monster ---------- */
@@ -155,7 +157,7 @@ function dqDraw(now){if(S.tower)return;
 
 /* ---------- HUD, save, load ---------- */
 window.addEventListener('load',()=>{
-  {const _h=hud;hud=function(){_h();if(!S||!S.dc)return;let el=document.getElementById('dq');if(!el){const ev=document.getElementById('ev');if(!ev)return;el=document.createElement('div');el.id='dq';ev.after(el);}
+  {const _h=hud;hud=function(){_h();if(!S||!S.dc)return;{const ev=document.getElementById('ev');if(ev&&S.dc.aff&&AFF[S.dc.aff]){const h0=affIco(S.dc.aff)+' '+AFF[S.dc.aff].n;if(ev.innerHTML!==h0)ev.innerHTML=h0;}}let el=document.getElementById('dq');if(!el){const ev=document.getElementById('ev');if(!ev)return;el=document.createElement('div');el.id='dq';ev.after(el);}
     const L2=[];if(S.phase==='day'){if(DQ)L2.push('<b>📜</b> '+dqText()+(DQ.done?' <span class="ok">✔</span>':''));if(DQ&&DQ.bty)L2.push('🎯 '+L3('현상수배: ','Wanted: ','通缉：')+BTY_N[DQ.bty.t]+(DQ.bty.done?' <span class="ok">✔</span>':''));L2.push(tonightLine());}
     L2.push('🏕️ '+L3('캠프 Lv ','Camp Lv ','营地 Lv ')+townLv()+' · '+L3('동료 ','Companions ','同伴 ')+mates().length+'/'+mateCap());
     const h=L2.join('<br>');if(el.innerHTML!==h)el.innerHTML=h;};}

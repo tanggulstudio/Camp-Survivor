@@ -140,3 +140,4 @@ Steam으로 실행하면 '친구와 함께하기'가 Steam 로비로 바뀌어�
 - 친구는 초대를 수락하거나 친구 목록의 **게임 참가**를 누르면 돼요. 게임이 꺼져 있으면 Steam이 `+connect_lobby`로 켜고, 직업을 고른 뒤 바로 그 방으로 들어가요
 - 연결은 Steam 중계(SteamMultiplayerPeer)로 해서 IP를 주고받지 않아요. 같은 네트워크용 주소 방(ENet)도 그대로 있어요
 - 아직 실제 Steam 계정 두 개로는 시험하지 못했어요(App ID·로그인 필요). 시험: Steam에 로그인한 PC에서 `godot --path godot/game -- --class=warrior --steam-test`(클라우드 왕복·업적 조회·로비 열기를 출력), 그다음 친구 계정 PC에서 초대 수락
+- 디펜스판 밤 규칙 아이콘 7개(`defense/img/aff/`): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
