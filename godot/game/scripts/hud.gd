@@ -32,6 +32,8 @@ var talk_btn: Button
 var build_btn: Button
 var opt_btn: Button
 var net_btn: Button
+var more_btn: Button          # short phone screens: class, bag, settings and speed fold into one Menu button
+var more_open := false
 var net_panel: NetPanel
 var opt_box: PanelContainer      # settings: sound, graphics, shake (M · O · U), language (F2), full screen (F11), delete my data
 var _opt := {}
@@ -115,6 +117,8 @@ func _ready() -> void:
 	opt_btn.pressed.connect(toggle_opts)
 	net_btn = _button()
 	net_btn.pressed.connect(toggle_net)
+	more_btn = _button()
+	more_btn.pressed.connect(func(): more_open = not more_open)
 	_build_opts()
 	tray = BuildTray.new()
 	add_child(tray)
@@ -595,7 +599,7 @@ func refresh() -> void:
 	minimap.position = Vector2(right - mm, 44)
 	var y := 44.0 + mm + 10.0
 	opt_btn.text = Data.L3("설정", "Settings", "设置")
-	net_btn.visible = d.phase != "over"
+	net_btn.visible = d.phase != "over" and not Controls.is_mobile()
 	net_btn.text = Data.L3("함께하기 (J)", "Together (J)", "一起玩 (J)") + (" · %d" % (game.net.names().size()) if game.net.active() else "")
 	fast_btn.visible = not game.net.active()
 	var on_off := func(on: bool) -> String:
@@ -614,8 +618,32 @@ func refresh() -> void:
 	var top := y
 	var x_right := right
 	var y_max := s.y - (TouchUI.BOTTOM + TouchUI.BTN + 8.0 if Controls.touch_mode else 8.0)
+	# not enough room for one column (a phone on its side): fold the rarely used buttons behind "Menu"
+	var fold := Controls.touch_mode and s.y < 600.0 and cls_btn.visible
+	more_btn.visible = fold
+	more_btn.text = Data.L3("메뉴", "Menu", "菜单") + (" ▴" if more_open else " ▾")
+	if fold and not more_open:
+		for b in [fast_btn, cls_btn, bag_btn, opt_btn, net_btn]:
+			b.visible = false
+	if fold:
+		mm = 72.0
+		minimap.size = Vector2(mm, mm)
+		minimap.position = Vector2(right - mm, 40)
+		y = 40.0 + mm + 8.0
+		top = y
 	var col_w := 0.0
-	for b in [talk_btn, night_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
+	# on a phone the buttons are finger-sized (44 px high) and the bomb lives with the skill buttons
+	if Controls.touch_mode:
+		bomb_btn.visible = false
+	for b in [talk_btn, night_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
+		# no keyboard letters on a phone: "직업 (K)" → "직업"
+		if Controls.touch_mode:
+			var rx := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
+			b.text = rx.sub(b.text, "", true)
+			if b.text.begins_with("F · "):
+				b.text = b.text.substr(4)
+		b.custom_minimum_size = Vector2(64, 44) if Controls.touch_mode else Vector2.ZERO
+		b.add_theme_font_size_override("font_size", 15 if Controls.touch_mode else 13)
 		if not b.visible:
 			continue
 		b.size = Vector2.ZERO
@@ -627,7 +655,7 @@ func refresh() -> void:
 		b.position = Vector2(x_right - w, y)
 		col_w = maxf(col_w, w)
 		colw = maxf(colw, right - x_right + w)
-		y += 40.0
+		y += 50.0 if Controls.touch_mode else 40.0
 	if opt_box.visible:
 		# left of the button column, its bottom level with the Settings button
 		opt_box.reset_size()
@@ -850,7 +878,7 @@ func _draw_day_row(at: Vector2) -> void:
 	var x := at.x
 	var items := []
 	if game.director.phase == "day" and not dy.dq.is_empty():
-		var t := "✓" if dy.dq["done"] else dy.dq_text().get_slice(" ", dy.dq_text().get_slice_count(" ") - 1)
+		var t := "✓" if dy.dq["done"] else ("0/1" if dy.dq["k"] == "lord" else dy.dq_text().get_slice(" ", dy.dq_text().get_slice_count(" ") - 1))
 		items.append(["aug/h_scroll", t, Color("#ffd27a")])
 		var b: Dictionary = dy.dq.get("bty", {})
 		if not b.is_empty():

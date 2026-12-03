@@ -158,6 +158,8 @@ func refresh() -> void:
 	if not rs.is_empty():
 		(_btn["cont"] as Button).text = Data.L3("이어하기 · 라운드 %d", "Continue · Round %d", "继续 · 第%d回合") % int(rs["day"])
 	(_btn["net"] as Button).text = Data.L3("친구와 함께하기", "Play with friends", "和朋友一起玩")
+	(_btn["net"] as Button).visible = not Controls.is_mobile()
+	_legal.visible = not Controls.is_mobile()
 	(_btn["altar"] as Button).text = Data.L3("불씨 제단 · %d", "Ember Altar · %d", "余烬祭坛 · %d") % Meta.em
 	var n := Meta.draws_left()
 	(_btn["codex"] as Button).text = Data.L3("증강 도감", "Augment Codex", "增强图鉴") + (Data.L3(" · 뽑기 %d", " · draws %d", " · 可抽%d") % n if n > 0 else "")

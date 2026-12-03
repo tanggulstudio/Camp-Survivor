@@ -16,7 +16,7 @@ const START_DRAG := 14.0
 const JOY_R := 56.0
 const KNOB_R := 20.0
 const KEYS := ["R", "T", "C", "V"]
-const BTN := 52.0          # .ab 52×52
+const BTN := 60.0          # finger-sized (web .ab was 52)
 const GAP := 8.0           # .abil gap
 const RIGHT := 16.0        # .abil right
 const BOTTOM := 98.0       # .abil bottom
@@ -31,6 +31,8 @@ var _held := {}            # button slot -> touch index
 var cooldown: Callable     # slot -> 0..1 of the cooldown left
 var locked: Callable       # slot -> true while the skill is not learned yet
 var blocked: Callable      # true while a menu (pick screen, class panel) takes the touches
+var bombs: Callable        # how many bombs are left (the bomb button shows when > 0)
+signal bomb_pressed()
 
 
 func _process(_dt: float) -> void:
@@ -84,7 +86,10 @@ func _press(id: int, pos: Vector2) -> void:
 	_ptrs[id] = {"p0": pos, "moved": false, "btn": b}
 	if b >= 0:
 		_held[b] = id
-		skill_pressed.emit(b)
+		if b == 4:
+			bomb_pressed.emit()
+		else:
+			skill_pressed.emit(b)
 		get_viewport().set_input_as_handled()
 	queue_redraw()
 
@@ -130,12 +135,23 @@ func button_center(slot: int) -> Vector2:
 	return Vector2(x, size.y - BOTTOM - BTN / 2.0)
 
 
+## The bomb button (slot 4) sits above the rightmost skill button.
+func bomb_center() -> Vector2:
+	return button_center(KEYS.size() - 1) + Vector2(0, -BTN - GAP - 4.0)
+
+
+func has_bomb() -> bool:
+	return bombs.is_valid() and int(bombs.call()) > 0
+
+
 func button_at(pos: Vector2) -> int:
 	if not visible:
 		return -1
 	for i in KEYS.size():
 		if pos.distance_to(button_center(i)) <= BTN / 2.0 + 4.0:
 			return i
+	if has_bomb() and pos.distance_to(bomb_center()) <= BTN * 0.42 + 4.0:
+		return 4
 	return -1
 
 
@@ -157,6 +173,19 @@ func _draw() -> void:
 		var s := font.get_string_size(KEYS[i], HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
 		draw_string(font, c + Vector2(-s.x / 2.0, 6.0), KEYS[i], HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color(INK, 0.3 if off else 0.85))
 
+	if has_bomb():
+		var c := bomb_center()
+		var r := BTN * 0.42
+		draw_circle(c, r, PANEL.lightened(0.25) if _held.has(4) else PANEL)
+		draw_arc(c, r, 0.0, TAU, 36, Color("#ff9a5a"), 1.5, true)
+		var t := "X %d" % int(bombs.call())
+		var ts := font.get_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, -1, 14)
+		draw_string(font, c + Vector2(-ts.x / 2.0, 5.0), t, HORIZONTAL_ALIGNMENT_CENTER, -1, 14, Color("#ffd2a0"))
+	# the joystick: a faint ring bottom-left shows where to steer; a finger anywhere on the left side brings it there
+	if _joy_id < 0:
+		var home := Vector2(24.0 + JOY_R, size.y - BOTTOM - JOY_R + BTN / 2.0)
+		draw_arc(home, JOY_R, 0.0, TAU, 48, Color(INK, 0.18), 2.0, true)
+		draw_circle(home, KNOB_R, Color(INK, 0.15))
 	if _joy_id >= 0:
 		draw_arc(_joy_base, JOY_R, 0.0, TAU, 48, Color(INK, 0.5), 2.0, true)
 		draw_circle(_joy_base + Controls.touch_vec * JOY_R, KNOB_R, Color(INK, 0.75))

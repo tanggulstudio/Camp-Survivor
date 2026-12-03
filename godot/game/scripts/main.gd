@@ -206,6 +206,8 @@ func _ready() -> void:
 	touch_ui.cooldown = func(slot): return cls.cd_frac(slot)
 	touch_ui.locked = func(slot): return not cls.skill_open(slot)
 	touch_ui.blocked = func(): return menu_open()
+	touch_ui.bombs = func(): return shops.bombs
+	touch_ui.bomb_pressed.connect(func(): shops.throw_bomb())
 	hud.raise_menus()
 	get_viewport().size_changed.connect(_fit_zoom)
 	_fit_zoom()

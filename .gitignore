@@ -1,3 +1,15 @@
 
 # Godot release builds (exported, not kept in git)
 godot/build/
+
+# Android signing: keys and passwords never go to git (Godot keeps the passwords in .godot/export_credentials.cfg)
+*.keystore
+*.jks
+*.p12
+keystore.properties
+export_credentials.cfg
+# Android build template (installed from the Godot editor) and its outputs
+godot/game/android/
+*.apk
+*.aab
+*.idsig

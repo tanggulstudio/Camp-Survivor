@@ -30,7 +30,16 @@ var touch_vec := Vector2.ZERO
 var touch_mode := false
 
 
+## A phone or tablet: the Android app, or the web build opened on Android / iOS. PC-only and web-only things
+## (play together, the legal link row, Steam) are hidden there.
+static func is_mobile() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
 func _ready() -> void:
+	# phones start in touch mode, so the first screen already shows the touch controls, not the keyboard hints
+	if is_mobile():
+		touch_mode = true
 	for a in KEYS:
 		if not InputMap.has_action(a):
 			InputMap.add_action(a, DEADZONE)
