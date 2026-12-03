@@ -127,6 +127,7 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+var _risky_arg := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -498,6 +499,8 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--risky":
+			_risky_arg = true
 		elif a == "--daily-panel":
 			_daily_panel = true
 		elif a == "--daily":
@@ -981,6 +984,8 @@ func on_screen(p: Vector2, margin := 64.0) -> bool:
 func add_gold(n: int, at: Vector2) -> void:
 	if n <= 0:
 		return
+	if director.risky_on and director.phase == "night":
+		n *= director.risk_mul()
 	gold += n
 	fx.float_text(at, "+%dG" % n, Color("#ffd23a"))
 	# a few coins fly from where the gold came from into the hero
@@ -1433,6 +1438,8 @@ func _autopilot(dt: float) -> void:
 		elif d.t > _hold and not (d.day == _hunt_day and d.t < 90.0 and _hunt_target() != null) 				and not (d.day == 1 and _wait_n > 0 and net.players() < _wait_n and d.t < 180.0):
 			_spend()
 			_snap("r%d_day" % d.day)
+			# --risky: every night is a risky night
+			d.risky = _risky_arg
 			d.start_night()
 			_auto_t = 0.0
 	elif d.phase == "night":

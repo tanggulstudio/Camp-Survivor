@@ -27,6 +27,11 @@ var plan := {}                # {day, q} rolled each morning so the preview tell
 var spawn_q: Array[Dictionary] = []
 var surge := {}
 var night_ev := ""
+## Risky night (one button by day, off by default): tonight's monsters +40 % HP and +40 % count; the night's
+## gold and the dawn's gold, stones and embers ×2 (×3 on boss rounds). Turns itself off at dawn.
+var risky := false
+var risky_on := false
+const RISK := 1.4
 var blood := false            # blood moon (×1.5 monsters)
 var prog := 0
 var warned := false
@@ -188,6 +193,10 @@ func start_night() -> void:
 	var d := day
 	var howl := d % 7 == 0
 	var n := Rules.night_count(d, blood, Meta.dif()["cnt"], game.nights.mods_enemy)
+	risky_on = risky
+	if risky_on:
+		n = roundi(n * RISK)
+		game.hud.note(Data.L3("위험한 밤! 적이 더 많고 세지만 보상 ×%d", "Risky night! More, tougher foes; rewards ×%d", "危险之夜！敌人更多更强，奖励×%d") % risk_mul())
 	var q := _plan_queue(n)
 	var win := Rules.spawn_window(n)
 	spawn_q.clear()
@@ -421,6 +430,12 @@ func _spawn(q: Dictionary) -> void:
 		e.set_max(e.hp * 3.0)
 		e.m *= 1.4
 	game.cls.adjust_boss(e, day)
+	if risky_on:
+		e.set_max(e.max_hp * RISK)
+
+
+func risk_mul() -> int:
+	return 3 if day % 5 == 0 else 2
 
 
 func _dawn() -> void:
@@ -431,6 +446,14 @@ func _dawn() -> void:
 	# Midas Deal: no interest at all
 	var intr := 0 if game.nights.aug_n("midas") > 0 else Rules.interest(game.gold, r, game.cls.interest_mul())
 	var es := Rules.dawn_stones(r)
+	if risky_on:
+		# a risky night held: the dawn's gold and stones ×2 (×3 after a boss round), and bonus embers
+		rew *= risk_mul()
+		es *= risk_mul()
+		var em: int = game.ember_give(2 if r % 5 != 0 else 5)
+		game.hud.note(Data.L3("위험한 밤을 버텼어요! 보상 ×%d", "Risky night held! Rewards ×%d", "撑过了危险之夜！奖励×%d") % risk_mul() + (Data.L3(" · 불씨 +%d", " · +%d embers", " · 余烬+%d") % em if em > 0 else ""))
+	risky_on = false
+	risky = false
 	game.gold += rew + intr
 	game.estone += es
 	game.player.gain_xp(Rules.dawn_xp(r) * game.xp_mul())

@@ -18,6 +18,7 @@ var card: Control
 var card_hit: Control
 var hint: Label
 var night_btn: Button
+var risk_btn: Button          # risky night on / off (by day)
 var fast_btn: Button
 var toast_lbl: Label
 var banner_title: Label
@@ -101,6 +102,14 @@ func _ready() -> void:
 	banner_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	night_btn = _button()
 	night_btn.pressed.connect(func(): game.director.start_night())
+	risk_btn = _button()
+	risk_btn.pressed.connect(func():
+		var dr: RoundDirector = game.director
+		dr.risky = not dr.risky
+		game.sfx.play("ui")
+		note(Data.L3("오늘 밤: 적 체력·수 +40%%, 보상 ×%d", "Tonight: foes +40%% HP and count, rewards ×%d", "今晚：敌人生命与数量+40%%，奖励×%d") % dr.risk_mul() if dr.risky
+			else Data.L3("평소 밤으로 돌아갔어요", "Back to a normal night", "恢复普通夜晚"))
+		refresh())
 	fast_btn = _button()
 	fast_btn.pressed.connect(func(): game.toggle_fast())
 	cls_btn = _button()
@@ -577,6 +586,9 @@ func refresh() -> void:
 	var right := s.x - 16.0
 	night_btn.visible = d.phase == "day" and game.cls.cls != ""
 	night_btn.text = Data.L3("밤 부르기 (N)", "Call night (N)", "呼唤夜晚 (N)")
+	risk_btn.visible = night_btn.visible and not game.net.is_client()
+	risk_btn.text = (Data.L3("위험한 밤: 켬", "Risky night: on", "危险之夜：开") if d.risky else Data.L3("위험한 밤: 끔", "Risky night: off", "危险之夜：关")) + " ×%d" % d.risk_mul()
+	risk_btn.modulate = Color(1.0, 0.6, 0.5) if d.risky else Color.WHITE
 	fast_btn.text = ">> 2×" if game.fast else "> 1×"
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
@@ -595,6 +607,7 @@ func refresh() -> void:
 	talk_btn.text = "F · " + Shops.shop_name(game.shops.talk)[0] if talk_btn.visible else ""
 	if game.tower.active():
 		night_btn.visible = false
+		risk_btn.visible = false
 	minimap.game = game
 	minimap.visible = game.cls.cls != ""
 	var mm := 120.0 if s.x >= 700.0 else 96.0
@@ -638,7 +651,7 @@ func refresh() -> void:
 	# on a phone the buttons are finger-sized (44 px high) and the bomb lives with the skill buttons
 	if Controls.touch_mode:
 		bomb_btn.visible = false
-	for b in [talk_btn, night_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
+	for b in [talk_btn, night_btn, risk_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
 		# no keyboard letters on a phone: "직업 (K)" → "직업"
 		if Controls.touch_mode:
 			var rx := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
