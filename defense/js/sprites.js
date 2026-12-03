@@ -70,12 +70,12 @@ const SPR_TOWN_H={shop:54,smith:54,gem:54,inn:66,altar:62,tower:86};
 
 /* campfire (the core) */
 {const _dc=drawCoreArt;drawCoreArt=function(x,y,now,f){
-  const im=S&&S.dc&&sprImg('b/core');if(!im)return _dc(x,y,now,f);
-  const w=62,h=w*im.naturalHeight/im.naturalWidth,by=y+14;
+  const lv=typeof townLv==='function'?townLv():1,im=S&&S.dc&&(sprImg('core/'+lv)||sprImg('b/core'));if(!im)return _dc(x,y,now,f);
+  const w=[0,58,74,72,74,80][lv]||62,h=w*im.naturalHeight/im.naturalWidth,by=y+14;
   const g=ctx.createRadialGradient(x,y-4,2,x,y-4,46);g.addColorStop(0,'rgba(255,170,70,'+(.32*f)+')');g.addColorStop(1,'rgba(255,140,50,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-4,46,0,Math.PI*2);ctx.fill();
   ctx.save();ctx.translate(x,by);ctx.scale(1,.97+.03*f);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
-  if(typeof artFlame==='function'){const fh=10+8*f;artFlame(x,y-1,6.5,fh,'#ff8a2a');artFlame(x,y-1,4.4,fh*.75,'#ffc24a');artFlame(x,y-1,2.4,fh*.5,'#fff2b0');}
+  if(typeof artFlame==='function'&&lv<5){const fh=10+8*f;artFlame(x,y-1,6.5,fh,'#ff8a2a');artFlame(x,y-1,4.4,fh*.75,'#ffc24a');artFlame(x,y-1,2.4,fh*.5,'#fff2b0');}
 };}
 
 /* shop icons: swap the emoji in shop lists for the illustrated icons */
@@ -115,4 +115,4 @@ function fxSprDraw(f){const im=sprImg(f.im);if(!im)return;const u=Math.min(1,f.t
   return r;};}
 
 /* preload so the first night does not pop in */
-window.addEventListener('load',()=>{for(const t of SPR_EN)sprImg('en/'+t);for(const k in SPR_LORD)sprImg('en/'+SPR_LORD[k]);sprImg('en/totem');sprImg('en/thief');for(const k in SPR_TOWN)sprImg(SPR_TOWN[k]);sprImg('b/core');for(const k in SKILL_FX)sprImg('fx/'+SKILL_FX[k][0]);});
+window.addEventListener('load',()=>{for(const t of SPR_EN)sprImg('en/'+t);for(const k in SPR_LORD)sprImg('en/'+SPR_LORD[k]);sprImg('en/totem');sprImg('en/thief');for(const k in SPR_TOWN)sprImg(SPR_TOWN[k]);sprImg('b/core');for(let i=1;i<=5;i++)sprImg('core/'+i);for(const k in SKILL_FX)sprImg('fx/'+SKILL_FX[k][0]);});

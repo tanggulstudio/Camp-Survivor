@@ -22,7 +22,10 @@ function pqRaw(q){const [k]=q,st=dst(),[a,b]=k.split(':');
   if(a==='kill')return b.split(',').reduce((s2,t)=>s2+(st.k[t]||0),0);if(a==='kills')return S.kills;if(a==='lord')return b==='any'?Object.values(st.lord).reduce((x,y)=>x+y,0):(st.lord[b]||0);
   if(a==='gold')return S.gold;if(a==='floor')return S.towerBest||0;if(a==='nocore')return st.nc;return st[a]||0}
 const PQ_ABS={gold:1,floor:1};
-function trialSteps(t){const c=S.dc.cls,i=t-2;return [PQ[c][i],PQ2[c]?PQ2[c][i]:['dq',2+i],['duel',1]]}
+/* counts tuned so every step can be done by day (hunting grounds below help with kill steps) */
+const TRIAL_N={kill:v=>Math.max(15,Math.round(v*.3)),kills:v=>Math.round(v*.2),crit:v=>Math.round(v*.5),skill:v=>Math.round(v*.4),summon:v=>Math.round(v*.5),form:v=>Math.max(5,Math.round(v*.4)),nocore:v=>Math.min(v,3),boss:v=>Math.min(v,2),floor:v=>Math.min(v,8)};
+function trialQ(q){const a=q[0].split(':')[0],f=TRIAL_N[a];return f?[q[0],f(q[1])]:q}
+function trialSteps(t){const c=S.dc.cls,i=t-2;return [trialQ(PQ[c][i]),PQ2[c]?PQ2[c][i]:['dq',2+i],['duel',1]]}
 function trialProg(){const dc=S.dc,tr=dc.pq;if(!tr)return [0,1];const q=trialSteps(tr.t)[tr.step];if(q[0]==='duel')return [tr.won?1:0,1];
   const a=q[0].split(':')[0],v=pqRaw(q)-(PQ_ABS[a]?0:(tr.base||0));return [Math.max(0,Math.min(v,q[1])),q[1]]}
 {const _pt=pqText;pqText=function(q){const [k,n]=q;
@@ -73,3 +76,21 @@ SPR_H.goblin=SPR_H.goblin||4.4;
 window.addEventListener('load',()=>{
   {const _b=buildSave;buildSave=function(){const o=_b();if(S&&S.dc&&o.dfn)o.dfn.pq=S.dc.pq||null;return o;};}
   {const _l=loadGame;loadGame=function(o){TRIAL_E=null;const r=_l(o);if(S&&S.dc&&S.dc.pq)S.dc.pq.won=0;return r;};}});
+
+/* ---------- hunting ground: by day, a pack of the right monsters for kill-type trial steps ---------- */
+const HUNT_K={kill:1,kills:1,crit:1,skill:1,summon:1,form:1};
+let HUNT=null;
+function huntType(q){const [a,b]=q[0].split(':');if(a==='kill'){const ts=b.split(',');return S.day>=25&&ts.includes('snowwolf')?'snowwolf':ts[0];}
+  let pool=BTY_T[0][1];for(const [m,l] of BTY_T)if(S.day>=m)pool=l;return pool[(Math.random()*pool.length)|0]}
+function huntAlive(){return HUNT?HUNT.es.filter(e=>!e.dead&&S.enemies.includes(e)):[]}
+function huntSpawn(q){const s=dqSpot(8,12),t=huntType(q),n=6+Math.min(4,Math.floor(S.day/10));const es=[];
+  for(let k=0;k<n;k++){const a=k/n*Math.PI*2,e=makeWild(t,s.x+Math.cos(a)*40,s.y+Math.sin(a)*40,s.x,s.y);e.hunt=1;es.push(e);}
+  HUNT={es,x:s.x,y:s.y,cd:0};}
+function huntTick(dt){const dc=S.dc;const tr=dc&&dc.pq;const q=tr&&trialSteps(tr.t)[tr.step];
+  const want=q&&HUNT_K[q[0].split(':')[0]]&&S.phase==='day'&&!S.tower;
+  if(!want){if(HUNT&&S.phase!=='day'){for(const e of huntAlive())e.dead=true;S.enemies=S.enemies.filter(e=>!e.hunt);HUNT=null;}return;}
+  if(!HUNT){huntSpawn(q);toast('🏹 '+L3('시련의 사냥터가 열렸어요! 화살표를 따라가세요','A trial hunting ground opened! Follow the arrow','试炼猎场开启了！跟着箭头走'),3200);return;}
+  if(!huntAlive().length){HUNT.cd+=dt;if(HUNT.cd>3)huntSpawn(q);}}
+{const _u=update;update=function(dt){_u(dt);if(running&&S&&S.dc&&!(typeof NC==='function'&&NC()))try{huntTick(dt);}catch(e){console.warn('hunt',e);}};}
+{const _pe=planEdges;planEdges=function(now){_pe(now);try{if(HUNT&&S.phase==='day'){const a=huntAlive();if(a.length){let best=a[0],bd=1e9;for(const e of a){const d=Math.hypot(e.x-S.p.x,e.y-S.p.y);if(d<bd){bd=d;best=e;}}edgeArrow(best.x,best.y,'#c9a6ff',now,1);}}}catch(_){}};}
+window.addEventListener('load',()=>{{const _l=loadGame;loadGame=function(o){HUNT=null;return _l(o);};}{const _sn=startNew;startNew=function(...a){HUNT=null;TRIAL_E=null;return _sn(...a);};}});

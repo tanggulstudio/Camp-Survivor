@@ -73,7 +73,8 @@ function mateTick(dt){if(!S.dc||S.tower)return;if(MATES.length!==mates().length)
     if(m.atk>0)m.atk-=dt;}}
 /* warriors hold enemies: held enemies move at a quarter speed */
 {const _mv=moveE;moveE=function(e,tx,ty,sp,dt){if(e.held>0){e.held-=dt;sp*=.25;}return _mv(e,tx,ty,sp,dt);};}
-function drawMate(m,now){const R=MROLE[m.r],im=clsImg(R.img,Math.min(3,1+Math.floor(((S.dc.mlv||1)-1)/3)));const h=46;
+function mateTier(){return Math.min(3,1+Math.floor(((S.dc.mlv||1)-1)/3))}
+function drawMate(m,now){const R=MROLE[m.r],tr=m.st?1:mateTier(),im=sprImg('mate/'+m.r+'_'+tr)||clsImg(R.img,tr);const h=44+tr*3;
   if(m.down){ctx.save();ctx.globalAlpha=.55;if(im){const w=h*im.naturalWidth/im.naturalHeight;ctx.translate(m.x,m.y+8);ctx.rotate(Math.PI/2*.9);ctx.drawImage(im,-w/2,-h*.6,w*.9,h*.9);}ctx.restore();ctx.font='bold 10px "Gowun Dodum",sans-serif';ctx.textAlign='center';ctx.fillStyle='#e8e0d0';ctx.fillText('💤 '+Math.ceil(m.down)+'s',m.x,m.y-14);ctx.textAlign='left';return;}
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(m.x,m.y+12,10,3.5,0,0,Math.PI*2);ctx.fill();
   if(im){const w=h*im.naturalWidth/im.naturalHeight,bob=m.mv?Math.abs(Math.sin(now/95+m.i))*2:Math.sin(now/600+m.i)*.6,dir=Math.cos(m.face||0)<0?-1:1;
@@ -93,8 +94,10 @@ function drawMate(m,now){const R=MROLE[m.r],im=clsImg(R.img,Math.min(3,1+Math.fl
   return L2;};}
 
 /* ---------- 2. tonight preview ---------- */
+function affIco(k){return '<img class="affi" src="img/aff/'+k+'.png" alt="">'}
+{const st=document.createElement('style');st.textContent='img.affi{width:18px;height:18px;vertical-align:-4px;margin-right:1px}';document.head.appendChild(st);}
 function tonightHard(){return S&&S.dc&&(S.day%5===0||!!S.dc.aff)}
-function tonightLine(){if(!S||!S.dc)return '';const parts=[];if(S.day%5===0)parts.push(L3('👹 보스 라운드','👹 Boss round','👹 首领回合'));if(S.dc.aff&&AFF[S.dc.aff])parts.push(AFF[S.dc.aff].ic+' '+AFF[S.dc.aff].n);
+function tonightLine(){if(!S||!S.dc)return '';const parts=[];if(S.day%5===0)parts.push(L3('👹 보스 라운드','👹 Boss round','👹 首领回合'));if(S.dc.aff&&AFF[S.dc.aff])parts.push(affIco(S.dc.aff)+' '+AFF[S.dc.aff].n);
   return parts.length?L3('🌙 오늘 밤: ','🌙 Tonight: ','🌙 今晚：')+parts.join(' · ')+L3(' — 잡화점 물약·수리 키트 30% 할인',' — potions and repair kits 30% off',' — 杂货店药水与修理包7折'):L3('🌙 오늘 밤: 평범한 습격','🌙 Tonight: a normal raid','🌙 今晚：普通袭击')}
 
 /* ---------- 1 + 3. daily contract and wanted monster ---------- */
@@ -155,9 +158,9 @@ function dqDraw(now){if(S.tower)return;
 
 /* ---------- HUD, save, load ---------- */
 window.addEventListener('load',()=>{
-  {const _h=hud;hud=function(){_h();if(!S||!S.dc)return;let el=document.getElementById('dq');if(!el){const ev=document.getElementById('ev');if(!ev)return;el=document.createElement('div');el.id='dq';ev.after(el);}
-    const L2=[];if(S.phase==='day'){if(DQ)L2.push('<b>📜</b> '+dqText()+(DQ.done?' <span class="ok">✔</span>':''));if(DQ&&DQ.bty)L2.push('🎯 '+L3('현상수배: ','Wanted: ','通缉：')+BTY_N[DQ.bty.t]+(DQ.bty.done?' <span class="ok">✔</span>':''));L2.push(tonightLine());}
-    L2.push('🏕️ '+L3('캠프 Lv ','Camp Lv ','营地 Lv ')+townLv()+' · '+L3('동료 ','Companions ','同伴 ')+mates().length+'/'+mateCap());
+  {const _h=hud;hud=function(){_h();if(!S||!S.dc)return;{const ev=document.getElementById('ev');if(ev&&S.dc.aff&&AFF[S.dc.aff]){const h0=affIco(S.dc.aff)+' '+AFF[S.dc.aff].n;if(ev.innerHTML!==h0)ev.innerHTML=h0;}}let el=document.getElementById('dq');if(!el){const ev=document.getElementById('ev');if(!ev)return;el=document.createElement('div');el.id='dq';ev.after(el);}
+    const L2=[];if(S.phase==='day'){if(DQ)L2.push(hIco('scroll')+dqText().replace(/^\S+ /,'')+(DQ.done?' <span class="ok">✔</span>':''));if(DQ&&DQ.bty)L2.push(hIco('wanted')+L3('현상수배: ','Wanted: ','通缉：')+BTY_N[DQ.bty.t]+(DQ.bty.done?' <span class="ok">✔</span>':''));L2.push(hIco('moon')+tonightLine().replace(/^🌙 /,''));}
+    L2.push(hIco('camp')+L3('캠프 Lv ','Camp Lv ','营地 Lv ')+townLv()+' · '+L3('동료 ','Companions ','同伴 ')+mates().length+'/'+mateCap());
     const h=L2.join('<br>');if(el.innerHTML!==h)el.innerHTML=h;};}
   {const _b=buildSave;buildSave=function(){const o=_b();if(S&&S.dc&&o.dfn){o.dfn.mates=S.dc.mates||[];o.dfn.mlv=S.dc.mlv||1;o.dfn.town=S.dc.town||1;}return o;};}
   {const _l=loadGame;loadGame=function(o){MATES=[];DQ=null;return _l(o);};}
@@ -167,3 +170,14 @@ DSHOP_N.inn[1]=L3('휴식, 동료 고용과 훈련','Rest, hire and train compan
 
 {const _dw=dawn;dawn=function(){_dw();for(const m of MATES){m.down=0;m.hp=m.max||mateMax(m);}};}
 {const _di2=dShopItems;dShopItems=function(){const L2=_di2();if(DSHOP==='inn'){const r=L2.find(x=>x.k==='rest');if(r){const f=r.fn;r.off=r.off&&MATES.every(m=>!m.down&&m.hp>=(m.max||0));r.d=L3('나와 동료의 체력을 모두 채우고, 쓰러진 동료도 일으켜요','Fully heal you and your companions, and revive the fallen','回满你与同伴的生命并扶起倒下的同伴');r.fn=()=>{f();for(const m of MATES){m.down=0;m.hp=m.max||mateMax(m);}};}}return L2;};}
+
+/* ---------- illustrated icons: upgrade cards, codex, HUD ---------- */
+function hIco(k){return '<img class="hico" src="img/aug/h_'+k+'.png" alt=""> '}
+const AUG_IMG='atk hp aspd crit multi bounce splash leech cdr guard summ gold irate stones soul core coreregen ticket deal glass phoenix goldfire echo storm giant midas'.split(' ');
+function augImg(id){return AUG_IMG.includes(id)?'<img class="augi" src="img/aug/'+id+'.png" alt="">':null}
+{const st=document.createElement('style');st.textContent='img.hico{width:16px;height:16px;vertical-align:-3px;border-radius:3px}img.augi{width:44px;height:44px;border-radius:8px;display:block;margin:0 auto}.gxc img.augi,.gxf img.augi{width:40px;height:40px}';document.head.appendChild(st);}
+window.addEventListener('load',()=>{
+  {const _oa=openAug;openAug=function(){_oa();try{for(const b of document.querySelectorAll('#augList [data-aug]')){const h=augImg(b.dataset.aug),pi=b.querySelector('.pi');if(h&&pi)pi.innerHTML=h;}}catch(_){}};}
+  if(typeof gxCard==='function'){const _gc=gxCard;gxCard=function(a,o){const h=_gc(a,o),im=augImg(a.id);return im?h.replace('<span class="gi">'+a.ic+'</span>','<span class="gi">'+im+'</span>'):h;};}
+  if(typeof gxReveal==='function'){const _gr=gxReveal;gxReveal=function(res){_gr(res);try{for(const el of document.querySelectorAll('#gxReveal .gxf[data-i]')){const o=res[+el.dataset.i],im=o&&augImg(o.id),gi=el.querySelector('.gi');if(im&&gi)gi.innerHTML=im;}}catch(_){}};}
+});
