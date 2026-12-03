@@ -131,6 +131,7 @@ var _daily_panel := false
 var _risky_arg := false
 var _event_test := false
 var _ach_test := false
+var _codex_tab := ""
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -265,6 +266,17 @@ func _ready() -> void:
 			_scroll_check()
 	else:
 		hud.open_title()
+		if _codex_tab != "":
+			# --codex-tab=<tab>: the Augment Codex on that tab, a screenshot, quit
+			await get_tree().create_timer(0.4).timeout
+			hud.title.visible = false
+			hud.codex.game = self
+			hud.codex.open()
+			hud.codex.tab = _codex_tab
+			hud.codex.render()
+			await get_tree().create_timer(0.5).timeout
+			await _snap("codex_" + _codex_tab)
+			get_tree().quit()
 		if _daily_panel:
 			# --daily-panel: the title's Today's Challenge panel, a screenshot, quit
 			await get_tree().create_timer(0.4).timeout
@@ -512,6 +524,8 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a.begins_with("--codex-tab="):
+			_codex_tab = a.trim_prefix("--codex-tab=")
 		elif a == "--ach-test":
 			_ach_test = true
 			if _class_arg == "":
@@ -1203,6 +1217,7 @@ func _on_enemy_died(e: Enemy) -> void:
 		days.on_kill(e)
 		relics.on_kill(e)
 		events.on_kill(e)
+		Bestiary.on_kill(self, e)
 	nights.on_kill(e, not _client_kill, true)
 	# classes.js giveTicket: lords and raid bosses 1, awakened bosses 2
 	if e.fb != "" or (e.night_boss and not e.wild) or e.awak:

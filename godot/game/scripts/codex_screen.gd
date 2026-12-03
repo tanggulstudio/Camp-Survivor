@@ -250,7 +250,7 @@ func render() -> void:
 	for b in _tabs.get_children():
 		_tabs.remove_child(b)
 		b.queue_free()
-	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")], ["relic", Data.L3("유물", "Relics", "遗物")]]:
+	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")], ["relic", Data.L3("유물", "Relics", "遗物")], ["mon", Data.L3("몬스터", "Monsters", "怪物")]]:
 		var b := _btn(t[1], 15, tab == t[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.set_meta("tab", t[0])
@@ -268,6 +268,7 @@ func render() -> void:
 		"draw": _render_draw()
 		"codex": _render_codex()
 		"relic": _render_relics()
+		"mon": _render_mon()
 		_: _render_start()
 	_fit_grids()
 	if _focus_after == "tab":
@@ -370,6 +371,43 @@ func _render_relics() -> void:
 			v.add_child(_lbl("???", 14, Color(INK, 0.6)))
 		g.add_child(p)
 	_body.add_child(g)
+
+
+## The monster codex (Bestiary): first kills, with picture and a line or two. Unseen ones are a dark shape.
+func _render_mon() -> void:
+	_body.add_child(_lbl(Data.L3("기록 %d/%d · 처음 쓰러뜨리면 기록돼요. 10마리마다 불씨 10, 모두 채우면 불씨 100",
+		"Recorded %d/%d · written in on the first kill. 10 embers every 10 entries, 100 for the whole book",
+		"已记录 %d/%d · 首次击败时记录。每10种余烬10，全部集齐余烬100") % [Meta.mon.size(), Bestiary.BOOK.size()], 13, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+	for grp in [["b", Data.L3("보스", "Bosses", "首领")], ["l", Data.L3("숲의 군주", "Forest lords", "森林领主")], ["m", Data.L3("몬스터", "Monsters", "怪物")]]:
+		_body.add_child(_lbl(grp[1], 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT))
+		var g := _grid()
+		for k in Bestiary.BOOK:
+			var row: Array = Bestiary.BOOK[k]
+			if row[0] != grp[0]:
+				continue
+			var seen: bool = Meta.mon.has(k)
+			var p := PanelContainer.new()
+			p.add_theme_stylebox_override("panel", _box(Color(0.11, 0.14, 0.12, 0.96), Color(GOLD, 0.5) if seen else Color(INK, 0.15), 2))
+			p.custom_minimum_size = Vector2(170, 150)
+			var v := VBoxContainer.new()
+			v.add_theme_constant_override("separation", 3)
+			p.add_child(v)
+			var tex := SpriteArt.tex(row[1])
+			if tex != null:
+				var tr := TextureRect.new()
+				tr.texture = tex
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tr.custom_minimum_size = Vector2(0, 56)
+				tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if not seen:
+					tr.modulate = Color(0, 0, 0, 0.55)
+				v.add_child(tr)
+			v.add_child(_lbl(Bestiary.name_of(k) if seen else "???", 14, INK if seen else Color(INK, 0.5)))
+			if seen:
+				v.add_child(_lbl(Bestiary.line_of(k), 11, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+			g.add_child(p)
+		_body.add_child(g)
 
 
 func _render_start() -> void:
