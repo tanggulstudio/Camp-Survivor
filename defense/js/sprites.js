@@ -8,6 +8,8 @@ const SPR_LORD={boar:'lord_boar',wolf:'lord_wolf',toad:'lord_toad',crystal:'lord
 const SPR_LEFT={scorp:1,thief:1}; // sprites drawn facing left; the rest face right or forward
 /* height in px per unit of enemy radius; bosses are a little shorter per radius because their radius is large */
 const SPR_H={hydra:4.2,golem:4.2,flame:4.2,frost:4.4,abyss:4.6,bee:4.4,bat:4.4,sporebat:4.6,wisp:4.2};
+const SPR_STYLE={bee:'fly',bat:'fly',sporebat:'fly',wisp:'float',cinder:'float',abyss:'float',frost:'float',toad:'hop',mimic:'hop',leafkin:'hop',wolf:'quad',boar:'quad',snowwolf:'quad',burrower:'quad',scorp:'quad',golem:'heavy',magma:'heavy',yeti:'heavy',hydra:'heavy',flame:'heavy',shard:'heavy'};
+function sprStyle(e){if(e.totem)return 'static';if(e.fb==='crystal')return 'heavy';return SPR_STYLE[e.t]||'walk';}
 function enemySpr(e){
   if(e.fb&&SPR_LORD[e.fb])return 'en/'+SPR_LORD[e.fb];
   if(e.totem)return 'en/totem';
@@ -20,17 +22,34 @@ function enemySpr(e){
   const E=ET[e.t];if(!E)return _de(e,now);
   const r=E.r;if(typeof mvUpd==='function')mvUpd(e);
   const bs=ENEMY_BOSS_SCALE[e.t]||1,sz=e.sz||1,h=r*(SPR_H[e.t]||4.4)*bs*sz,w=h*im.naturalWidth/im.naturalHeight;
-  // ground shadow
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(e.x,e.y+r*.8*sz,w*.36,w*.12,0,0,Math.PI*2);ctx.fill();
-  if(e.fb||e.awak||e.nightBoss){const pu=.5+.5*Math.sin(now/300);ctx.fillStyle='rgba(255,200,90,'+(.12+.1*pu)+')';ctx.beginPath();ctx.ellipse(e.x,e.y+r*.8*sz,w*.5,w*.17,0,0,Math.PI*2);ctx.fill();}
-  // facing: keep the last horizontal direction so sprites do not flicker
-  const c=Math.cos(e.face||0);if(Math.abs(c)>.25)e.sdir=c<0?-1:1;const dir=(e.sdir||1)*(SPR_LEFT[e.totem?'totem':e.thief?'thief':e.t]?-1:1);
-  const hurt=e.hurt>0,mv=e.moving,bob=e.totem?0:mv?Math.abs(Math.sin((e.walk||now/90)*.9))*2:Math.sin(now/420+(e.id||e.x))*1;
-  const sq=mv?Math.sin((e.walk||0)*.9)*.04:0;
-  ctx.save();ctx.translate(e.x,e.y+r*.8*sz-bob);ctx.scale(dir*(1+sq+(hurt?.08:0)),1-sq-(hurt?.06:0));
+  // motion: phase from real distance moved, so steps match speed (also on clients in multiplayer)
+  const dx=e.x-(e.spx??e.x),dy=e.y-(e.spy??e.y),dd=Math.hypot(dx,dy);e.spx=e.x;e.spy=e.y;
+  const mv=dd>.05&&!e.totem;e.smv=(e.smv||0)+((mv?1:0)-(e.smv||0))*.15;e.sph=(e.sph||0)+dd*.22+(mv?0:.0);
+  const c=Math.abs(dx)>.08?Math.sign(dx):Math.cos(e.face||0);if(Math.abs(c)>.25)e.sdir=c<0?-1:1;
+  const want=(e.sdir||1)*(SPR_LEFT[e.totem?'totem':e.thief?'thief':e.t]?-1:1);e.sflip=(e.sflip??want)+(want-(e.sflip??want))*.25; // turn by squeezing, not snapping
+  const st=sprStyle(e),ph=e.sph,m=e.smv,t=now/1000+(e.id||0)*.37;
+  let lift=0,rot=0,sx=1,sy=1,lean=0;
+  if(st==='fly'){lift=7+Math.sin(t*3.2)*3;const fl=Math.sin(t*(e.t==='bee'?40:18));sx=1+fl*.06;sy=1-fl*.08;rot=Math.sin(t*2)*.06+(mv?.1*Math.sign(dx||1)*-.0:0);}
+  else if(st==='float'){lift=4+Math.sin(t*2.4)*3;rot=Math.sin(t*1.7)*.05;sx=1+Math.sin(t*3)*.03;sy=1-Math.sin(t*3)*.03;}
+  else if(st==='hop'){const hp=(ph*.55)%1,arc=Math.sin(hp*Math.PI);lift=m*arc*9;const land=m*Math.max(0,1-hp*6)*.15;sx=1+land-arc*m*.05;sy=1-land+arc*m*.07;if(!mv){const br=Math.sin(t*2.2)*.03;sx+=br;sy-=br;}}
+  else if(st==='quad'){const g=Math.sin(ph);lift=m*Math.abs(g)*3.5;rot=m*g*.06;lean=m*.08;sx=1+m*Math.abs(Math.cos(ph))*.05;sy=1-m*Math.abs(Math.cos(ph))*.04;if(!mv){const br=Math.sin(t*2)*.02;sy+=br;}}
+  else if(st==='heavy'){const g=Math.sin(ph*.6);lift=m*Math.abs(g)*2;rot=m*g*.05;const stomp=m*Math.max(0,1-Math.abs(g)*4)*.06;sx=1+stomp;sy=1-stomp;if(!mv){const br=Math.sin(t*1.3)*.02;sy+=br;sx-=br*.5;}}
+  else if(st==='static'){const pu=Math.sin(t*2.5)*.03;sx=1+pu;sy=1+pu;}
+  else{const g=Math.sin(ph);lift=m*Math.abs(g)*3;rot=m*g*.09;lean=m*.05;const ft=m*Math.max(0,1-Math.abs(g)*3)*.05;sx=1+ft;sy=1-ft;if(!mv){const br=Math.sin(t*2.3)*.025;sy+=br;rot+=Math.sin(t*1.1)*.02;}}
+  // attack lunge and hit recoil
+  const E2=ET[e.t],atk=E2&&e.cd>E2.cd-.22?Math.sin((E2.cd-e.cd)/.22*Math.PI):0,hurt=e.hurt>0;
+  const fx=Math.cos(e.face||0),fy=Math.sin(e.face||0),lx=atk*6*fx,ly=atk*3*fy;
+  if(atk>0){sx*=1+atk*.1;sy*=1-atk*.06;}
+  if(hurt){rot-=.12*Math.sign(e.sflip||1);sx*=1.06;sy*=.94;}
+  const gy=e.y+r*.8*sz;
+  // ground shadow shrinks while airborne
+  const ss=1-Math.min(.45,lift/30);
+  ctx.fillStyle='rgba(0,0,0,'+(.3*ss)+')';ctx.beginPath();ctx.ellipse(e.x+lx,gy,w*.36*ss,w*.12*ss,0,0,Math.PI*2);ctx.fill();
+  if(e.fb||e.awak||e.nightBoss){const pu=.5+.5*Math.sin(now/300);ctx.fillStyle='rgba(255,200,90,'+(.12+.1*pu)+')';ctx.beginPath();ctx.ellipse(e.x,gy,w*.5,w*.17,0,0,Math.PI*2);ctx.fill();}
+  ctx.save();ctx.translate(e.x+lx,gy+ly-lift);ctx.rotate(rot+lean*(e.sdir||1));ctx.scale(e.sflip*sx,sy);
   if(hurt)ctx.filter='brightness(2.2)';else if(e.chill>0||e.slow>0)ctx.filter='hue-rotate(160deg) saturate(.8)';
   ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
-  const top=e.y+r*.8*sz-h;
+  const top=gy-lift-h;
   if(e.bleedT>0){ctx.fillStyle='#d8404c';ctx.beginPath();ctx.arc(e.x-6,top-2+((now/120)%6),2.2,0,Math.PI*2);ctx.fill();}
   if(e.stun>0){ctx.fillStyle='#ffe08a';for(let k=0;k<3;k++){const a=now/200+k*2.1;ctx.beginPath();ctx.arc(e.x+Math.cos(a)*9,top+Math.sin(a)*3,2,0,Math.PI*2);ctx.fill();}}
   if(e.poison>0){ctx.fillStyle='rgba(127,208,106,.75)';ctx.beginPath();ctx.arc(e.x+Math.sin(now/100)*4,top-5,2.5,0,Math.PI*2);ctx.fill();}

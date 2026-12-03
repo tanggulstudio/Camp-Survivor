@@ -313,7 +313,7 @@ function clsSpriteDraw(now){const p=S.p,dc=S.dc;if(!dc)return false;const im=cls
   if(!p.dead){const ac=auraCol(),pu=.75+.25*Math.sin(now/380),g=ctx.createRadialGradient(p.x,p.y+12,2,p.x,p.y+12,22);g.addColorStop(0,ac+'cc');g.addColorStop(.6,ac+'55');g.addColorStop(1,ac+'00');
     ctx.save();ctx.globalAlpha=pu;ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y+12,22,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.globalAlpha=.55*pu;ctx.beginPath();ctx.ellipse(p.x,p.y+12,17,6,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y+12,12,4,0,0,Math.PI*2);ctx.fill();
-  ctx.save();ctx.translate(p.x+dir*atk*3,p.y+13-bob);ctx.rotate(dir*atk*.12);ctx.scale(-dir,1+(mv?Math.sin(now/90)*.02:0));
+  ctx.save();ctx.translate(p.x+dir*atk*3,p.y+13-bob);ctx.rotate(dir*atk*.12+(mv?Math.sin(now/90)*.07:Math.sin(now/700)*.015));ctx.scale(-dir,1+(mv?Math.sin(now/45)*.025:Math.sin(now/600)*.015));
   if(p.dead)ctx.globalAlpha=.35;else if(p.hurtT>0||p.flash>0)ctx.filter='brightness(1.8)';
   ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
   if(S.pname&&!p.dead){ctx.font='bold 11px "Gowun Dodum",sans-serif';ctx.textAlign='center';const y=p.y+13-Math.min(h,64)-4;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(S.pname,p.x+1,y+1);ctx.fillStyle=hairCol()||'#ffe6a8';ctx.fillText(S.pname,p.x,y);ctx.textAlign='left';}
