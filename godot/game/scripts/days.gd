@@ -47,6 +47,9 @@ const HUNT_K := {"kill": 1, "kills": 1, "crit": 1, "skill": 1, "summon": 1, "for
 var game: Node
 var town := 1
 var mlv := 1                       # companion training level (inn)
+var mgw := 0                       # companion weapon tier 0..GEAR_MAX (inn, gold + stones): ATK +15 % each
+var mga := 0                       # companion armour tier 0..GEAR_MAX: HP +15 % and damage taken -4 % each
+const GEAR_MAX := 5
 var mates: Array = []              # saved: [{r, nm, rd}]
 var _say_cd := 0.0
 var _volley_t := 5.0
@@ -87,6 +90,8 @@ static func bty_name(t: String) -> String:
 func reset() -> void:
 	town = 1
 	mlv = 1
+	mgw = 0
+	mga = 0
 	mates = []
 	pq = {}
 	clear_live()
@@ -180,6 +185,14 @@ func shop_rows(id: String, L2: Array) -> void:
 			L2.append({"k": "mtrain", "n": L("동료 훈련", "Train companions", "同伴训练") + " Lv %d" % mlv + (" (MAX)" if mlv >= 10 else ""),
 				"d": L("모든 동료의 공격·치유 +20%", "All companions +20% damage and healing", "所有同伴伤害与治疗+20%"),
 				"g": roundi((90 + d * 5) * pow(1.45, mlv - 1)), "off": mlv >= 10})
+			var gw := gear_cost(mgw)
+			L2.append({"k": "mgw", "n": L("동료 무기", "Companion weapons", "同伴武器") + " %d/%d" % [mgw, GEAR_MAX] + (" (MAX)" if mgw >= GEAR_MAX else ""),
+				"d": L("모든 동료 공격·치유 +15%", "All companions +15% damage and healing", "所有同伴伤害与治疗+15%"),
+				"g": gw["g"], "es": gw["es"], "off": mgw >= GEAR_MAX})
+			var ga := gear_cost(mga)
+			L2.append({"k": "mga", "n": L("동료 갑옷", "Companion armour", "同伴护甲") + " %d/%d" % [mga, GEAR_MAX] + (" (MAX)" if mga >= GEAR_MAX else ""),
+				"d": L("모든 동료 체력 +15%, 받는 피해 -4%", "All companions +15% HP, -4% damage taken", "所有同伴生命+15%，受到伤害-4%"),
+				"g": ga["g"], "es": ga["es"], "off": mga >= GEAR_MAX})
 	elif id == "altar":
 		L2.append({"k": "town", "n": L("캠프 키우기", "Grow the camp", "扩建营地") + " Lv %d" % town + (" (MAX)" if town >= TOWN_MAX else " → %d" % (town + 1)),
 			"d": town_line(town if town >= TOWN_MAX else town + 1), "g": town_cost(), "off": town >= TOWN_MAX})
@@ -199,6 +212,13 @@ func shop_buy(k: String) -> bool:
 		"mtrain":
 			mlv += 1
 			return true
+		"mgw", "mga":
+			if k == "mgw":
+				mgw += 1
+			else:
+				mga += 1
+			game.sfx.play("upgrade")
+			return true
 		"town":
 			town += 1
 			var c: Campfire = game.core
@@ -213,6 +233,11 @@ func shop_buy(k: String) -> bool:
 				m["down"] = 0.0
 				m["hp"] = m["max"]
 	return false
+
+
+## Companion weapon / armour, tier n → n + 1 (BALANCE.md "쓸 곳").
+func gear_cost(n: int) -> Dictionary:
+	return {"g": 500 * (n + 1) * (n + 1), "es": 12 * (n + 1)}
 
 
 func shop_tier_add() -> int:
@@ -324,11 +349,11 @@ func mate_tier() -> int:
 
 
 func _atk(m: Dictionary) -> float:
-	return game.player.attack_power() * {"war": 0.55, "arc": 0.5, "heal": 0.22}[m["r"]] * (1.0 + 0.2 * (mlv - 1)) * (1.0 + game.cls.summ()) * (1.15 if vet(m) else 1.0)
+	return game.player.attack_power() * {"war": 0.55, "arc": 0.5, "heal": 0.22}[m["r"]] * (1.0 + 0.2 * (mlv - 1)) * (1.0 + game.cls.summ()) * (1.15 if vet(m) else 1.0) * (1.0 + 0.15 * mgw)
 
 
 func _mmax(m: Dictionary) -> float:
-	return roundf(game.player.pmax() * {"war": 1.3, "arc": 0.6, "heal": 0.7}[m["r"]] * (1.0 + 0.2 * (mlv - 1)) * (1.15 if vet(m) else 1.0))
+	return roundf(game.player.pmax() * {"war": 1.3, "arc": 0.6, "heal": 0.7}[m["r"]] * (1.0 + 0.2 * (mlv - 1)) * (1.15 if vet(m) else 1.0) * (1.0 + 0.15 * mga))
 
 
 func _post(m: Dictionary) -> Vector2:
@@ -342,7 +367,7 @@ func _post(m: Dictionary) -> Vector2:
 func _hurt(m: Dictionary, d: float) -> void:
 	if m["down"] > 0.0:
 		return
-	m["hp"] -= d * hurt_mul()
+	m["hp"] -= d * hurt_mul() * (1.0 - 0.04 * mga)
 	m["hurt"] = 0.15
 	if m["hp"] <= 0.0:
 		m["hp"] = 0.0
@@ -1034,12 +1059,14 @@ func _ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
 
 # ---------- save ----------
 func state() -> Dictionary:
-	return {"mates": mates, "mlv": mlv, "town": town, "pq": pq}
+	return {"mates": mates, "mlv": mlv, "town": town, "pq": pq, "mgw": mgw, "mga": mga}
 
 
 func load_state(v: Callable) -> void:
 	mates = Array(v.call("mates", []))
 	mlv = int(v.call("mlv", 1))
+	mgw = int(v.call("mgw", 0))
+	mga = int(v.call("mga", 0))
 	town = int(v.call("town", 1))
 	pq = Dictionary(v.call("pq", {}))
 	if not pq.is_empty():

@@ -5,6 +5,8 @@
 ## partner upgrade card ("pair"): with that card taken this run, the relic resonates — stats ×1.5 and its trick
 ## comes more often.
 ## The first time a relic is found it goes into the codex (Meta.rel, meta.cfg) — Augment Codex → Relics tab.
+## At the Sun Altar a relic can be upgraded to +1 … +3 (each +25 % to its effect) and the weakest one rerolled
+## into a relic not yet held (it keeps its upgrade); both cost gold and stones (BALANCE.md "쓸 곳").
 ## Pictures: assets/relic/<id>.png when there is one, otherwise a coloured round placeholder (ART_TODO.md).
 class_name Relics
 extends Node2D
@@ -12,6 +14,8 @@ extends Node2D
 const MAX := 6
 const P_LORD := 0.10
 const P_BOSS := 0.30
+const UP_MAX := 3
+const UP_STEP := 0.25
 
 ## id -> {n:[ko,en,zh], d:[ko,en,zh], st:{pv key: value}, pair: upgrade card id, col}
 const R := {
@@ -59,6 +63,8 @@ const R := {
 
 var game: Node
 var own: Array[String] = []
+var lv := {}                    # id -> upgrade 1..3 (saved with the hero, "rlv")
+var rerolls := 0                # rerolls this run (the price grows)
 var ground: Array = []          # [{p, id, t}] orbs on their way to the hero
 var phoenix_day := -1
 var _keg_n := 0                 # explosions this frame (a keg chain stops after a few)
@@ -97,7 +103,57 @@ func res(id: String) -> bool:
 
 
 func _mul(id: String) -> float:
-	return 1.5 if res(id) else 1.0
+	return (1.5 if res(id) else 1.0) * (1.0 + UP_STEP * int(lv.get(id, 0)))
+
+
+## Sun Altar: +1 → +2 → +3. Late-round prices (see BALANCE.md).
+func up_cost(id: String) -> Dictionary:
+	var n: int = int(lv.get(id, 0)) + 1
+	return {"g": 1200 * n * n, "es": 15 * n}
+
+
+func upgrade(id: String) -> void:
+	lv[id] = int(lv.get(id, 0)) + 1
+	game.fx.burst(game.player.position, Color(R[id]["col"]), 24)
+	game.sfx.play("upgrade")
+	game.toast(name_of(id) + " +%d" % lv[id], 2.2)
+
+
+func reroll_cost() -> Dictionary:
+	return {"g": roundi(800 * pow(1.5, rerolls)), "es": 10 + 5 * rerolls}
+
+
+## The relic a reroll replaces: the least upgraded, the oldest of those.
+func reroll_target() -> String:
+	var best := ""
+	for id in own:
+		if best == "" or int(lv.get(id, 0)) < int(lv.get(best, 0)):
+			best = id
+	return best
+
+
+func can_reroll() -> bool:
+	return not own.is_empty() and R.keys().any(func(k): return not own.has(k))
+
+
+func reroll() -> String:
+	var old := reroll_target()
+	var pool: Array = R.keys().filter(func(k): return not own.has(k))
+	if old == "" or pool.is_empty():
+		return ""
+	var nw: String = pool.pick_random()
+	own[own.find(old)] = nw
+	if lv.has(old):
+		lv[nw] = lv[old]
+		lv.erase(old)
+	rerolls += 1
+	if not Meta.rel.has(nw):
+		Meta.rel[nw] = true
+		Meta.save_meta()
+	game.fx.burst(game.player.position, Color(R[nw]["col"]), 30)
+	game.sfx.play("achieve")
+	game.hud.note(name_of(old) + " → " + name_of(nw) + " — " + desc_of(nw))
+	return nw
 
 
 ## Sum of the relics' stat bonuses for one ClassSys.pv key (plus the conditional ones).
@@ -287,4 +343,5 @@ static func icon_ctl(id: String, px := 28, seen := true) -> Control:
 
 func clear() -> void:
 	own.clear()
+	lv.clear()
 	ground.clear()

@@ -1,6 +1,7 @@
 ## Shops — the town shops of the Defense build (classes.js dShopItems / dBuy / dPrice, DSHOP_N), the jeweler's
 ## permanent gems (added to the class passives, classes.js pv) and bombs (combat.js throwBomb / bombBlast).
 ## Prices that grow: stones ×1.08, gems ×1.4, guards ×2, souls ×1.5 per purchase.
+## A row may also cost stones ("es"): relic upgrades and rerolls (altar), companion gear (inn).
 ## The smith's gear lives in Gear, the tower's token shop in Tower.
 class_name Shops
 extends Node2D
@@ -84,6 +85,18 @@ func items(id: String) -> Array:
 			var cs: ClassSys = game.cls
 			L.append({"k": "bless", "n": Data.L3("화톳불 축복", "Campfire Blessing", "篝火祝福") + (" Lv %d" % cs.bless if cs.bless > 0 else ""), "d": Data.L3("화톳불 최대 체력 +12%, 내 공격력 +3%", "+12% campfire max HP, +3% ATK", "篝火最大生命+12%，攻击+3%"), "g": cs.bless_cost()})
 			L.append({"k": "soul", "n": Data.L3("보스의 혼", "Boss Soul", "首领之魂") + " ×1", "d": Data.L3("금화로 보스의 혼을 사요. 살 때마다 비싸져요", "Buy a boss soul with gold. Price rises each time", "用金币购买首领之魂。每次涨价"), "g": price("soul", 400, 1.5)})
+			var rl: Relics = game.relics
+			for rid in rl.own:
+				var n: int = int(rl.lv.get(rid, 0))
+				var mx := n >= Relics.UP_MAX
+				var c := rl.up_cost(rid)
+				L.append({"k": "rup_" + rid, "n": Data.L3("유물 강화: ", "Relic upgrade: ", "遗物强化：") + Relics.name_of(rid) + (" +%d" % n if n > 0 else "") + (" (MAX)" if mx else " → +%d" % (n + 1)),
+					"d": Data.L3("효과 +25%씩 (최대 +3)", "+25% effect per step (up to +3)", "效果每级+25%（最多+3）"), "g": c["g"], "es": c["es"], "off": mx})
+			if not rl.own.is_empty():
+				var rc := rl.reroll_cost()
+				L.append({"k": "rroll", "n": Data.L3("유물 다시 굴리기", "Reroll a relic", "重掷遗物"),
+					"d": Data.L3("%s → 가지지 않은 유물 하나 (강화 단계는 그대로)", "%s → a relic you don't have (keeps its upgrade)", "%s → 一个未拥有的遗物（保留强化等级）") % Relics.name_of(rl.reroll_target()),
+					"g": rc["g"], "es": rc["es"], "off": not rl.can_reroll()})
 	game.days.shop_rows(id, L)
 	# dmp.js: the campfire belongs to the host, so a friend can't buy what changes it
 	if game.net.is_client():
@@ -102,10 +115,11 @@ func buy(id: String, k: String) -> void:
 	for o in items(id):
 		if o["k"] == k:
 			it = o
-	if it.is_empty() or it.get("off", false) or game.gold < it["g"]:
+	if it.is_empty() or it.get("off", false) or game.gold < it["g"] or game.estone < int(it.get("es", 0)):
 		game.sfx.play("err")
 		return
 	game.gold -= it["g"]
+	game.estone -= int(it.get("es", 0))
 	game.sfx.play("coin")
 	buys[k] = buys.get(k, 0) + 1
 	var p: Player = game.player
@@ -126,7 +140,10 @@ func buy(id: String, k: String) -> void:
 			game.gold += it["g"]      # do_bless takes the gold itself
 			game.cls.do_bless()
 		"soul": game.soul += 1
+		"rroll": game.relics.reroll()
 		_:
+			if k.begins_with("rup_"):
+				game.relics.upgrade(k.substr(4))
 			if k.begins_with("gem_"):
 				var g := k.substr(4)
 				gems[g] = gems.get(g, 0) + 1

@@ -1263,13 +1263,15 @@ func promote(to := "") -> void:
 
 # ---------- class weapon ----------
 
+## The last weapon of the line goes to +30 (was +20); +21 … +30 cost double gold and stones (BALANCE.md).
 func enh_max() -> int:
-	return 20 if wt >= wline().size() - 1 else 5
+	return 30 if wt >= wline().size() - 1 else 5
 
 
 func enh_cost() -> Dictionary:
 	var lv: int = enh.get(wid, 0)
-	return {"g": roundi(12 * (wt + 1) * (lv + 1)), "es": 1 + lv / 2}
+	var k := 2 if lv >= 20 else 1
+	return {"g": roundi(12 * (wt + 1) * (lv + 1)) * k, "es": (1 + lv / 2) * k}
 
 
 func fuse_cost() -> Dictionary:

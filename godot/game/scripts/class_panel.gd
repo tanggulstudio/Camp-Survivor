@@ -231,7 +231,7 @@ func render() -> void:
 		b.pressed.connect(func(): cs.enhance(); _after())
 		wr.add_child(b)
 	elif cs.wt >= cs.wline().size() - 1:
-		_label(L.call("최고 단계 무기 · +20 완성", "Top-tier weapon · maxed at +20", "最高阶武器 · 已满+20"), 12, DIM)
+		_label(L.call("최고 단계 무기 · +30 완성", "Top-tier weapon · maxed at +30", "最高阶武器 · 已满+30"), 12, DIM)
 	else:
 		var fc := cs.fuse_cost()
 		var nx: String = cs.item(cs.wline()[cs.wt + 1]).get("n", "")
@@ -240,9 +240,9 @@ func render() -> void:
 		b.disabled = not cs.can_fuse()
 		b.pressed.connect(func(): cs.fuse(); _after())
 		wr.add_child(b)
-	_label(L.call("+5까지 강화하면 상위 무기로 합성할 수 있어요(마지막 무기는 +20까지). 강화석은 라운드 보상·정예·보스에게서, 보스의 혼은 보스 라운드에서 얻어요",
-		"Upgrade to +5 to fuse into the next weapon (the last one goes to +20). Stones come from round rewards, elites and bosses; souls from boss rounds",
-		"强化到+5即可合成上位武器（最终武器可强化到+20）。强化石来自回合奖励、精英和首领；首领之魂来自首领回合"), 11, DIM)
+	_label(L.call("+5까지 강화하면 상위 무기로 합성할 수 있어요(마지막 무기는 +30까지, +21부터는 두 배 비용). 강화석은 라운드 보상·정예·보스에게서, 보스의 혼은 보스 라운드에서 얻어요",
+		"Upgrade to +5 to fuse into the next weapon (the last one goes to +30; from +21 it costs double). Stones come from round rewards, elites and bosses; souls from boss rounds",
+		"强化到+5即可合成上位武器（最终武器可强化到+30，+21起费用翻倍）。强化石来自回合奖励、精英和首领；首领之魂来自首领回合"), 11, DIM)
 	# blessing
 	_h3(L.call("화톳불 축복", "Campfire blessing", "篝火祝福") + (" Lv %d" % cs.bless if cs.bless > 0 else ""))
 	_label(L.call("화톳불 최대 체력 +12%, 내 공격력 +3%. 횟수 제한 없이 올릴 수 있어요", "+12% campfire max HP and +3% ATK. No limit", "篝火最大生命+12%，攻击+3%。无上限"), 11, DIM)

@@ -24,8 +24,8 @@ static func state(g: Node) -> Dictionary:
 		"aug": g.nights.aug, "irate": g.nights.irate, "guards": g.nights.guards,
 		"buys": g.shops.buys, "gems": g.shops.gems, "bombs": g.shops.bombs,
 		"tbuy": g.tower.tbuy, "best": g.tower.best,
-		"mates": g.days.mates, "mlv": g.days.mlv, "town": g.days.town, "pq": g.days.pq,
-		"rel": Array(g.relics.own),
+		"mates": g.days.mates, "mlv": g.days.mlv, "town": g.days.town, "pq": g.days.pq, "mgw": g.days.mgw, "mga": g.days.mga,
+		"rel": Array(g.relics.own), "rlv": g.relics.lv, "rroll": g.relics.rerolls,
 	}
 
 
@@ -70,6 +70,8 @@ static func load_from(g: Node, f: ConfigFile) -> bool:
 	c.tok = v.call("tok", {})
 	g.days.load_state(v)
 	g.relics.own.assign(Array(v.call("rel", [])).filter(func(x): return Relics.R.has(x)))
+	g.relics.lv = Dictionary(v.call("rlv", {}))
+	g.relics.rerolls = int(v.call("rroll", 0))
 	var stt: Dictionary = v.call("stt", {})
 	for k in stt:
 		c.stt[k] = stt[k]

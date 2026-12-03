@@ -89,8 +89,18 @@ const RARE_P := {"yeti": .03, "wisp": .03, "frost": 1.0, "imp": .03, "magma": .0
 var director: RoundDirector
 var ach := Achievements.new()   # Steam achievements (stage 8)
 var touch_ui: TouchUI
-var gold := START_GOLD
-var estone := START_STONES
+var gold := START_GOLD:
+	set(v):
+		if v > gold:
+			gold_in += v - gold
+		gold = v
+var estone := START_STONES:
+	set(v):
+		if v > estone:
+			stone_in += v - estone
+		estone = v
+var gold_in := 0                # gold / stones earned this run (balance runs)
+var stone_in := 0
 var soul := 0
 var kills := 0
 var tokens := 0                 # tower tokens (bestiary, tower floors), spent in the tower's token shop
@@ -136,6 +146,7 @@ var _ach_test := false
 var _codex_tab := ""
 var _mates_test := false
 var _story_test := false
+var _tidy_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -375,6 +386,8 @@ func _start(c: String) -> void:
 		_mates_check()
 	if _story_test:
 		_story_check()
+	if _tidy_test:
+		_tidy_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -542,6 +555,10 @@ func _parse_args() -> void:
 			_zoo = true
 		elif a.begins_with("--codex-tab="):
 			_codex_tab = a.trim_prefix("--codex-tab=")
+		elif a == "--tidy-test":
+			_tidy_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--story-test":
 			_story_test = true
 			if _class_arg == "":
@@ -1423,8 +1440,8 @@ func _on_phase(ph: String) -> void:
 			hud.toggle_opts()
 		print("[fx] %s day=%d sounds=%d shakes=%d stops=%d dark=%.2f lights=%d" % [ph, director.day, sfx.played, shakes, stops, lights.dark, lights.count()])
 	if _rounds > 0:
-		print("[round] day=%d phase=%s gold=%d stones=%d kills=%d core=%d/%d lvl=%d plan=%s" % [director.day, ph, gold, estone,
-			kills, core.hp, core.max_hp, player.lvl, director.plan_line() if ph == "day" else str(director.spawn_q.size())])
+		print("[round] day=%d phase=%s gold=%d stones=%d in=%d/%d kills=%d core=%d/%d lvl=%d plan=%s" % [director.day, ph, gold, estone,
+			gold_in, stone_in, kills, core.hp, core.max_hp, player.lvl, director.plan_line() if ph == "day" else str(director.spawn_q.size())])
 
 
 func _on_core_out() -> void:
@@ -1666,7 +1683,12 @@ func _spend() -> void:
 		for o in shops.items(k[0]):
 			if o["k"] == k[1] and not o.get("off", false) and gold >= int(o["g"]) + 150:
 				shops.buy(k[0], k[1])
-	print("[spend] day=%d gold=%d wt=%d mates=%d mlv=%d town=%d lvl=%d tier=%d" % [director.day, gold, cls.wt, days.mates.size(), days.mlv, days.town, player.lvl, cls.tier])
+	# the late sinks: companion gear, relic upgrades (stones kept for the weapon first)
+	for k in [["inn", "mgw"], ["inn", "mga"]] + relics.own.map(func(id): return ["altar", "rup_" + id]):
+		for o in shops.items(k[0]):
+			if o["k"] == k[1] and not o.get("off", false) and gold >= int(o["g"]) + 150 and estone >= int(o.get("es", 0)) + 10:
+				shops.buy(k[0], k[1])
+	print("[spend] day=%d gold=%d wt=%d enh=%d mates=%d mlv=%d town=%d lvl=%d tier=%d mg=%d/%d rlv=%s" % [director.day, gold, cls.wt, cls.enh.get(cls.wid, 0), days.mates.size(), days.mlv, days.town, player.lvl, cls.tier, days.mgw, days.mga, relics.lv])
 
 
 func _hunt_target() -> Enemy:
@@ -2184,6 +2206,70 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --tidy-test: no name over the hero (a worn title only), a shop sign stepping over the hero, the wave markers
+## left of the right-hand buttons, the controls line by round, the altar / inn rows that cost stones.
+func _tidy_check() -> void:
+	await get_tree().create_timer(0.8).timeout
+	var sd0: Array = director.sides.duplicate()
+	director.sides.assign([1])
+	await get_tree().create_timer(0.2).timeout
+	await _snap("ui_day")
+	director.sides.assign(sd0)
+	Meta.title = "ACH_D3"
+	for k in shops.NPCS.size():
+		if shops.NPCS[k][0] == "inn":
+			player.position = shops.npc_pos(k) + Vector2(0, -40)
+	await get_tree().create_timer(0.4).timeout
+	await _snap("ui_shop")
+	Meta.title = ""
+	var hv := []
+	for d in [1, 3, 4]:
+		director.day = d
+		hud.refresh()
+		hv.append(hud.hint.visible)
+	keys_on = true
+	hud.refresh()
+	hv.append(hud.hint.visible)
+	keys_on = false
+	director.day = 1
+	print("[tidy] hint by round 1/3/4/keys=%s" % [hv])
+	gold = 99999
+	estone = 999
+	relics.own.append("eye")
+	days.mate_add("war")
+	hud.open_shop("altar")
+	await get_tree().create_timer(0.4).timeout
+	await _snap("ui_altar")
+	shops.buy("altar", "rup_eye")
+	shops.buy("altar", "rup_eye")
+	var c0 := cls.pv("crit")
+	shops.buy("altar", "rroll")
+	print("[tidy] relic lv=%s own=%s rerolls=%d crit=%.1f" % [relics.lv, relics.own, relics.rerolls, c0])
+	hud.close_any()
+	hud.open_shop("inn")
+	await get_tree().create_timer(0.4).timeout
+	await _snap("ui_inn")
+	await get_tree().create_timer(0.2).timeout
+	var a0: float = days._atk(days.M[0]) if not days.M.is_empty() else 0.0
+	shops.buy("inn", "mgw")
+	shops.buy("inn", "mga")
+	print("[tidy] mate gear w=%d a=%d atk %.1f -> %.1f gold=%d stones=%d" % [days.mgw, days.mga, a0, days._atk(days.M[0]) if not days.M.is_empty() else 0.0, gold, estone])
+	hud.close_any()
+	# the hero save keeps relic upgrades, rerolls and companion gear
+	var f := ConfigFile.new()
+	var st := HeroSave.state(self)
+	for k in st:
+		f.set_value("hero", k, st[k])
+	relics.lv = {}
+	relics.rerolls = 0
+	days.mgw = 0
+	days.mga = 0
+	HeroSave.load_from(self, f)
+	print("[tidy] reload rlv=%s rroll=%d mg=%d/%d" % [relics.lv, relics.rerolls, days.mgw, days.mga])
+	print("[tidy] errors=%d" % Data.errors.size())
+	get_tree().quit()
 
 
 ## --story-test: each scene's lines in order (scene ids for rounds 10 … 100), the box drawn (screenshots), the game

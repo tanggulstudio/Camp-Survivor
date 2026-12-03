@@ -104,8 +104,10 @@ func render() -> void:
 					l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 					l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					r.add_child(l)
-					var b := _button("%dG" % it["g"], not off and game.gold >= it["g"])
-					b.disabled = off or game.gold < it["g"]
+					var es: int = int(it.get("es", 0))
+					var can: bool = game.gold >= it["g"] and game.estone >= es
+					var b := _button(("%dG" % it["g"]) + (" · %s %d" % [stone, es] if es > 0 else ""), not off and can)
+					b.disabled = off or not can
 					var k: String = it["k"]
 					var m := mode
 					b.pressed.connect(func(): sh.buy(m, k); _after())
