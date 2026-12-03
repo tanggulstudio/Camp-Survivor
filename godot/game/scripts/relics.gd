@@ -7,7 +7,7 @@
 ## The first time a relic is found it goes into the codex (Meta.rel, meta.cfg) — Augment Codex → Relics tab.
 ## At the Sun Altar a relic can be upgraded to +1 … +3 (each +25 % to its effect) and the weakest one rerolled
 ## into a relic not yet held (it keeps its upgrade); both cost gold and stones (BALANCE.md "쓸 곳").
-## Pictures: assets/relic/<id>.png when there is one, otherwise a coloured round placeholder (ART_TODO.md).
+## Pictures: assets/relic/<id>.png (menus and the orb on the ground); a coloured disc if one is missing.
 class_name Relics
 extends Node2D
 
@@ -304,14 +304,24 @@ func _draw() -> void:
 		var c := Color(R[g["id"]]["col"])
 		var at: Vector2 = g["p"] + Vector2(0, sin(now * 5.0) * 3.0)
 		draw_circle(at, 16.0, Color(c, 0.25))
-		draw_circle(at, 9.0, c)
-		draw_circle(at + Vector2(-3, -3), 3.0, Color(1, 1, 1, 0.8))
+		var ic := icon(g["id"])
+		if ic != null:
+			draw_texture_rect(ic, Rect2(at - Vector2(13, 13), Vector2(26, 26)), false)
+		else:
+			draw_circle(at, 9.0, c)
+			draw_circle(at + Vector2(-3, -3), 3.0, Color(1, 1, 1, 0.8))
 
 
 ## A picture for menus: assets/relic/<id>.png, or null (callers draw a placeholder).
+## Kept in a cache: a texture loaded inside _draw and dropped at its end is gone before the frame is drawn (white).
+static var _icons := {}
+
+
 static func icon(id: String) -> Texture2D:
-	var path := "res://assets/relic/%s.png" % id
-	return load(path) if ResourceLoader.exists(path) else null
+	if not _icons.has(id):
+		var path := "res://assets/relic/%s.png" % id
+		_icons[id] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[id]
 
 
 ## A small control for lists: the picture, or a coloured disc with the first letter of the name.

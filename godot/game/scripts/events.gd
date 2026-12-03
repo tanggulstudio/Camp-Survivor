@@ -11,6 +11,8 @@ extends Node2D
 
 const P := 0.3
 const KINDS := ["merchant", "meteor", "duel", "chests"]
+const MERCHANT := preload("res://assets/npc/merchant.png")
+const ROCK := preload("res://assets/fx/meteor_rock.png")
 
 var game: Node
 var ev := {}            # {k, ...} today's event, {} when none
@@ -32,7 +34,8 @@ func new_day(force := "") -> void:
 	var dy: Days = game.days
 	match k:
 		"merchant":
-			ev = {"k": k, "pos": dy.spot(9, 13)}
+			var at := dy.spot(9, 13)
+			ev = {"k": k, "pos": at, "home": at, "to": at, "wait": 1.0, "ph": 0.0, "mv": false, "face": 1.0}
 			_stock()
 			_say(L("떠돌이 상인이 왔어요! 희귀한 물건을 팔아요", "A wandering merchant is here with rare goods!", "流浪商人来了！出售稀有物品"))
 		"meteor":
@@ -152,6 +155,8 @@ func tick(dt: float) -> void:
 	var p: Player = game.player
 	var T := WorldMap.T
 	match ev["k"]:
+		"merchant":
+			_stroll(dt)
 		"meteor":
 			for r in ev["rocks"]:
 				if not r["fell"]:
@@ -201,6 +206,29 @@ func tick(dt: float) -> void:
 	queue_redraw()
 
 
+## The merchant pushes the cart about near the spot (pausing now and then) and stops for a hero who comes near.
+func _stroll(dt: float) -> void:
+	var at: Vector2 = ev["pos"]
+	ev["mv"] = false
+	if game.player.position.distance_to(at) < 3.0 * WorldMap.T:
+		ev["face"] = signf(game.player.position.x - at.x) if absf(game.player.position.x - at.x) > 4.0 else ev["face"]
+		return
+	if ev["wait"] > 0.0:
+		ev["wait"] -= dt
+		return
+	var to: Vector2 = ev["to"]
+	if at.distance_to(to) < 3.0:
+		ev["to"] = ev["home"] + Vector2.from_angle(randf() * TAU) * randf_range(0.5, 1.6) * WorldMap.T
+		ev["wait"] = randf_range(1.5, 3.5)
+		return
+	var step := (to - at).normalized() * 22.0 * dt
+	ev["pos"] = at + step
+	ev["ph"] += dt * 9.0
+	ev["mv"] = true
+	if absf(step.x) > 0.01:
+		ev["face"] = signf(step.x)
+
+
 ## [pos, colour] for the HUD's edge arrows.
 func arrows() -> Array:
 	match ev.get("k", ""):
@@ -228,26 +256,39 @@ func _draw() -> void:
 	match ev["k"]:
 		"merchant":
 			var at: Vector2 = ev["pos"]
-			draw_circle(at + Vector2(0, 14), 14.0, Color(0, 0, 0, 0.25))
-			# placeholder: a cart and a hooded figure (ART_TODO.md: wandering merchant)
-			draw_rect(Rect2(at + Vector2(-26, -6), Vector2(30, 18)), Color("#8a5a3a"))
-			draw_circle(at + Vector2(-18, 14), 5.0, Color("#3a2a1a"))
-			draw_circle(at + Vector2(-2, 14), 5.0, Color("#3a2a1a"))
-			draw_rect(Rect2(at + Vector2(8, -18), Vector2(14, 28)), Color("#3a6a5a"))
-			draw_circle(at + Vector2(15, -24), 8.0, Color("#2a4a40"))
-			draw_circle(at + Vector2(15, -22), 4.0, Color("#e8c8a0"))
-			_tag(f, at + Vector2(0, -40), L("떠돌이 상인", "Merchant", "流浪商人"), Color("#7affc0"))
+			draw_set_transform(at + Vector2(0, 14), 0.0, Vector2(26, 6))
+			draw_circle(Vector2.ZERO, 1.0, Color(0, 0, 0, 0.28))
+			draw_set_transform(Vector2.ZERO)
+			var im: Texture2D = MERCHANT
+			var h := 62.0
+			var w := h * im.get_width() / im.get_height()
+			# walking: a small bob and the cart rocking on its wheels
+			var ph: float = ev["ph"]
+			var rock := sin(ph) * 0.045 if ev["mv"] else 0.0
+			var bob := -absf(sin(ph)) * 1.6 if ev["mv"] else 0.0
+			draw_set_transform(at + Vector2(0, 16 + bob), rock, Vector2(ev["face"], 1.0))
+			draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false)
+			draw_set_transform(Vector2.ZERO)
+			_tag(f, at + Vector2(0, -52), L("떠돌이 상인", "Merchant", "流浪商人"), Color("#7affc0"))
 		"meteor":
 			for r in ev["rocks"]:
 				var at: Vector2 = r["pos"]
+				var rk: Texture2D = ROCK
+				var rh := 26.0
+				var rw := rh * rk.get_width() / rk.get_height()
 				if not r["fell"] and r["t"] < 1.0:
+					# falling from the sky with an orange trail
 					var k: float = 1.0 - r["t"]
-					draw_circle(at + Vector2(60, -260) * (1.0 - k), 7.0 + 4.0 * k, Color("#ffb04a"))
+					var p2: Vector2 = at + Vector2(60, -260) * (1.0 - k)
+					draw_line(p2, p2 + Vector2(60, -260).normalized() * 40.0, Color(1.0, 0.7, 0.3, 0.6), 4.0)
+					draw_circle(p2, 9.0 + 4.0 * k, Color(1.0, 0.7, 0.3, 0.35))
+					draw_texture_rect(rk, Rect2(p2 - Vector2(rw, rh) / 2.0, Vector2(rw, rh)), false, Color(1.4, 1.1, 0.8))
 				elif r["fell"] and not r["got"]:
+					# lying on the ground, its blue light blinking
 					var pu := 0.5 + 0.5 * sin(now * 4.0 + at.x)
-					draw_circle(at, 10.0 + 3.0 * pu, Color(0.6, 0.9, 1.0, 0.25))
-					draw_circle(at, 6.0, Color("#6a7a8a"))
-					draw_circle(at + Vector2(-2, -2), 2.5, Color("#9fe8ff"))
+					draw_circle(at + Vector2(0, -4), 14.0 + 4.0 * pu, Color(0.45, 0.75, 1.0, 0.12 + 0.18 * pu))
+					var glow := 1.0 + 0.6 * pu
+					draw_texture_rect(rk, Rect2(at - Vector2(rw / 2.0, rh - 4.0), Vector2(rw, rh)), false, Color(glow * 0.9, glow, glow * 1.15))
 		"chests":
 			var im := SpriteArt.tex("i/chest")
 			for c in ev["chests"]:

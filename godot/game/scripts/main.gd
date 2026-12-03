@@ -2400,8 +2400,25 @@ func _event_check() -> void:
 	await get_tree().create_timer(1.5).timeout
 	hud.close_shop()
 	print("[event] merchant talk=%s offers=%d stones %d->%d inv=%d relics=%d" % [near, events.offers.size(), s0, estone, gear.inv.size(), relics.own.size()])
+	# with the hero away the merchant strolls (and the cart rocks)
+	var mp0: Vector2 = events.ev["pos"]
+	player.position = mp0 + Vector2(5.0 * WorldMap.T, 0)
+	events.ev["wait"] = 0.0
+	events.ev["to"] = mp0 + Vector2(-1.5 * WorldMap.T, 0)
+	await get_tree().create_timer(1.2).timeout
+	cam.position = events.ev["pos"]
+	if _shotdir != "":
+		await _snap("ev_merchant_walk")
+	print("[event] merchant walked %.0f px moving=%s" % [mp0.distance_to(events.ev["pos"]), events.ev["mv"]])
 	events.new_day("meteor")
-	await get_tree().create_timer(6.5).timeout
+	await get_tree().create_timer(4.0).timeout
+	if _shotdir != "":
+		var rk0: Vector2 = events.ev["rocks"][0]["pos"]
+		player.position = rk0 + Vector2(3.0 * WorldMap.T, 0)
+		snap_camera()
+		cam.position = rk0
+		await _snap("ev_meteor")
+	await get_tree().create_timer(2.5).timeout
 	s0 = estone
 	for rk in events.ev.get("rocks", []):
 		player.position = rk["pos"]
@@ -2498,7 +2515,10 @@ func _relic_check() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var a0 := cls.pv("crit")
 	relics.drop(player.position + Vector2(60, 0), "eye")
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(0.3).timeout
+	if _shotdir != "":
+		await _snap("relic_orb")
+	await get_tree().create_timer(1.7).timeout
 	print("[relic] eye taken=%s crit %.0f -> %.0f seen=%s" % [relics.has("eye"), a0, cls.pv("crit"), Meta.rel.has("eye")])
 	nights.aug["crit"] = 1
 	print("[relic] resonance=%s crit=%.0f" % [relics.res("eye"), cls.pv("crit")])
