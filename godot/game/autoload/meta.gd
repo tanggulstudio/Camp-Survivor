@@ -9,6 +9,7 @@
 ##   up            Ember Altar levels (world.js MUP, Defense list), incl. "aslot" = extra starting-augment slots
 ##   hair / hairs  name tag colour picked / bought (web META.hair / META.hairs — once a hair colour)
 ##   cape / capes  aura colour at the hero's feet picked / bought (web META.cape / META.capes — once a cape colour)
+##   ach / title   achievements earned (id -> true) and the title worn above the name tag (scripts/achievements.gd)
 ##   daily         Today's Challenge records: date -> {c class, r rounds held, t seconds, k kills} (scripts/daily.gd)
 ##   rel           relics found at least once (relics.gd codex): id -> true
 ##   dwin          round 100 cleared once: challenge rules unlocked (defense.js META.dwin)
@@ -42,6 +43,8 @@ var up := {}
 var dwin := false
 var rel := {}
 var daily := {}
+var ach := {}
+var title := ""
 var daily_run := ""      # this run is Today's Challenge for that date (not saved; Daily)
 var best := 0
 var hair := ""
@@ -79,6 +82,8 @@ func load_meta() -> void:
 	dwin = bool(c.get_value("meta", "dwin", false))
 	rel = c.get_value("meta", "rel", {})
 	daily = c.get_value("meta", "daily", {})
+	ach = c.get_value("meta", "ach", {})
+	title = str(c.get_value("meta", "title", ""))
 	best = int(c.get_value("meta", "best", 0))
 	hair = str(c.get_value("meta", "hair", ""))
 	hairs = c.get_value("meta", "hairs", {})
@@ -88,14 +93,14 @@ func load_meta() -> void:
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily", "ach", "title"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; ach = {}; title = ""; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------
@@ -355,6 +360,7 @@ func hair_list() -> Array:
 		{"id": "silver", "c": Color("#c8d0d8"), "cost": 12, "n": Data.L3("은빛", "Silver", "银色")},
 		{"id": "pink", "c": Color("#e890b4"), "cost": 12, "n": Data.L3("벚꽃빛", "Cherry Blossom", "樱花色")},
 		{"id": "blue", "c": Color("#4a7ac8"), "cost": 12, "n": Data.L3("바다빛", "Ocean Blue", "海蓝色")},
+		{"id": "flame", "c": Color("#ff7a3a"), "cost": -1, "n": Data.L3("불꽃빛", "Flame", "火焰色")},
 	]
 
 
@@ -366,6 +372,7 @@ func cape_list() -> Array:
 		{"id": "violet", "c": Color("#7a4ab0"), "cost": 25, "n": Data.L3("별꽃빛", "Starflower", "星花色")},
 		{"id": "white", "c": Color("#dfe8ee"), "cost": 25, "n": Data.L3("눈꽃빛", "Snowflake", "雪花色")},
 		{"id": "gold", "c": Color("#e0a830"), "cost": 40, "n": Data.L3("태양빛", "Sun", "太阳色")},
+		{"id": "abyss", "c": Color("#6a2a9a"), "cost": -1, "n": Data.L3("심연빛", "Abyss", "深渊色")},
 	]
 
 
@@ -391,6 +398,9 @@ func use_color(kind: String, id: String) -> bool:
 		if it["id"] != id:
 			continue
 		var cost: int = it["cost"]
+		# cost -1: only an achievement gives it
+		if cost < 0 and not own.has(id):
+			return false
 		if cost > 0 and not own.has(id):
 			if em < cost:
 				return false

@@ -130,6 +130,7 @@ var _daily_arg := false
 var _daily_panel := false
 var _risky_arg := false
 var _event_test := false
+var _ach_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -351,6 +352,8 @@ func _start(c: String) -> void:
 		_boss_check()
 	if _event_test:
 		_event_check()
+	if _ach_test:
+		_ach_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -509,6 +512,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--ach-test":
+			_ach_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--event-test":
 			_event_test = true
 			if _class_arg == "":
@@ -2121,6 +2128,41 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --ach-test: counters pushed past several goals, the unlocks and colour rewards checked, a title worn
+## (screenshot), the altar's title list drawn. Restores meta.cfg's achievements after.
+func _ach_check() -> void:
+	var keep: Dictionary = Meta.ach.duplicate()
+	var keep_t := Meta.title
+	var keep_h: Dictionary = Meta.hairs.duplicate()
+	var keep_c: Dictionary = Meta.capes.duplicate()
+	await get_tree().create_timer(0.5).timeout
+	kills = 5000
+	cls.tier = 3
+	ach.risky_held = 1
+	ach.duels = 1
+	ach.events = 5
+	for id in Relics.R.keys().slice(0, 6):
+		relics.own.append(id)
+	await get_tree().create_timer(1.5).timeout
+	print("[ach] earned=%d/%d flame=%s abyss=%s violet=%s" % [Meta.ach.size(), Achievements.LIST.size(), Meta.hairs.has("flame"), Meta.capes.has("abyss"), Meta.capes.has("violet")])
+	Meta.title = "ACH_RELIC6"
+	snap_camera()
+	await get_tree().create_timer(0.3).timeout
+	if _shotdir != "":
+		await _snap("ach_title")
+	hud.altar.open()
+	await get_tree().create_timer(0.4).timeout
+	if _shotdir != "":
+		await _snap("ach_altar")
+	Meta.ach = keep
+	Meta.title = keep_t
+	Meta.hairs = keep_h
+	Meta.capes = keep_c
+	Meta.save_meta()
+	print("[ach] errors=%d" % Data.errors.size())
+	get_tree().quit()
 
 
 ## --event-test: each day event forced in turn and played through (stall, rocks, duel, chests).

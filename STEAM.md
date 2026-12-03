@@ -140,6 +140,23 @@ Steam으로 실행하면 '친구와 함께하기'가 Steam 로비로 바뀌어�
 | ACH_PROMO2 | 첫 전직 | First Promotion | 首次转职 | 2차 전직 |
 | ACH_PROMO3 | 마지막 전직 | Final Promotion | 最终转职 | 3차 전직 |
 | ACH_COOP | 함께 지킨 밤 | Night Held Together | 共守之夜 | 함께하기로 라운드 1번 막기 |
+| ACH_K5000 | 전설의 사냥꾼 | Legendary Hunter | 传奇猎人 | 몬스터 5000마리 처치 · 보상: 검은 이름표 |
+| ACH_AWAK1 | 각성한 자 | Awakened | 觉醒者 | 각성한 보스 1마리 처치 |
+| ACH_AWAK5 | 끝없는 밤의 주인 | Lord of Endless Night | 无尽之夜之主 | 각성한 보스 5마리 · 보상: 심연빛 오라(업적 전용) |
+| ACH_HIDDEN | 숨은 길 | The Hidden Path | 隐秘之路 | 히든 직업으로 플레이 · 보상: 벚꽃빛 이름표 |
+| ACH_RELIC1 | 유물 발견 | Relic Finder | 遗物发现者 | 유물 1개 |
+| ACH_RELIC6 | 유물 수집가 | Relic Collector | 遗物收藏家 | 한 판에 유물 6개 · 보상: 불꽃빛 이름표(업적 전용) |
+| ACH_MATES6 | 든든한 동료들 | Trusty Band | 可靠的伙伴 | 동료 6명 |
+| ACH_TOWN5 | 캠프 대장 | Camp Chief | 营地首领 | 캠프 레벨 5 · 보상: 금빛 이름표 |
+| ACH_RISKY | 위험을 즐기는 자 | Thrill Seeker | 冒险者 | 위험한 밤 버티기 · 보상: 노을빛 오라 |
+| ACH_DUEL | 검객을 이긴 자 | Duelist | 决斗者 | 떠돌이 검객과의 결투 승리 |
+| ACH_EVENT5 | 떠돌이의 친구 | Friend of Wanderers | 流浪者之友 | 한 판에 낮 이벤트 5번 |
+| ACH_DAILY | 오늘의 도전자 | Daily Challenger | 每日挑战者 | 오늘의 도전 1번 |
+| ACH_DAILY7 | 꾸준한 도전자 | Steady Challenger | 坚持的挑战者 | 오늘의 도전 7번 · 보상: 바다빛 이름표 |
+
+모든 업적은 같은 이름의 **칭호**가 돼요(불씨 제단 → 업적과 칭호에서 골라 이름표 위에 표시). 색 보상: ACH_D30 붉은 이름표,
+ACH_D50 눈꽃빛 오라, ACH_D100 태양빛 오라, ACH_LORDALL 은빛 이름표, ACH_T50 밤하늘빛 오라, ACH_PROMO3 별꽃빛 오라.
+모두 31개.
 
 아이콘은 업적마다 달성/미달성 64×64 2장이 필요해요.
 

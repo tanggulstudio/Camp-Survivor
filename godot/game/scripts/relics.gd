@@ -167,8 +167,6 @@ func take(id: String) -> void:
 		Meta.rel[id] = true
 		Meta.save_meta()
 	game.hud.note(name_of(id) + " — " + desc_of(id) + (Data.L3(" · 도감에 새로 등록!", " · new in the codex!", " · 图鉴新登记！") if first else ""))
-	if game.has_method("ach_check"):
-		game.ach_check()
 
 
 # ---------- tricks ----------

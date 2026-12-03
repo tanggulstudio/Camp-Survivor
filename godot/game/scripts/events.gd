@@ -106,6 +106,8 @@ func buy(k: String) -> void:
 			game.sfx.play("err")
 			return
 		game.gold -= int(o["g"])
+		if not offers.any(func(x): return x.get("off", false)):
+			game.ach.events += 1
 		o["off"] = true
 		game.sfx.play("coin")
 		var p: Player = game.player
@@ -138,6 +140,8 @@ func on_kill(e: Enemy) -> void:
 		if randf() < 0.25:
 			rl = game.relics.drop(e.position)
 		game.sfx.play("achieve")
+		game.ach.duels += 1
+		game.ach.events += 1
 		game.hud.note(L("결투 승리! ", "Duel won! ", "决斗胜利！") + "+%dG · +6 " % g + L("강화석", "stones", "强化石") + (L(" · 유물!", " · a relic!", " · 遗物！") if rl != "" else ""))
 		ev = {}
 
@@ -170,6 +174,7 @@ func tick(dt: float) -> void:
 					game.fx.float_text(r["pos"] + Vector2(0, -24), "+%d " % n + L("강화석", "Stone", "强化石"), Color("#9fe8ff"))
 					game.sfx.play("coin")
 			if ev["rocks"].all(func(r): return r["got"]):
+				game.ach.events += 1
 				ev = {}
 		"chests":
 			for c in ev["chests"]:
@@ -188,6 +193,7 @@ func tick(dt: float) -> void:
 						game.fx.burst(c["pos"], Color("#ffd27a"), 20)
 						game.sfx.play("coin")
 			if ev["chests"].all(func(c): return c["open"]):
+				game.ach.events += 1
 				ev = {}
 		"duel":
 			if not is_instance_valid(ev["e"]):

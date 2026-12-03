@@ -447,6 +447,7 @@ func _dawn() -> void:
 	var intr := 0 if game.nights.aug_n("midas") > 0 else Rules.interest(game.gold, r, game.cls.interest_mul())
 	var es := Rules.dawn_stones(r)
 	if risky_on:
+		game.ach.risky_held += 1
 		# a risky night held: the dawn's gold and stones ×2 (×3 after a boss round), and bonus embers
 		rew *= risk_mul()
 		es *= risk_mul()

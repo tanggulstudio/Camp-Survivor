@@ -348,6 +348,12 @@ func _draw() -> void:
 			var tw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			draw_string(f, Vector2(-tw / 2.0 + 1.0, y + 1.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
 			draw_string(f, Vector2(-tw / 2.0, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Meta.tag_col())
+			# the title worn (an achievement), small and gold, above the name
+			if Meta.title != "" and game != null and not game.net.is_client():
+				var tt := "「" + Achievements.name_of(Meta.title) + "」"
+				var ttw := f.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+				draw_string(f, Vector2(-ttw / 2.0 + 1.0, y - 12.0), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.6))
+				draw_string(f, Vector2(-ttw / 2.0, y - 13.0), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffd27a"))
 	_draw_buffs(cs)
 
 
