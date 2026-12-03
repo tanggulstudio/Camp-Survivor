@@ -509,7 +509,7 @@ function fbTick(dt){if(S.tower||NC())return;const dc=S.dc;dc.fb=dc.fb||{};
   shake(8);burst(e.x,e.y,'#ffe08a',30);sfx('achieve');
   toast(b.ic+' '+b.n+' Lv '+L2+L('을(를) 쓰러뜨렸어요! ',' defeated! ','被击败了！')+ITEM_NAME.soul+' +1 · '+ITEM_NAME.estone+' +'+es+' · +'+g+'G · '+L('장비 획득','gear dropped','获得装备')+' · '+L('2라운드 뒤 더 강해져 돌아와요','Returns stronger in 2 rounds','2回合后变得更强回来'),5200);};}
 function fbDrawLabels(){for(const e of S.enemies){if(!e.fb||e.dead)continue;const b=FBOSS.find(x=>x.id===e.fb),st=(S.dc.fb&&S.dc.fb[e.fb])||{lv:e.fbLv||1};if(!b)continue;
-  ctx.font='bold 12px "Gowun Dodum",sans-serif';ctx.textAlign='center';const y=e.y-ET[e.t].r*(e.sz||1)-22,t=b.ic+' '+b.n+' Lv '+st.lv;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,e.x+1,y+1);ctx.fillStyle='#ffd27a';ctx.fillText(t,e.x,y);
+  ctx.font='bold 12px "Gowun Dodum",sans-serif';ctx.textAlign='center';const y=(e.stop!=null?e.stop-12:e.y-ET[e.t].r*(e.sz||1)-22),t=b.ic+' '+b.n+' Lv '+st.lv;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,e.x+1,y+1);ctx.fillStyle='#ffd27a';ctx.fillText(t,e.x,y);
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(e.x-24,y+4,48,4);ctx.fillStyle='#ff6a4a';ctx.fillRect(e.x-24,y+4,48*Math.max(0,e.hp/e.max),4);
   if(e.slam){ctx.globalAlpha=.6;ctx.strokeStyle='#ff6a4a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.slam.x,e.slam.y);ctx.stroke();ctx.globalAlpha=1;}}
   ctx.textAlign='left';}

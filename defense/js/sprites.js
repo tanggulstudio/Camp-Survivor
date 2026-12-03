@@ -49,12 +49,12 @@ function enemySpr(e){
   ctx.save();ctx.translate(e.x+lx,gy+ly-lift);ctx.rotate(rot+lean*(e.sdir||1));ctx.scale(e.sflip*sx,sy);
   if(hurt)ctx.filter='brightness(2.2)';else if(e.chill>0||e.slow>0)ctx.filter='hue-rotate(160deg) saturate(.8)';
   ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
-  const top=gy-lift-h;
+  const top=gy-lift-h;e.stop=top;
   if(e.bleedT>0){ctx.fillStyle='#d8404c';ctx.beginPath();ctx.arc(e.x-6,top-2+((now/120)%6),2.2,0,Math.PI*2);ctx.fill();}
   if(e.stun>0){ctx.fillStyle='#ffe08a';for(let k=0;k<3;k++){const a=now/200+k*2.1;ctx.beginPath();ctx.arc(e.x+Math.cos(a)*9,top+Math.sin(a)*3,2,0,Math.PI*2);ctx.fill();}}
   if(e.poison>0){ctx.fillStyle='rgba(127,208,106,.75)';ctx.beginPath();ctx.arc(e.x+Math.sin(now/100)*4,top-5,2.5,0,Math.PI*2);ctx.fill();}
   const big=ENEMY_BOSS_SCALE[e.t]||e.fb;
-  if(e.hp<e.max)hpBar(e.x,top-4,big?52:22,e.hp/e.max,'#e0573f');
+  if(e.hp<e.max&&!e.fb)hpBar(e.x,top-4,big?52:22,e.hp/e.max,'#e0573f');
 };}
 
 /* town buildings behind the shop keepers */

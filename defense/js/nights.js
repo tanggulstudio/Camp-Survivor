@@ -112,7 +112,7 @@ function nightTick(dt){const dc=S.dc,p=S.p;if(S.phase!=='night'){if(dc.orbs&&dc.
 {const _pa3=pAtk;pAtk=function(){let v=_pa3();if(S&&S.dc&&dBuf('orb')&&!S.p.ghost)v*=1.4;return v;};}
 function nightDraw(now){const dc=S.dc;if(dc.orbs)for(const o of dc.orbs){const b=Math.sin(now/200)*3,O=ORB[o.k];ctx.save();ctx.globalAlpha=Math.min(1,o.t/2)*.35;ctx.fillStyle=O.col;ctx.beginPath();ctx.arc(o.x,o.y+b,14,0,7);ctx.fill();ctx.globalAlpha=Math.min(1,o.t/2);ctx.fillStyle=O.col;ctx.beginPath();ctx.arc(o.x,o.y+b,7,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(o.x-2,o.y+b-2,2,0,7);ctx.fill();ctx.restore();}
   ctx.font='bold 11px "Gowun Dodum",sans-serif';ctx.textAlign='center';
-  for(const e of S.enemies){if(e.dead||!(e.thief||e.totem))continue;const t=e.thief?'💰 '+L3('도둑','Thief','小偷'):'🗿 '+L3('토템','Totem','图腾'),y=e.y-ET[e.t].r*(e.sz||1)-16;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,e.x+1,y+1);ctx.fillStyle=e.thief?'#ffd23a':'#c8a0ff';ctx.fillText(t,e.x,y);
+  for(const e of S.enemies){if(e.dead||!(e.thief||e.totem))continue;const t=e.thief?'💰 '+L3('도둑','Thief','小偷'):'🗿 '+L3('토템','Totem','图腾'),y=(e.stop!=null?e.stop-(e.hp<e.max?10:4):e.y-ET[e.t].r*(e.sz||1)-16);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,e.x+1,y+1);ctx.fillStyle=e.thief?'#ffd23a':'#c8a0ff';ctx.fillText(t,e.x,y);
     if(e.totem){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(e.x-18,y+3,36,3);ctx.fillStyle='#c8a0ff';ctx.fillRect(e.x-18,y+3,36*Math.max(0,e.hp/e.max),3);}}
   ctx.textAlign='left';}
 {const _dp2=drawPlayer;drawPlayer=function(now){if(S.dc&&!S.p.ghost&&!S.p.remote)try{nightDraw(now);}catch(_){}return _dp2(now);};}
