@@ -156,6 +156,12 @@ func pv(k: String) -> float:
 			v += float(list[i][1][tier - 1])
 	# nights.js: round upgrades add to the same stats (multi-attack starts at 2 targets)
 	var a: float = game.nights.aug_v(k)
+	if game.relics != null:
+		var rv: float = game.relics.v(k)
+		if k == "multi":
+			a += rv
+		else:
+			v += rv
 	if a == 0.0:
 		return v
 	if k == "multi":
@@ -331,6 +337,8 @@ func on_hit(e: Enemy, dm: float) -> void:
 		if buf("venom"):
 			e.poison = maxf(e.poison, 3.0)
 			e.slow = maxf(e.slow, 1.5)
+	if game.relics != null:
+		game.relics.on_hit(e, dm)
 	h += dm * pv("leech")
 	if buf("leech"):
 		h += dm * 0.25
@@ -490,8 +498,8 @@ func cast(n: int) -> void:
 		game.fx.spr(fx_at, fxs[0], fxs.size() > 2)
 	if left != null:
 		acd[sk] = left
-	# Echo: the cooldown may reset at once
-	if acd.get(sk, 0.0) > 0.0 and game.nights.aug_n("echo") > 0 and randf() < game.nights.echo_chance():
+	# Echo: the cooldown may reset at once (the upgrade card, or the Echo Ring relic)
+	if acd.get(sk, 0.0) > 0.0 and ((game.nights.aug_n("echo") > 0 and randf() < game.nights.echo_chance()) or game.relics.echo()):
 		acd[sk] = 0.0
 		game.fx.float_text(p.position + Vector2(0, -56), Data.L3("메아리!", "Echo!", "回响！"), Color("#ffe08a"))
 		game.sfx.play("level")

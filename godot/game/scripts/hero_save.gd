@@ -25,6 +25,7 @@ static func state(g: Node) -> Dictionary:
 		"buys": g.shops.buys, "gems": g.shops.gems, "bombs": g.shops.bombs,
 		"tbuy": g.tower.tbuy, "best": g.tower.best,
 		"mates": g.days.mates, "mlv": g.days.mlv, "town": g.days.town, "pq": g.days.pq,
+		"rel": Array(g.relics.own),
 	}
 
 
@@ -68,6 +69,7 @@ static func load_from(g: Node, f: ConfigFile) -> bool:
 	c.pc = v.call("pc", {})
 	c.tok = v.call("tok", {})
 	g.days.load_state(v)
+	g.relics.own.assign(Array(v.call("rel", [])).filter(func(x): return Relics.R.has(x)))
 	var stt: Dictionary = v.call("stt", {})
 	for k in stt:
 		c.stt[k] = stt[k]

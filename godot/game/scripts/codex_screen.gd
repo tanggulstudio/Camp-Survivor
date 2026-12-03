@@ -250,7 +250,7 @@ func render() -> void:
 	for b in _tabs.get_children():
 		_tabs.remove_child(b)
 		b.queue_free()
-	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")]]:
+	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")], ["relic", Data.L3("유물", "Relics", "遗物")]]:
 		var b := _btn(t[1], 15, tab == t[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.set_meta("tab", t[0])
@@ -267,6 +267,7 @@ func render() -> void:
 	match tab:
 		"draw": _render_draw()
 		"codex": _render_codex()
+		"relic": _render_relics()
 		_: _render_start()
 	_fit_grids()
 	if _focus_after == "tab":
@@ -341,6 +342,34 @@ func _render_codex() -> void:
 			if a.get("r", "c") == r:
 				g.add_child(_card(a))
 		_body.add_child(g)
+
+
+## Relics found at least once (Meta.rel). Unseen ones are "???".
+func _render_relics() -> void:
+	_body.add_child(_lbl(Data.L3("발견 %d/%d · 숲의 군주(10%%)와 습격 보스(30%%)가 떨어뜨려요. 같은 판에 공명 카드가 있으면 효과 ×1.5",
+		"Found %d/%d · Forest lords (10%%) and raid bosses (30%%) drop them. With the resonance card in the same run, effect ×1.5",
+		"已发现 %d/%d · 森林领主（10%%）和突袭首领（30%%）掉落。同一局有共鸣卡时效果×1.5") % [Meta.rel.size(), Relics.R.size()], 13, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+	var g := _grid()
+	for id in Relics.R:
+		var seen: bool = Meta.rel.has(id)
+		var p := PanelContainer.new()
+		var col := Color(Relics.R[id]["col"])
+		p.add_theme_stylebox_override("panel", _box(Color(0.11, 0.14, 0.12, 0.96), col if seen else Color(INK, 0.2), 2))
+		p.custom_minimum_size = Vector2(170, 132)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 3)
+		p.add_child(v)
+		var ic := Relics.icon_ctl(id, 34, seen)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(ic)
+		if seen:
+			v.add_child(_lbl(Relics.name_of(id), 15, col))
+			v.add_child(_lbl(Relics.desc_of(id), 12, INK, HORIZONTAL_ALIGNMENT_LEFT))
+			v.add_child(_lbl(Data.L3("공명: ", "Resonance: ", "共鸣：") + Hud.clean(Relics.pair_name(id)), 11, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+		else:
+			v.add_child(_lbl("???", 14, Color(INK, 0.6)))
+		g.add_child(p)
+	_body.add_child(g)
 
 
 func _render_start() -> void:

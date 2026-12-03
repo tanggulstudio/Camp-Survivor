@@ -50,6 +50,7 @@ const START_STONES := 2
 @onready var tower: Tower = $Tower
 @onready var build: Build = $Build
 var days: Days
+var relics: Relics
 var _touch0 := {}               # touch index -> [start position, start time] (taps place buildings)
 var sfx: Sfx
 var net: Net
@@ -121,6 +122,7 @@ var _days_test := false
 var _ui_test := false
 var _classes_test := false
 var _save_test := false
+var _relic_test := false
 var _zoo := false
 var _scroll_test := false
 var _econ_test := false
@@ -176,6 +178,10 @@ func _ready() -> void:
 	days.game = self
 	add_child(days)
 	move_child(days, allies.get_index())
+	relics = Relics.new()
+	relics.name = "Relics"
+	relics.game = self
+	add_child(relics)
 	sfx = Sfx.new()
 	sfx.game = self
 	add_child(sfx)
@@ -292,6 +298,8 @@ func _start(c: String) -> void:
 		_classes_check()
 	if _save_test:
 		_save_check()
+	if _relic_test:
+		_relic_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -447,6 +455,10 @@ func _parse_args() -> void:
 			_pick_test = true
 		elif a == "--zoo":
 			_zoo = true
+		elif a == "--relic-test":
+			_relic_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--save-test":
 			_save_test = true
 			if _class_arg == "":
@@ -829,7 +841,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				hud.close_any()
 				return
 			KEY_I:
-				if hud.shop_open() and hud.shop.mode == "bag":
+				if hud.shop_open() and hud.shop.mode in ["bag", "relic"]:
 					hud.close_shop()
 				elif not menu_open():
 					hud.open_shop("bag")
@@ -1110,6 +1122,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	lords.on_kill(e, not _client_kill, true)
 	if not _client_kill:
 		days.on_kill(e)
+		relics.on_kill(e)
 	nights.on_kill(e, not _client_kill, true)
 	# classes.js giveTicket: lords and raid bosses 1, awakened bosses 2
 	if e.fb != "" or (e.night_boss and not e.wild) or e.awak:
@@ -2029,6 +2042,60 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --relic-test: a lord and a boss die with drops forced, every relic is taken in turn (6 at a time), each trick
+## fires once, the bag's relic tab and the codex tab are drawn, and the run save keeps them.
+func _relic_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	var a0 := cls.pv("crit")
+	relics.drop(player.position + Vector2(60, 0), "eye")
+	await get_tree().create_timer(2.0).timeout
+	print("[relic] eye taken=%s crit %.0f -> %.0f seen=%s" % [relics.has("eye"), a0, cls.pv("crit"), Meta.rel.has("eye")])
+	nights.aug["crit"] = 1
+	print("[relic] resonance=%s crit=%.0f" % [relics.res("eye"), cls.pv("crit")])
+	var ids: Array = Relics.R.keys()
+	var n := 0
+	while n < ids.size():
+		relics.clear()
+		for id in ids.slice(n, n + 6):
+			relics.own.append(id)
+		n += 6
+		for k in 5:
+			var e := make_enemy("goblin", player.position + Vector2.from_angle(k) * 50.0)
+			e.set_max(300.0)
+		for k in 4:
+			if not live_enemies().is_empty():
+				cls.on_hit(live_enemies()[0], 30.0)
+			player.hurt(5.0)
+			cls.acd.clear()
+			cls.cast(0)
+			await get_tree().create_timer(0.3).timeout
+		for k in ["atk", "aspd", "def", "multi", "spd", "hp", "cdr", "gold"]:
+			cls.pv(k)
+		player.hp = 1.0
+		player.hurt(999.0)
+		for e in live_enemies():
+			e.hit(1e9)
+		await get_tree().create_timer(0.4).timeout
+		print("[relic] set %s ok hp=%d" % [relics.own, player.hp])
+	relics.clear()
+	relics.own.append("keg")
+	var lord := make_enemy("goblin", player.position + Vector2(80, 0))
+	lord.fb = "boar"
+	lord.hit(1e9)
+	await get_tree().create_timer(0.3).timeout
+	hud.open_shop("relic")
+	await get_tree().create_timer(0.3).timeout
+	if _shotdir != "":
+		await _snap("relic_tab")
+	hud.close_shop()
+	RunSave.save(self)
+	relics.own.clear()
+	RunSave.apply(self, RunSave.read())
+	print("[relic] after load: %s errors=%d" % [relics.own, Data.errors.size()])
+	RunSave.clear()
+	get_tree().quit()
 
 
 ## --save-test: two morning saves, then the newest run.cfg is broken on purpose; Continue must still find the

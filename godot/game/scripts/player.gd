@@ -206,6 +206,7 @@ func hurt(d: float) -> void:
 	d *= game.cls.hurt_mul()
 	d *= 100.0 / (100.0 + pdef() * 8.0) * (1.0 - game.gear.sum("dr"))
 	hp -= d
+	game.relics.on_hurt(d)
 	# net.js hurtPlayer: the hurt sound, and a shake for big hits
 	game.sfx.play("hurt")
 	if d > 15.0:
@@ -219,6 +220,8 @@ func hurt(d: float) -> void:
 		game.fx.ring(position, WorldMap.T * 1.4, Color("#ffd27a"), 0.5)
 		game.sfx.play("upgrade")
 		game.toast(Data.L3("두 번째 숨! 불씨의 힘으로 버텨 냈어요 (오늘은 더 못 써요)", "Second Wind! The embers kept you standing (used up for today)", "第二口气！余烬之力让你撑住了（今天不能再用）"), 2.8)
+		return
+	if hp <= 0.0 and not game.tower.active() and game.relics.save_me():
 		return
 	if hp <= 0.0 and game.tower.active():
 		# net.js: falling in the tower only throws you out, at half HP

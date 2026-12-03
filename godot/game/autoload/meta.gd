@@ -9,6 +9,7 @@
 ##   up            Ember Altar levels (world.js MUP, Defense list), incl. "aslot" = extra starting-augment slots
 ##   hair / hairs  name tag colour picked / bought (web META.hair / META.hairs — once a hair colour)
 ##   cape / capes  aura colour at the hero's feet picked / bought (web META.cape / META.capes — once a cape colour)
+##   rel           relics found at least once (relics.gd codex): id -> true
 ##   dwin          round 100 cleared once: challenge rules unlocked (defense.js META.dwin)
 ## The run being set up (title → difficulty and rules → class) lives here too: diff, mut, and "pending" — what
 ## main.gd must do after the scene reloads (continue a saved run, or go back to this morning after losing a life).
@@ -38,6 +39,7 @@ var first := {}
 var pulls := 0
 var up := {}
 var dwin := false
+var rel := {}
 var best := 0
 var hair := ""
 var hairs := {}
@@ -72,6 +74,7 @@ func load_meta() -> void:
 	if old_slots > int(up.get("aslot", 0)):
 		up["aslot"] = old_slots
 	dwin = bool(c.get_value("meta", "dwin", false))
+	rel = c.get_value("meta", "rel", {})
 	best = int(c.get_value("meta", "best", 0))
 	hair = str(c.get_value("meta", "hair", ""))
 	hairs = c.get_value("meta", "hairs", {})
@@ -81,14 +84,14 @@ func load_meta() -> void:
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------

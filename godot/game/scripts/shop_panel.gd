@@ -45,10 +45,22 @@ func render() -> void:
 	var L := Data.L3
 	_close.text = L.call("닫기 (Esc)", "Close (Esc)", "关闭 (Esc)")
 	var stone: String = L.call("강화석", "Upgrade Stone", "强化石")
+	if mode == "bag" or mode == "relic":
+		# the bag has two tabs: gear and relics
+		var tr := _row()
+		for t in [["bag", L.call("장비", "Gear", "装备")], ["relic", L.call("유물", "Relics", "遗物") + " %d/%d" % [game.relics.own.size(), Relics.MAX]]]:
+			var b := _button(t[1], mode == t[0])
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var k: String = t[0]
+			b.pressed.connect(func(): mode = k; render())
+			tr.add_child(b)
 	match mode:
 		"bag":
 			_head.text = L.call("가방 · 장비", "Bag · Gear", "背包 · 装备")
 			_bag(stone)
+		"relic":
+			_head.text = L.call("가방 · 유물", "Bag · Relics", "背包 · 遗物")
+			_relics()
 		"tower":
 			_head.text = Shops.shop_name("tower")[0]
 			_tower()
@@ -200,6 +212,28 @@ func _bag(stone: String) -> void:
 	_label("%s %dG · %s %d · %s %d · %s %d · %s %d · %s %d" % [L.call("금화", "Gold", "金币"), game.gold, stone, game.estone,
 		L.call("보스의 혼", "Boss Soul", "首领之魂"), game.soul, L.call("폭탄", "Bombs", "炸弹"), game.shops.bombs,
 		L.call("탑 입장권", "Tower Ticket", "塔入场券"), game.tickets, L.call("탑 증표", "Tower tokens", "塔之证"), game.tokens], 13)
+
+
+## The relics held this run, with their partner card ("resonance": ×1.5 with that card taken).
+func _relics() -> void:
+	var L := Data.L3
+	var rl: Relics = game.relics
+	if rl.own.is_empty():
+		_label(L.call("아직 유물이 없어요. 숲의 군주(10%)와 습격 보스(30%)가 가끔 떨어뜨려요. 한 판에 최대 6개.",
+			"No relics yet. Forest lords (10%) and raid bosses (30%) sometimes drop one. Up to 6 a run.",
+			"还没有遗物。森林领主（10%）和突袭首领（30%）偶尔掉落。每局最多6个。"), 12, DIM)
+	for id in rl.own:
+		var r := _row()
+		r.add_child(Relics.icon_ctl(id, 30))
+		var l := Label.new()
+		var rs := rl.res(id)
+		l.text = Relics.name_of(id) + " — " + Relics.desc_of(id) + "
+" + (L.call("공명 중! 효과 ×1.5", "Resonating! Effect ×1.5", "共鸣中！效果×1.5") if rs else L.call("공명 카드: ", "Resonance card: ", "共鸣卡：") + Relics.pair_name(id))
+		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_color_override("font_color", Color("#ffe08a") if rs else INK)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(l)
 
 
 ## engine.js renderShop('tower') + the Defense ticket line (classes.js).
