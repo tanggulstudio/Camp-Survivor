@@ -84,5 +84,35 @@ function sprIconHtml(html){return html.replace(/<span class="k">([^<]{1,4})<\/sp
 {const _rs=renderDShop;renderDShop=function(){_rs();const el=$('clsBody');if(el&&DSHOP)el.innerHTML=sprIconHtml(el.innerHTML);};}
 {const st=document.createElement('style');st.textContent='img.sic{width:28px;height:28px;object-fit:contain;vertical-align:middle;image-rendering:auto}';document.head.appendChild(st);}
 
+/* skill effect pictures (img/fx): each class skill gets the picture of its element, popped on top of the canvas effect:
+   it grows quickly, then fades (≈0.5 s); the pictures are flat ground discs, so they are never rotated. at: 'self' = on the hero, 'tgt' = where the skill aims (dTgt), big = area skills.
+   Fire → fireball/firering, ice → ice/frostring, lightning → bolt, poison → poison, holy/healing → holy, magic → rune/void,
+   arrows → arrows, melee → slash, gold → coins. At most 24 on screen; pictures are drawn only when on screen. */
+const SKILL_FX={
+  charge:['slash','self'],skewer:['slash','tgt'],warcry:['rune','self',1],judgment:['holy','tgt',1],
+  rain:['arrows','tgt',1],pierce:['arrows','tgt'],snipe:['arrows','tgt'],arrowstorm:['arrows','tgt',1],
+  overclock:['bolt','self'],mech:['fireball','self',1],gobbomb:['fireball','tgt'],
+  coinshot:['coins','tgt'],hire:['coins','self'],bribe:['coins','self',1],goldrain:['coins','self',1],midas:['coins','self',1],treasury:['coins','self',1],
+  rage:['firering','self'],whirl:['slash','self',1],bloodlust:['void','self'],ragnarok:['firering','self',1],
+  wolfform:['rune','self'],bearform:['rune','self'],thornfield:['poison','tgt',1],dragonform:['fireball','self',1],
+  summon:['rune','self'],sgolem:['rune','self'],sfairy:['rune','self'],legion:['void','self',1],
+  heal:['holy','self'],holybolt:['holy','tgt'],sanctuary:['holy','self',1],divine:['holy','self',1],
+  iceshard:['ice','tgt'],blizzard:['frostring','tgt',1],frostnova:['frostring','self',1],glacier:['ice','tgt',1],
+  spark:['bolt','tgt'],chainbolt:['bolt','tgt'],thunder:['bolt','tgt',1],overload:['bolt','self',1],
+  shadow:['void','self'],venomblade:['poison','self'],smokebomb:['void','self',1],execute:['slash','self',1],
+  hymn:['rune','self'],lullaby:['rune','self',1],march:['rune','self'],encore:['holy','self',1],
+  fireball:['fireball','tgt'],inferno:['firering','self',1],emberwall:['firering','self',1],sunfall:['fireball','tgt',1],
+  fan:['slash','self'],clone:['void','self'],eclipse:['void','self',1],packcall:['rune','self'],roar:['rune','self',1],primal:['void','self',1]};
+function fxSpr(name,x,y,big){if(!S||!S.fx)return;let n=0;for(const f of S.fx)if(f.k==='spr')n++;if(n>=24)return;
+  S.fx.push({k:'spr',im:'fx/'+name,x,y,sz:big?140:84,t:0,life:big?.6:.45});}
+function fxSprDraw(f){const im=sprImg(f.im);if(!im)return;const u=Math.min(1,f.t/f.life),e=1-Math.pow(1-Math.min(1,u/.35),3);
+  const sc=.5+.65*e,al=u<.12?u/.12:Math.max(0,1-(u-.35)/.65),w=f.sz*sc,h=w*im.naturalHeight/im.naturalWidth;
+  ctx.save();ctx.globalAlpha=al;ctx.drawImage(im,f.x-w/2,f.y-h/2,w,h);ctx.restore();}
+{const _cw=castW;castW=function(n){const sk=S&&S.dc&&S.p&&!S.p.dead?wSkills()[n||0]:null,k=sk?'w_'+sk:null,was=k?(S.acd[k]||0):1;
+  let at=null;try{at=sk&&SKILL_FX[sk]&&SKILL_FX[sk][1]==='tgt'?dTgt():null;}catch(_){}
+  const r=_cw(n);
+  if(k&&was<=0&&(S.acd[k]||0)>0&&SKILL_FX[sk]){const [nm,w,big]=SKILL_FX[sk];const [x,y]=at||[S.p.x,S.p.y-8];fxSpr(nm,x,y,big);}
+  return r;};}
+
 /* preload so the first night does not pop in */
-window.addEventListener('load',()=>{for(const t of SPR_EN)sprImg('en/'+t);for(const k in SPR_LORD)sprImg('en/'+SPR_LORD[k]);sprImg('en/totem');sprImg('en/thief');for(const k in SPR_TOWN)sprImg(SPR_TOWN[k]);sprImg('b/core');});
+window.addEventListener('load',()=>{for(const t of SPR_EN)sprImg('en/'+t);for(const k in SPR_LORD)sprImg('en/'+SPR_LORD[k]);sprImg('en/totem');sprImg('en/thief');for(const k in SPR_TOWN)sprImg(SPR_TOWN[k]);sprImg('b/core');for(const k in SKILL_FX)sprImg('fx/'+SKILL_FX[k][0]);});

@@ -669,6 +669,7 @@ function draw(now){
   }
   for(const f of S.fx){
     const a=1-f.t/f.life;
+    if(f.k==='spr'){if(typeof fxSprDraw==='function')fxSprDraw(f);continue;}
     if(f.k==='corpse'){const u=f.t/f.life;ctx.save();ctx.globalAlpha=Math.max(0,1-u);ctx.translate(f.x,f.y);const sc=1+u*.35;ctx.scale(sc,Math.max(.1,1-u*.9));ctx.translate(-f.x,-f.y);try{drawEnemy(f.e,performance.now());}catch(_){}ctx.restore();continue;}
     if(f.k==='lvl'){// level up: expanding golden ring, rays and a big label that pops
       const pr=f.t/f.life,e2=1-Math.pow(1-Math.min(1,pr*1.6),3);ctx.globalAlpha=Math.max(0,1-pr);
