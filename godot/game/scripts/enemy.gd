@@ -57,6 +57,8 @@ var trial := false             # trials.js: the "future self" duel
 var tcls := ""
 var ttier := 1
 var mcd := -1.0                # days.js: next hit on a companion next to it
+var _stop_ms := 0
+var _pose := {}                # the last drawn picture, for the melt when it dies
 # sprite motion (sprites.js): last drawn spot, step phase, moving 0–1, facing and the eased flip
 var _spx := Vector2.INF
 var _sph := 0.0
@@ -108,6 +110,10 @@ func hit(d: float) -> void:
 	hp -= d
 	hurt_t = 0.12
 	game.sfx.play("hit", position)
+	# the hero's own blows on a boss or lord stop the action for 2 frames (at most 4 times a second)
+	if game.phit and (night_boss or awak or fb != "") and Time.get_ticks_msec() - _stop_ms > 250:
+		_stop_ms = Time.get_ticks_msec()
+		game.hit_stop(33)
 	game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
 	if hp <= 0.0:
 		_die()
@@ -585,6 +591,7 @@ func _draw_sprite(im: Texture2D) -> void:
 		col = Color(0.7, 0.9, 1.25)         # the web's cold hue shift
 	draw_set_transform(Vector2(lx, gy + ly - lift), rot + lean * _sdir, Vector2(_sflip * sx, sy))
 	draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, col)
+	_pose = {"tex": im, "w": w, "h": h, "gy": gy, "flip": _sflip}
 	draw_set_transform(Vector2.ZERO)
 	var top := gy - lift - h
 	if bleed_t > 0.0:

@@ -74,6 +74,28 @@ func spr(at: Vector2, name: String, big: bool) -> void:
 	_add({"k": "spr", "p": at, "tex": t, "sz": 140.0 if big else 84.0, "life": 0.6 if big else 0.45})
 
 
+## A dead monster's picture melts down and fades (0.35 s).
+func melt(at: Vector2, pose: Dictionary) -> void:
+	var n := 0
+	for f in _shapes:
+		if f["k"] == "melt":
+			n += 1
+	if n > 30:
+		return
+	_add({"k": "melt", "p": at, "pose": pose, "life": 0.35})
+
+
+## Coins that fly from a spot into the hero (0.45 s), then are gone.
+func coins(from: Vector2, n: int, to: Node2D) -> void:
+	for i in n:
+		_add({"k": "coin", "p": from + Vector2(randf_range(-10, 10), randf_range(-10, 6)), "to": to, "life": 0.35 + i * 0.05})
+
+
+## A column of light on the hero at a level up.
+func pillar(on: Node2D) -> void:
+	_add({"k": "pillar", "to": on, "life": 0.8})
+
+
 func _add(d: Dictionary) -> void:
 	if _shapes.size() > 160:
 		_shapes.pop_front()
@@ -139,6 +161,28 @@ func _draw() -> void:
 			"thrust":
 				var p: Vector2 = f["p"]
 				draw_line(p, p + Vector2.from_angle(f["a"]) * f["len"], Color(1, 0.96, 0.85, 0.8 * (1.0 - k)), 5.0 * (1.0 - k) + 1.0)
+			"melt":
+				var po: Dictionary = f["pose"]
+				var t: Texture2D = po["tex"]
+				var w: float = po["w"] * (1.0 + k * 0.25)
+				var h: float = po["h"] * (1.0 - k * 0.7)
+				draw_set_transform(f["p"] + Vector2(0, po["gy"]), 0.0, Vector2(po["flip"], 1.0))
+				draw_texture_rect(t, Rect2(-w / 2.0, -h, w, h), false, Color(1.6, 1.4, 1.2, (1.0 - k) * 0.85))
+				draw_set_transform(Vector2.ZERO)
+			"coin":
+				var to: Node2D = f["to"]
+				if is_instance_valid(to):
+					var e := k * k
+					var p: Vector2 = (f["p"] as Vector2).lerp(to.position + Vector2(0, -10), e) + Vector2(0, -sin(k * PI) * 18.0)
+					draw_circle(p, 3.2, Color("#ffd23a"))
+					draw_circle(p + Vector2(-1, -1), 1.3, Color("#fff2b0"))
+			"pillar":
+				var to: Node2D = f["to"]
+				if is_instance_valid(to):
+					var a := (1.0 - k) * 0.55
+					var pw := 26.0 * (1.0 - k * 0.5)
+					draw_rect(Rect2(to.position + Vector2(-pw / 2.0, -150), Vector2(pw, 160)), Color(1.0, 0.86, 0.5, a * 0.5))
+					draw_rect(Rect2(to.position + Vector2(-pw / 4.0, -150), Vector2(pw / 2.0, 160)), Color(1.0, 0.96, 0.8, a))
 			"spr":
 				var t: Texture2D = f["tex"]
 				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.35), 3.0)
@@ -153,8 +197,9 @@ func _draw() -> void:
 	for f in _items:
 		var a := 1.0 - maxf(0.0, (f["t"] - LIFE * 0.6) / (LIFE * 0.4))
 		var s: String = f["s"]
-		# damage numbers stay small; words (level up, gold) a little bigger
-		var fs := 10 if s.is_valid_int() else 12
+		# damage numbers stay small and pop: big for a blink, then settle and fade; words a little bigger
+		var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - f["t"] / 0.1)
+		var fs := roundi((10 if s.is_valid_int() else 12) * pop)
 		var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var p: Vector2 = f["p"] - Vector2(w / 2.0, 0)
 		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6 * a))

@@ -374,6 +374,8 @@ func _mates_tick(dt: float) -> void:
 			if tg == null:
 				m["face"] = dv.angle()
 		m["atk"] = maxf(0.0, m["atk"] - dt)
+	for m in M:
+		_motion(m, dt)
 	for e in held.keys():
 		if not is_instance_valid(e) or e.dead:
 			held.erase(e)
@@ -497,6 +499,7 @@ func _dq_tick(dt: float) -> void:
 					n["st"] = "follow"
 					game.sfx.play("level")
 			else:
+				_motion(n, dt)
 				var np: Vector2 = n["pos"]
 				var d := p.position.distance_to(np)
 				n["mv"] = d > 1.4 * T
@@ -817,6 +820,15 @@ func _draw() -> void:
 		_draw_mate(m, now)
 
 
+## motion.gd for a companion: turns, steps, lean and breath like the hero (dust only for the first two).
+func _motion(m: Dictionary, dt: float) -> void:
+	if not m.has("mo"):
+		m["mo"] = Motion.new()
+	var mo: Motion = m["mo"]
+	var dir := -1.0 if cos(m["face"]) < 0.0 else 1.0
+	mo.step(m["pos"], dt, -dir, 170.0, game.fx if int(m.get("i", 0)) < 2 else null, float(m.get("i", 0)) * 1.7)
+
+
 func _draw_mate(m: Dictionary, now: int) -> void:
 	var tr := 1 if m.get("npc", false) else mate_tier()
 	var im := SpriteArt.tex("mate/%s_%d" % [m["r"], tr])
@@ -831,14 +843,16 @@ func _draw_mate(m: Dictionary, now: int) -> void:
 		var f := ThemeDB.fallback_font
 		draw_string(f, mp + Vector2(-10, -14), "%ds" % ceili(m["down"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e8e0d0"))
 		return
-	_ell(mp + Vector2(0, 12), 10, 3.5, Color(0, 0, 0, 0.28))
+	if not m.has("mo"):
+		m["mo"] = Motion.new()
+	var mo: Motion = m["mo"]
+	_ell(mp + Vector2(mo.off.x, 12), 10 * mo.shadow, 3.5 * mo.shadow, Color(0, 0, 0, 0.28))
 	if im != null:
 		var w := h * im.get_width() / im.get_height()
-		var i := float(m["i"])
-		var bob := absf(sin(now / 95.0 + i)) * 2.0 if m["mv"] else sin(now / 600.0 + i) * 0.6
 		var dir := -1.0 if cos(m["face"]) < 0.0 else 1.0
-		var rot := sin(now / 95.0 + i) * 0.07 if m["mv"] else 0.0
-		draw_set_transform(mp + Vector2(dir * 3.0 if m["atk"] > 0.0 else 0.0, 13.0 - bob), rot, Vector2(-dir, 1))
+		var hk := clampf(float(m["hurt"]) / 0.15, 0.0, 1.0)
+		var lx := (dir * 3.0 if m["atk"] > 0.0 else 0.0) - dir * hk * 2.0
+		draw_set_transform(mp + Vector2(lx, 13.0) + mo.off, mo.rot - dir * hk * 0.15, Vector2(mo.sx, mo.sy))
 		draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, Color(2, 2, 2) if m["hurt"] > 0.0 else Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 	if not m.get("npc", false) and m["max"] > 0.0 and m["hp"] < m["max"]:

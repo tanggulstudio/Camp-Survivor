@@ -310,6 +310,8 @@ func on_hit(e: Enemy, dm: float) -> void:
 	if cr > 0.0 and not e.dead and randf() * 100.0 < cr:
 		stt["crit"] += 1
 		e.hit(dm)
+		# a crit freezes the action for a blink (2–3 frames)
+		game.hit_stop(40)
 		game.fx.float_text(e.position + Vector2(0, -26), L("치명!", "CRIT!", "暴击！"), Color("#ff6a4a"))
 	var ex := pv("execute")
 	if ex > 0.0 and not e.dead and e.hp < e.max_hp * 0.3:

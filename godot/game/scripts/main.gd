@@ -137,6 +137,7 @@ var _name_arg := ""
 var _client_kill := false       # on_client_kill: the world-side parts belong to the host
 var _wait_n := 0
 var _hold := 6.0
+var _lead := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -578,7 +579,9 @@ func _separate() -> void:
 
 ## Camera eases toward the hero, snapping when far away (art.js: k = 1 - e^(-9dt), snap past 10 tiles).
 func _follow(dt: float) -> void:
-	var tgt := player.position
+	# the camera looks a little ahead of where the hero walks
+	_lead = _lead.lerp(player.vel * 0.22, 1.0 - exp(-dt * 3.0))
+	var tgt := player.position + _lead.limit_length(56.0)
 	if _cam_pos == Vector2.INF or _cam_pos.distance_to(tgt) > WorldMap.T * 10:
 		_cam_pos = tgt
 	else:
@@ -596,7 +599,8 @@ func _follow(dt: float) -> void:
 func shake(n: float) -> void:
 	if not shake_on:
 		return
-	shake_amt = maxf(shake_amt, n)
+	# soft shakes: 60 % of the web's strength (off in the settings)
+	shake_amt = maxf(shake_amt, n * 0.6)
 	shakes += 1
 
 
@@ -892,6 +896,8 @@ func add_gold(n: int, at: Vector2) -> void:
 		return
 	gold += n
 	fx.float_text(at, "+%dG" % n, Color("#ffd23a"))
+	# a few coins fly from where the gold came from into the hero
+	fx.coins(at, mini(4, 1 + n / 15), player)
 
 
 func live_enemies() -> Array:
@@ -1087,6 +1093,9 @@ func _on_enemy_died(e: Enemy) -> void:
 		var n := 2 if e.awak else 1
 		tickets += n
 		fx.float_text(e.position + Vector2(0, -50), "+%d " % n + Data.L3("탑 입장권", "Tower Ticket", "塔入场券"), Color("#e8c070"))
+	# the body melts away instead of vanishing
+	if not e._pose.is_empty():
+		fx.melt(e.position, e._pose)
 	e.queue_free()
 
 

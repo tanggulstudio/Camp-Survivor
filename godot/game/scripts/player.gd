@@ -28,6 +28,9 @@ var dir := 1                  # 1 faces right, -1 faces left
 var hurt_t := 0.0             # white flash after a hit
 var wind_day := -1            # Ember Altar "Second Wind": the round it was used
 var _now := 0.0               # ms clock for the walk bob, like the web's performance.now()
+var mo := Motion.new()        # turning, steps, lean, breath, dust and afterimages (motion.gd)
+var vel := Vector2.ZERO       # smoothed walking velocity: starts and stops ease in and out
+var _dead_t := 0.0            # seconds since falling (the body melts away first)
 
 
 func _ready() -> void:
@@ -38,9 +41,11 @@ func _ready() -> void:
 func step(dt: float, phase: String) -> void:
 	if dead > 0.0:
 		dead -= dt
+		_dead_t += dt
 		if dead <= 0.0:
 			_respawn()
 	else:
+		_dead_t = 0.0
 		_move(dt)
 		_auto_attack(dt)
 		var rg: float = game.gear.sum("regen")
@@ -58,6 +63,7 @@ func step(dt: float, phase: String) -> void:
 	# face left or right: by the walking direction, or by the aim when it is clearly sideways
 	if moving or absf(cos(face)) > 0.2:
 		dir = -1 if cos(face) < 0.0 else 1
+	mo.step(position, dt, float(-dir), pspd(), game.fx if game and dead <= 0.0 else null)
 	queue_redraw()
 
 
@@ -79,13 +85,17 @@ func pdef() -> float:
 
 func _move(dt: float) -> void:
 	var m := Controls.move_vector()
-	moving = m.length() > Controls.DEADZONE
+	var want := m * pspd() if m.length() > Controls.DEADZONE else Vector2.ZERO
+	# speed up and slow down over about a tenth of a second instead of jumping
+	vel = vel.lerp(want, 1.0 - exp(-(16.0 if want != Vector2.ZERO else 20.0) * dt))
+	moving = vel.length() > 8.0
 	if not moving:
+		vel = Vector2.ZERO if want == Vector2.ZERO else vel
 		return
-	face = m.angle()
-	var s := pspd()
-	var nx := position.x + m.x * s * dt
-	var ny := position.y + m.y * s * dt
+	if want != Vector2.ZERO:
+		face = m.angle()
+	var nx := position.x + vel.x * dt
+	var ny := position.y + vel.y * dt
 	# slide along walls: try each axis on its own, like the web build
 	if not world.hits(nx, position.y, Rules.P_RADIUS):
 		position.x = nx
@@ -244,6 +254,7 @@ func gain_xp(n: float) -> void:
 		game.sfx.play("level")
 		game.fx.burst(position + Vector2(0, -6), Color("#ffd27a"), 18)
 		game.shake(3)
+		game.fx.pillar(self)
 		game.fx.float_text(position + Vector2(0, -34), Data.L3("레벨 업! Lv ", "LEVEL UP! Lv ", "升级！Lv ") + str(lvl), Color("#ffd27a"))
 		game.toast(Data.L3("레벨 %d — 체력과 공격력이 올랐다", "Level %d — HP and attack went up", "等级 %d — 生命和攻击提升了") % lvl, 2.6)
 
@@ -292,7 +303,6 @@ func _draw() -> void:
 	var mv := moving and dead <= 0.0
 	var w := tex.get_width() * ClassArt.SCALE
 	var h := tex.get_height() * ClassArt.SCALE
-	var bob := absf(sin(_now / 90.0)) * 2.2 if mv else sin(_now / 600.0) * 0.6
 	var atk := minf(1.0, atk_t * 4.0) if atk_t > 0.0 else 0.0
 	if dead <= 0.0 and cs and cs.cls != "":
 		# Ember Altar aura colour at the feet (classes.js clsSpriteDraw)
@@ -303,16 +313,28 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, 22.0 - k * 6.0, Color(ac, (0.18 + 0.12 * k) * pu))
 		draw_arc(Vector2.ZERO, 17, 0, TAU, 32, Color(ac, 0.55 * pu), 1.5)
 		draw_set_transform(Vector2.ZERO)
-	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1, 4.0 / 12.0))
+	var _mv_unused := mv
+	# the shadow follows the body and shrinks while it is up in the air
+	draw_set_transform(Vector2(mo.off.x, 12), 0.0, Vector2(mo.shadow, 4.0 / 12.0 * mo.shadow))
 	draw_circle(Vector2.ZERO, 12, Color(0, 0, 0, 0.3))
-	# classes.js clsSpriteDraw: sway while walking, a slow breath while standing
-	draw_set_transform(Vector2(dir * atk * 3.0, 13.0 - bob), dir * atk * 0.12 + (sin(_now / 90.0) * 0.07 if mv else sin(_now / 700.0) * 0.015),
-		Vector2(-dir, 1.0 + (sin(_now / 45.0) * 0.025 if mv else sin(_now / 600.0) * 0.015)))
+	# afterimages while dashing
+	for g in mo.trail:
+		draw_set_transform(g["p"] - position + Vector2(0, 13), mo.rot, Vector2(mo.sx, mo.sy))
+		draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, Color(0.8, 0.9, 1.3, g["a"] * 0.5))
+	# motion.gd: turn, step bounce, sway, lean, breath; an attack lunges forward, a hit rocks back
+	var hk := clampf(hurt_t / 0.2, 0.0, 1.0)
+	var lx := dir * atk * 4.0 - dir * hk * 3.0
+	var rr := mo.rot + dir * atk * 0.14 - dir * hk * 0.18
+	var sy := mo.sy * (1.0 + atk * 0.04)
 	var col := Color(1, 1, 1, 1.0 - wake / 1.6 * 0.7)
 	if dead > 0.0:
-		col.a = 0.35
+		# falling: the body melts down and fades in half a second, then a faint ghost waits for the respawn
+		var k := minf(1.0, _dead_t / 0.5)
+		col = Color(1.0 + k, 1.0 + k * 0.6, 1.0, 1.0 - k * 0.8)
+		sy *= 1.0 - k * 0.6
 	elif hurt_t > 0.0:
 		col = Color(1.8, 1.8, 1.8, col.a)     # brightness(1.8)
+	draw_set_transform(Vector2(lx, 13.0) + mo.off, rr, Vector2(mo.sx, sy))
 	draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, col)
 	draw_set_transform(Vector2.ZERO)
 	if dead <= 0.0:
