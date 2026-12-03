@@ -159,8 +159,8 @@ function dqDraw(now){if(S.tower)return;
 /* ---------- HUD, save, load ---------- */
 window.addEventListener('load',()=>{
   {const _h=hud;hud=function(){_h();if(!S||!S.dc)return;{const ev=document.getElementById('ev');if(ev&&S.dc.aff&&AFF[S.dc.aff]){const h0=affIco(S.dc.aff)+' '+AFF[S.dc.aff].n;if(ev.innerHTML!==h0)ev.innerHTML=h0;}}let el=document.getElementById('dq');if(!el){const ev=document.getElementById('ev');if(!ev)return;el=document.createElement('div');el.id='dq';ev.after(el);}
-    const L2=[];if(S.phase==='day'){if(DQ)L2.push('<b>📜</b> '+dqText()+(DQ.done?' <span class="ok">✔</span>':''));if(DQ&&DQ.bty)L2.push('🎯 '+L3('현상수배: ','Wanted: ','通缉：')+BTY_N[DQ.bty.t]+(DQ.bty.done?' <span class="ok">✔</span>':''));L2.push(tonightLine());}
-    L2.push('🏕️ '+L3('캠프 Lv ','Camp Lv ','营地 Lv ')+townLv()+' · '+L3('동료 ','Companions ','同伴 ')+mates().length+'/'+mateCap());
+    const L2=[];if(S.phase==='day'){if(DQ)L2.push(hIco('scroll')+dqText().replace(/^\S+ /,'')+(DQ.done?' <span class="ok">✔</span>':''));if(DQ&&DQ.bty)L2.push(hIco('wanted')+L3('현상수배: ','Wanted: ','通缉：')+BTY_N[DQ.bty.t]+(DQ.bty.done?' <span class="ok">✔</span>':''));L2.push(hIco('moon')+tonightLine().replace(/^🌙 /,''));}
+    L2.push(hIco('camp')+L3('캠프 Lv ','Camp Lv ','营地 Lv ')+townLv()+' · '+L3('동료 ','Companions ','同伴 ')+mates().length+'/'+mateCap());
     const h=L2.join('<br>');if(el.innerHTML!==h)el.innerHTML=h;};}
   {const _b=buildSave;buildSave=function(){const o=_b();if(S&&S.dc&&o.dfn){o.dfn.mates=S.dc.mates||[];o.dfn.mlv=S.dc.mlv||1;o.dfn.town=S.dc.town||1;}return o;};}
   {const _l=loadGame;loadGame=function(o){MATES=[];DQ=null;return _l(o);};}
@@ -170,3 +170,14 @@ DSHOP_N.inn[1]=L3('휴식, 동료 고용과 훈련','Rest, hire and train compan
 
 {const _dw=dawn;dawn=function(){_dw();for(const m of MATES){m.down=0;m.hp=m.max||mateMax(m);}};}
 {const _di2=dShopItems;dShopItems=function(){const L2=_di2();if(DSHOP==='inn'){const r=L2.find(x=>x.k==='rest');if(r){const f=r.fn;r.off=r.off&&MATES.every(m=>!m.down&&m.hp>=(m.max||0));r.d=L3('나와 동료의 체력을 모두 채우고, 쓰러진 동료도 일으켜요','Fully heal you and your companions, and revive the fallen','回满你与同伴的生命并扶起倒下的同伴');r.fn=()=>{f();for(const m of MATES){m.down=0;m.hp=m.max||mateMax(m);}};}}return L2;};}
+
+/* ---------- illustrated icons: upgrade cards, codex, HUD ---------- */
+function hIco(k){return '<img class="hico" src="img/aug/h_'+k+'.png" alt=""> '}
+const AUG_IMG='atk hp aspd crit multi bounce splash leech cdr guard summ gold irate stones soul core coreregen ticket deal glass phoenix goldfire echo storm giant midas'.split(' ');
+function augImg(id){return AUG_IMG.includes(id)?'<img class="augi" src="img/aug/'+id+'.png" alt="">':null}
+{const st=document.createElement('style');st.textContent='img.hico{width:16px;height:16px;vertical-align:-3px;border-radius:3px}img.augi{width:44px;height:44px;border-radius:8px;display:block;margin:0 auto}.gxc img.augi,.gxf img.augi{width:40px;height:40px}';document.head.appendChild(st);}
+window.addEventListener('load',()=>{
+  {const _oa=openAug;openAug=function(){_oa();try{for(const b of document.querySelectorAll('#augList [data-aug]')){const h=augImg(b.dataset.aug),pi=b.querySelector('.pi');if(h&&pi)pi.innerHTML=h;}}catch(_){}};}
+  if(typeof gxCard==='function'){const _gc=gxCard;gxCard=function(a,o){const h=_gc(a,o),im=augImg(a.id);return im?h.replace('<span class="gi">'+a.ic+'</span>','<span class="gi">'+im+'</span>'):h;};}
+  if(typeof gxReveal==='function'){const _gr=gxReveal;gxReveal=function(res){_gr(res);try{for(const el of document.querySelectorAll('#gxReveal .gxf[data-i]')){const o=res[+el.dataset.i],im=o&&augImg(o.id),gi=el.querySelector('.gi');if(im&&gi)gi.innerHTML=im;}}catch(_){}};}
+});
