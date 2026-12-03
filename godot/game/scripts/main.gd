@@ -23,6 +23,7 @@
 ##   --steam-test  with Steam running: init, a Steam Cloud round trip, an achievement, a lobby and the Steam peer
 ##   --opts-test  press F2 three times, F11 and Alt+Enter as real keys; print title, window mode and the saved file
 ##   --altar-test  Ember Altar new-game items (stones, tickets, level, reroll) and the name tag / aura colours, in memory
+##   --zoo  with --shot: one of every monster picture (plus a thief, a totem and the four lords) around the hero
 ##   --fx-test  in --rounds: print the stage-6 effect counters (sounds, shakes, hit-stops, darkness) each phase
 ## Effects (stage 6): M sound on / off · O enhanced graphics (glow, colour, vignette) · U screen shake on / off.
 extends Node2D
@@ -113,6 +114,7 @@ var _panel_test := false
 var _pick_test := false
 var _aug_test := false
 var _altar_test := false
+var _zoo := false
 var _econ_test := false
 var _fight_t := 0.0
 var _hunt_day := 0
@@ -252,7 +254,10 @@ func _start(c: String) -> void:
 	if _core_hp > 0.0:
 		core.hp = _core_hp
 	if _shot != "":
-		_spawn_test(6)
+		if _zoo:
+			_spawn_zoo()
+		else:
+			_spawn_test(6)
 	if _aug_test:
 		get_tree().create_timer(1.0).timeout.connect(func(): nights.open_aug())
 	if _altar_test:
@@ -407,6 +412,8 @@ func _parse_args() -> void:
 			_gacha_test = true
 		elif a == "--meta-test":
 			_meta_test = true
+		elif a == "--zoo":
+			_zoo = true
 		elif a == "--altar-test":
 			_altar_test = true
 			if _class_arg == "":
@@ -1067,6 +1074,32 @@ func _on_enemy_died(e: Enemy) -> void:
 
 
 ## Test goblins in a ring a few tiles from the hero.
+func _spawn_zoo() -> void:
+	var L: Array = SpriteArt.EN.duplicate()
+	L.append_array(["thief", "totem", "lord:boar", "lord:wolf", "lord:toad", "lord:crystal"])
+	for k in L.size():
+		var id: String = L[k]
+		var tp := id
+		if id == "thief":
+			tp = "goblin"
+		elif id == "totem":
+			tp = "shard"
+		elif id.begins_with("lord:"):
+			tp = {"boar": "boar", "wolf": "wolf", "toad": "toad", "crystal": "shard"}[id.trim_prefix("lord:")]
+		var e := Enemy.new()
+		e.setup(tp, director.day, self)
+		e.thief = id == "thief"
+		e.totem = id == "totem"
+		if id.begins_with("lord:"):
+			e.fb = id.trim_prefix("lord:")
+			e.sz = 1.9
+		e.dig = false
+		e.position = player.position + Vector2((k % 8 - 3.5) * 2.2, (k / 8 - 1.5) * 2.4) * WorldMap.T
+		e.spd = 10.0
+		e.died.connect(_on_enemy_died)
+		enemies.add_child(e)
+
+
 func _spawn_test(n: int) -> void:
 	for k in n:
 		var e := Enemy.new()

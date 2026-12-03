@@ -166,7 +166,7 @@ func open_talk() -> bool:
 const HUT := {"shop": "#c98a4a", "smith": "#8a8f99", "gem": "#7a5ac9", "inn": "#b0623a", "tower": "#6a6a8a", "altar": "#e0b84a"}
 
 
-## Placeholder huts (no art yet): a coloured stall with its sign, and "F · name" over the one in reach.
+## Town buildings (sprites.js drawTownArt; a coloured stall if a picture is missing) with their sign, and "F · name" over the one in reach.
 func _draw() -> void:
 	var T := float(WorldMap.T)
 	var font := ThemeDB.fallback_font
@@ -174,15 +174,34 @@ func _draw() -> void:
 		var id: String = NPCS[k][0]
 		var c := npc_pos(k)
 		var col := Color(HUT[id])
-		draw_rect(Rect2(c - Vector2(T * 0.45, T * 0.3), Vector2(T * 0.9, T * 0.75)), col.darkened(0.35))
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-T * 0.6, -T * 0.25), c + Vector2(T * 0.6, -T * 0.25), c + Vector2(0, -T * 0.8)]), col)
-		if id == "tower":
-			draw_rect(Rect2(c - Vector2(T * 0.22, T * 1.3), Vector2(T * 0.44, T * 1.05)), col.lightened(0.1))
+		var im := SpriteArt.tex(SpriteArt.TOWN[id])
+		var top := -0.95 * T
+		if im != null:
+			# sprites.js drawTownArt: the building stands on the tile, a shadow under it, a violet shimmer on the altar and tower
+			var h: float = SpriteArt.TOWN_H[id]
+			var w := h * im.get_width() / im.get_height()
+			var by := c.y + 16.0
+			draw_set_transform(Vector2(c.x, by - 2.0), 0.0, Vector2(w * 0.42, 7.0))
+			draw_circle(Vector2.ZERO, 1.0, Color(0, 0, 0, 0.28))
+			draw_set_transform(Vector2.ZERO)
+			draw_texture_rect(im, Rect2(c.x - w / 2.0, by - h, w, h), false)
+			if id == "altar" or id == "tower":
+				var pu := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 400.0)
+				draw_set_transform(Vector2(c.x, by - h * 0.35), 0.0, Vector2(w * 0.45, h * 0.4))
+				draw_circle(Vector2.ZERO, 1.0, Color(180 / 255.0, 140 / 255.0, 1.0, 0.08 + 0.08 * pu))
+				draw_set_transform(Vector2.ZERO)
+			top = 16.0 - h - 4.0
+		else:
+			draw_rect(Rect2(c - Vector2(T * 0.45, T * 0.3), Vector2(T * 0.9, T * 0.75)), col.darkened(0.35))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-T * 0.6, -T * 0.25), c + Vector2(T * 0.6, -T * 0.25), c + Vector2(0, -T * 0.8)]), col)
+			if id == "tower":
+				draw_rect(Rect2(c - Vector2(T * 0.22, T * 1.3), Vector2(T * 0.44, T * 1.05)), col.lightened(0.1))
+				top = -1.4 * T
 		var nm: String = shop_name(id)[0]
 		var big := id == talk
 		var txt := ("F · " + nm) if big else nm
 		var fs := 13 if big else 10
-		var y := -2.05 * T if big else -0.95 * T
+		var y := top - 8.0 if big else top
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if big:
 			draw_rect(Rect2(c + Vector2(-w / 2 - 6, y - fs - 3), Vector2(w + 12, fs + 9)), Color(0, 0, 0, 0.65))

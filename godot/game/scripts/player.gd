@@ -305,8 +305,9 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1, 4.0 / 12.0))
 	draw_circle(Vector2.ZERO, 12, Color(0, 0, 0, 0.3))
-	draw_set_transform(Vector2(dir * atk * 3.0, 13.0 - bob), dir * atk * 0.12,
-		Vector2(-dir, 1.0 + (sin(_now / 90.0) * 0.02 if mv else 0.0)))
+	# classes.js clsSpriteDraw: sway while walking, a slow breath while standing
+	draw_set_transform(Vector2(dir * atk * 3.0, 13.0 - bob), dir * atk * 0.12 + (sin(_now / 90.0) * 0.07 if mv else sin(_now / 700.0) * 0.015),
+		Vector2(-dir, 1.0 + (sin(_now / 45.0) * 0.025 if mv else sin(_now / 600.0) * 0.015)))
 	var col := Color(1, 1, 1, 1.0 - wake / 1.6 * 0.7)
 	if dead > 0.0:
 		col.a = 0.35

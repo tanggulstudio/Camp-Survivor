@@ -29,6 +29,7 @@
 - 안드로이드 준비: JDK 17은 `%LOCALAPPDATA%\Android\jdk\`, SDK 도구는 `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\`에 받아 두었어요. `sdkmanager --sdk_root=%LOCALAPPDATA%\Android\Sdk --licenses`로 약관에 직접 동의한 뒤 `sdkmanager --sdk_root=... "platform-tools" "build-tools;35.0.1" "platforms;android-35"`, Godot 편집기 설정 → 내보내기 → Android에 Java SDK 경로를 넣어요
 - 데이터: `data/`는 `../data/`의 복사본이에요. 웹판에서 다시 뽑으면 `cp ../data/*.json data/`로 맞춰요
 - 직업 그림: `assets/cls/`는 웹판 `defense/img/cls/`의 복사본이에요
+- 몬스터·영주·보스·도둑·토템(`assets/en/`), 마을 건물·화톳불(`assets/b/`), 상점 아이콘(`assets/i/`)은 웹판 `defense/img/en·b·i`의 복사본. 그리는 규칙과 움직임은 웹 `defense/js/sprites.js`와 같음(`scripts/sprite_art.gd`, `enemy.gd` `_draw_sprite`). 점검: `--zoo --shot=<png>`
 - 글꼴: 새 글자를 넣었으면 `python tools/subset_fonts.py <NotoSansKR.ttf> <NotoSansSC.ttf>`로 다시 줄여요
 - 점검: `godot --headless --path godot/game -s res://tests/smoke.gd` (맵 노이즈가 웹판과 같은지, 벽 충돌)
 - 스크린샷: `godot --path godot/game -- --shot=out.png [--frames=150] [--lang=en] [--class=archer] [--pick] [--panel]`

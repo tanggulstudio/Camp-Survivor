@@ -1,4 +1,4 @@
-## Campfire — the core the hero defends. Placeholder drawing until there is art.
+## Campfire — the core the hero defends, drawn from the web's campfire picture (sprites.js drawCoreArt).
 ## Day: heals 2 HP/s (update.js). Night: shoots a fire bolt at the nearest monster within 5.5 tiles every 0.9 s
 ## (nights.js coreTick). Dawn: +8 max HP and heals 30 % of max (defense.js dawn). At 0 HP the run ends.
 class_name Campfire
@@ -75,7 +75,42 @@ func dawn_grow() -> void:
 	hp = minf(max_hp, hp + max_hp * 0.3)
 
 
+## A flame tongue (art.js artFlame): two quadratic curves from the base corners up to the tip.
+func _flame(cx: float, by: float, w: float, h: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	var n := 8
+	for k in n + 1:
+		var u := float(k) / n
+		pts.append(_q(Vector2(cx - w, by), Vector2(cx - w * 0.85, by - h * 0.6), Vector2(cx, by - h), u))
+	for k in range(1, n + 1):
+		var u := float(k) / n
+		pts.append(_q(Vector2(cx, by - h), Vector2(cx + w * 0.85, by - h * 0.6), Vector2(cx + w, by), u))
+	draw_colored_polygon(pts, col)
+
+
+static func _q(a: Vector2, c: Vector2, b: Vector2, u: float) -> Vector2:
+	return a.lerp(c, u).lerp(c.lerp(b, u), u)
+
+
 func _draw() -> void:
+	# sprites.js drawCoreArt: warm glow, the campfire picture breathing a little, three flame layers on top
+	var im := SpriteArt.tex("b/core")
+	if im != null:
+		var f := 1.0 + sin(Time.get_ticks_msec() / 90.0) * 0.08
+		for k in 6:
+			var rr := 46.0 * (1.0 - k / 6.0)
+			draw_circle(Vector2(0, -4), rr, Color(1.0, 0.62 + 0.05 * k, 0.25 + 0.03 * k, 0.32 * f / 6.0))
+		var w := 62.0
+		var h := w * im.get_height() / im.get_width()
+		draw_set_transform(Vector2(0, 14), 0.0, Vector2(1, 0.97 + 0.03 * f))
+		draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false)
+		draw_set_transform(Vector2.ZERO)
+		var fh := 10.0 + 8.0 * f
+		var fl := hit_flash * 2.0
+		_flame(0, -1, 6.5, fh, Color("#ff8a2a").lerp(Color.WHITE, fl))
+		_flame(0, -1, 4.4, fh * 0.75, Color("#ffc24a").lerp(Color.WHITE, fl))
+		_flame(0, -1, 2.4, fh * 0.5, Color("#fff2b0"))
+		return
 	for k in 4:
 		draw_circle(Vector2.ZERO, 70.0 - k * 14.0, Color(1.0, 0.55, 0.2, 0.05 + k * 0.03))
 	for k in 8:

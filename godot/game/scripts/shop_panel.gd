@@ -74,6 +74,17 @@ func render() -> void:
 				for it in sh.items(mode):
 					var off: bool = it.get("off", false)
 					var r := _row()
+					# sprites.js sprIconHtml: the illustrated icon in front of the row
+					var ic := SpriteArt.shop_icon(it["k"])
+					if ic != null:
+						var tr := TextureRect.new()
+						tr.texture = ic
+						tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+						tr.custom_minimum_size = Vector2(28, 28)
+						tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+						tr.modulate.a = 0.5 if off else 1.0
+						r.add_child(tr)
 					var l := Label.new()
 					l.text = Hud.clean(it["n"] + " — " + it["d"])
 					l.add_theme_font_size_override("font_size", 13)
