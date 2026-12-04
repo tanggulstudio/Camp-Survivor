@@ -170,4 +170,4 @@ ACH_D50 눈꽃빛 오라, ACH_D100 태양빛 오라, ACH_LORDALL 은빛 이름�
 - 디펜스판 강화 카드·HUD 아이콘 30개(`defense/img/aug/`)와 화톳불 5단계(`defense/img/core/`): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
 - Godot판 유물 아이콘 20개(`godot/game/assets/relic/`), 떠돌이 상인(`assets/npc/merchant.png`), 유성 돌(`assets/fx/meteor_rock.png`): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
 - Godot판 공격 효과 16개(`godot/game/assets/fx/attack/`: 베기 궤적·던지는 무기·투사체·타격 불꽃): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
-- Godot판 지역 그림 15장(`godot/game/assets/region/<지역>/ground·tree·rock.png`, 숲·늪·협곡·화산·설원): Google Gemini 이미지 생성으로 만들고, 바닥은 가장자리를 잘라 이음새 없는 타일로 다듬고, 나무·돌은 흰 배경을 지워 넣음 (2026-12-04).
+- Godot판 지역 그림 15장(`godot/game/assets/region/<지역>/ground·tree·rock.png`, 숲·늪·협곡·화산·설원·심연): Google Gemini 이미지 생성으로 만들고, 바닥은 가장자리를 잘라 이음새 없는 타일로 다듬고, 나무·돌은 흰 배경을 지워 넣음 (2026-12-04).
