@@ -24,6 +24,7 @@ const NAMES := ["zap", "heart", "horn", "swing", "hit", "shoot", "magic", "kill"
 var game: Node
 var on := true
 var vol := 0.7
+var level := 1.0              # Settings → Effects volume, 0..1 (on top of vol)
 var played := 0                # test counter
 var _streams := {}
 var _pool: Array[AudioStreamPlayer] = []
@@ -44,7 +45,7 @@ func _ready() -> void:
 
 ## at: where it happens in the world (fades with distance), or INF for sounds that are not placed.
 func play(n: String, at := Vector2.INF) -> void:
-	if not on or not _streams.has(n):
+	if not on or level <= 0.0 or not _streams.has(n):
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - float(_last.get(n, -99.0)) < float(GAP.get(n, 0.02)):
@@ -67,7 +68,7 @@ func play(n: String, at := Vector2.INF) -> void:
 		p = _pool[_next]
 	_next = (_pool.find(p) + 1) % _pool.size()
 	p.stream = _streams[n]
-	p.volume_db = linear_to_db(vol * v)
+	p.volume_db = linear_to_db(maxf(0.0001, vol * v * level))
 	p.pitch_scale = 1.0 + randf_range(-0.04, 0.04) if RND.has(n) else 1.0
 	p.play()
 	played += 1

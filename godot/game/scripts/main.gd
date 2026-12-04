@@ -91,6 +91,7 @@ var ach := Achievements.new()   # Steam achievements (stage 8)
 var touch_ui: TouchUI
 var guide: Guide
 var region: Region
+var music: Music
 var gold := START_GOLD:
 	set(v):
 		if v > gold:
@@ -153,6 +154,7 @@ var _strike_test := false
 var _blue_test := false
 var _guide_test := false
 var _region_test := false
+var _music_test := false
 var _dir_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
@@ -236,6 +238,9 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	sfx.game = self
 	add_child(sfx)
+	music = Music.new()
+	music.game = self
+	add_child(music)
 	lights = NightLights.new()
 	lights.game = self
 	add_child(lights)
@@ -419,6 +424,8 @@ func _start(c: String) -> void:
 		_guide_check()
 	if _region_test:
 		_region_check()
+	if _music_test:
+		_music_check()
 	if _dir_test:
 		_dir_check()
 	if _panel_test:
@@ -592,6 +599,10 @@ func _parse_args() -> void:
 			_dir_test = true
 			if _class_arg == "":
 				_class_arg = "berserker"
+		elif a == "--music-test":
+			_music_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--region-test":
 			_region_test = true
 			if _class_arg == "":
@@ -874,6 +885,8 @@ func _load_settings() -> void:
 	gfx_on = bool(c.get_value("fx", "gfx", true))
 	shake_on = bool(c.get_value("fx", "shake", true))
 	keys_on = bool(c.get_value("ui", "keys", false))
+	music.vol = clampf(float(c.get_value("fx", "music", 0.6)), 0.0, 1.0)
+	sfx.level = clampf(float(c.get_value("fx", "fxvol", 1.0)), 0.0, 1.0)
 	post.visible = gfx_on
 	var l := str(c.get_value("ui", "lang", ""))
 	if l != "" and not _lang_arg:
@@ -891,6 +904,8 @@ func _save_settings() -> void:
 	c.set_value("ui", "lang", Data.lang)
 	c.set_value("ui", "full", full)
 	c.set_value("ui", "keys", keys_on)
+	c.set_value("fx", "music", music.vol)
+	c.set_value("fx", "fxvol", sfx.level)
 	Store.save_cfg(Store.SETTINGS, c)
 
 
@@ -980,6 +995,11 @@ func toggle_opt(k: String) -> void:
 			toast(Data.L3("화면 흔들림 켬", "Screen shake on", "屏幕震动 开") if shake_on else Data.L3("화면 흔들림 끔", "Screen shake off", "屏幕震动 关"), 1.2)
 		"keys":
 			keys_on = not keys_on
+		"music":
+			# 0 → 20 → … → 100 % → 0
+			music.vol = 0.0 if music.vol >= 0.99 else snappedf(music.vol + 0.2, 0.2)
+		"fxvol":
+			sfx.level = 0.0 if sfx.level >= 0.99 else snappedf(sfx.level + 0.2, 0.2)
 		"guide":
 			# Settings → show the first-run guide again, from step 1
 			hud.toggle_opts()
@@ -2432,6 +2452,33 @@ func _region_check() -> void:
 	await get_tree().create_timer(3.0).timeout
 	await _snap("region_031_night")
 	print("[region] errors=%d" % Data.errors.size())
+	get_tree().quit()
+
+
+## --music-test: the track the music wants by day, by night, with a boss, after a loss; the volume steps.
+func _music_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	var seen := [music.now]
+	director.start_night()
+	await get_tree().create_timer(0.3).timeout
+	seen.append(music.now)
+	var b := make_enemy("goblin", player.position + Vector2(300, 0))
+	b.night_boss = true
+	await get_tree().create_timer(0.2).timeout
+	seen.append(music.now)
+	b.night_boss = false
+	await get_tree().create_timer(0.2).timeout
+	seen.append(music.now)
+	var steps := []
+	for k in 6:
+		toggle_opt("music")
+		steps.append(roundi(music.vol * 100.0))
+	print("[music] tracks=%s found=%s steps=%s" % [seen, music._streams.keys(), steps])
+	director.game_over()
+	await get_tree().create_timer(0.3).timeout
+	print("[music] over -> %s errors=%d" % [music.now, Data.errors.size()])
 	get_tree().quit()
 
 
