@@ -328,7 +328,7 @@ func _fit() -> void:
 	hint.position = Vector2(0, s.y - 58)
 	hint.size = Vector2(s.x, 24)
 	# one short message at a time, low in the middle, above the skill buttons: the centre of the field stays clear
-	var ty := s.y - (TouchUI.BOTTOM + TouchUI.BTN + 44.0 if Controls.touch_mode else 150.0)
+	var ty := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 44.0 if Controls.touch_mode else 150.0)
 	toast_lbl.size = Vector2.ZERO
 	var tw := toast_lbl.get_combined_minimum_size().x
 	toast_lbl.position = Vector2((s.x - tw) / 2.0, ty)
@@ -363,7 +363,7 @@ func _process(dt: float) -> void:
 		var s := get_viewport().get_visible_rect().size
 		toast_lbl.size = Vector2.ZERO
 		var tw := toast_lbl.get_combined_minimum_size().x
-		toast_lbl.position = Vector2((s.x - tw) / 2.0, s.y - (TouchUI.BOTTOM + TouchUI.BTN + 44.0 if Controls.touch_mode else 150.0))
+		toast_lbl.position = Vector2((s.x - tw) / 2.0, s.y - (TouchUI.BOTTOM + TouchUI.STACK + 44.0 if Controls.touch_mode else 150.0))
 	# the card's height follows its details while open
 	if is_card_open() and absf(card.size.y - (194.0 + _detail_lines().size() * 17.0 + 8.0)) > 1.0:
 		_fit()
@@ -606,6 +606,10 @@ func refresh() -> void:
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
 	bag_btn.visible = cls_btn.visible
+	if Controls.touch_mode:
+		# on a phone the Class and Bag buttons live in the touch row by the skill buttons
+		cls_btn.visible = false
+		bag_btn.visible = false
 	build_btn.visible = false      # days.js: building is gone
 	# the tray rebuilds its buttons only when something it shows has changed
 	var sig := [game.build.open, game.build.cat, game.build.tool, game.gold, d.day, Controls.touch_mode, game.tower.active(), Data.lang, s]
@@ -667,9 +671,9 @@ func refresh() -> void:
 	var colw := 0.0
 	var top := y
 	var x_right := right
-	var y_max := s.y - (TouchUI.BOTTOM + TouchUI.BTN + 8.0 if Controls.touch_mode else 8.0)
+	var y_max := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 8.0 if Controls.touch_mode else 8.0)
 	# not enough room for one column (a phone on its side): fold the rarely used buttons behind "Menu"
-	var fold := Controls.touch_mode and s.y < 600.0 and cls_btn.visible
+	var fold: bool = Controls.touch_mode and s.y < 600.0 and game.cls.cls != "" and game.director.phase != "over"
 	more_btn.visible = fold
 	more_btn.text = Data.L3("메뉴", "Menu", "菜单") + (" ▴" if more_open else " ▾")
 	if fold and not more_open:
@@ -716,9 +720,9 @@ func refresh() -> void:
 		if title.visible:
 			opt_box.position = ((s - osz) / 2.0).max(Vector2(8, 8))
 	if Controls.touch_mode:
-		hint.text = Data.L3("화면을 누르고 끌어서 이동 · 가까운 적을 자동으로 공격해요",
-			"Press and drag anywhere to move · Attacks the nearest foe on its own",
-			"按住屏幕拖动来移动 · 自动攻击最近的敌人")
+		hint.text = Data.L3("왼쪽을 누르고 끌어서 이동 · 공격은 자동",
+			"Hold the left side and drag to move · Attacks on its own",
+			"按住左侧拖动来移动 · 自动攻击")
 	else:
 		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
 			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",

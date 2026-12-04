@@ -190,5 +190,5 @@ func _fit() -> void:
 	_box.custom_minimum_size = Vector2(w, 0)
 	_box.size = Vector2(w, 0)
 	_box.size = Vector2(w, _box.get_combined_minimum_size().y)
-	var bottom := s.y - 24.0 - (TouchUI.BOTTOM + TouchUI.BTN if Controls.touch_mode else 70.0)
+	var bottom := s.y - 24.0 - (TouchUI.BOTTOM + TouchUI.STACK if Controls.touch_mode else 70.0)
 	_box.position = Vector2((s.x - w) / 2.0, maxf(8.0, bottom - _box.size.y))

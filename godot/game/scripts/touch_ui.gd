@@ -1,6 +1,7 @@
 ## TouchUI — phone controls, following the web Defense build (input.js pointer handlers, art.js joystick, .abil buttons).
-## - Press anywhere and drag past 14 px: a joystick appears where the finger first touched (ring 56 px, knob 20 px);
-##   lifting that finger stops the hero. Only one finger steers at a time, like the web.
+## - A finger on the left half of the screen brings the joystick up right there (ring 56 px, knob 20 px); on the
+##   right half a drag past 14 px does the same. Lifting that finger stops the hero. Only one finger steers at a time.
+## - Three small buttons (Shop · Class · Bag) sit in a row over the first three skill buttons, the bomb over the last.
 ## - Four round skill buttons (R·T·C·V) sit bottom-right and cast the class skills; a dark sweep shows the cooldown,
 ##   locked slots are dimmed.
 ## - Every finger is tracked by its index, so you can steer and press buttons together.
@@ -20,6 +21,9 @@ const BTN := 60.0          # finger-sized (web .ab was 52)
 const GAP := 8.0           # .abil gap
 const RIGHT := 16.0        # .abil right
 const BOTTOM := 98.0       # .abil bottom
+const SMALL_H := 40.0      # the Shop · Class · Bag row
+const STACK := BTN + GAP + SMALL_H   # height of the whole touch block above BOTTOM
+const SMALL := ["shop", "class", "bag"]
 const INK := Color("#f0eedf")
 const PANEL := Color(14 / 255.0, 22 / 255.0, 16 / 255.0, 0.84)
 const EDGE := Color(1.0, 210 / 255.0, 122 / 255.0, 0.45)
@@ -33,6 +37,8 @@ var locked: Callable       # slot -> true while the skill is not learned yet
 var blocked: Callable      # true while a menu (pick screen, class panel) takes the touches
 var bombs: Callable        # how many bombs are left (the bomb button shows when > 0)
 signal bomb_pressed()
+signal small_pressed(id: String)
+var small_on: Callable     # true while the small buttons are offered (a class is chosen)
 
 
 func _process(_dt: float) -> void:
@@ -88,9 +94,17 @@ func _press(id: int, pos: Vector2) -> void:
 		_held[b] = id
 		if b == 4:
 			bomb_pressed.emit()
+		elif b >= 5:
+			small_pressed.emit(SMALL[b - 5])
 		else:
 			skill_pressed.emit(b)
 		get_viewport().set_input_as_handled()
+	elif pos.x < size.x * 0.5 and _joy_id < 0:
+		# left half: the stick comes up under the finger at once
+		_ptrs[id]["moved"] = true
+		_joy_id = id
+		_joy_base = pos
+		Controls.touch_vec = Vector2.ZERO
 	queue_redraw()
 
 
@@ -140,6 +154,19 @@ func bomb_center() -> Vector2:
 	return button_center(KEYS.size() - 1) + Vector2(0, -BTN - GAP - 4.0)
 
 
+## Rect of small button k (0 Shop, 1 Class, 2 Bag): a row over skill buttons R·T·C.
+func small_rect(k: int) -> Rect2:
+	var l := button_center(0).x - BTN / 2.0
+	var r := button_center(2).x + BTN / 2.0
+	var w := (r - l - 2.0 * 6.0) / 3.0
+	var y := button_center(0).y - BTN / 2.0 - GAP - SMALL_H
+	return Rect2(l + k * (w + 6.0), y, w, SMALL_H)
+
+
+func has_small() -> bool:
+	return small_on.is_valid() and small_on.call()
+
+
 func has_bomb() -> bool:
 	return bombs.is_valid() and int(bombs.call()) > 0
 
@@ -152,6 +179,10 @@ func button_at(pos: Vector2) -> int:
 			return i
 	if has_bomb() and pos.distance_to(bomb_center()) <= BTN * 0.42 + 4.0:
 		return 4
+	if has_small():
+		for k in SMALL.size():
+			if small_rect(k).grow(3.0).has_point(pos):
+				return 5 + k
 	return -1
 
 
@@ -181,6 +212,14 @@ func _draw() -> void:
 		var t := "X %d" % int(bombs.call())
 		var ts := font.get_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, -1, 14)
 		draw_string(font, c + Vector2(-ts.x / 2.0, 5.0), t, HORIZONTAL_ALIGNMENT_CENTER, -1, 14, Color("#ffd2a0"))
+	if has_small():
+		var names := [Data.L3("상점", "Shop", "商店"), Data.L3("직업", "Class", "职业"), Data.L3("가방", "Bag", "背包")]
+		for k in SMALL.size():
+			var r := small_rect(k)
+			draw_rect(r, PANEL.lightened(0.25) if _held.has(5 + k) else PANEL)
+			draw_rect(r, EDGE, false, 1.5)
+			var ts := font.get_string_size(names[k], HORIZONTAL_ALIGNMENT_CENTER, -1, 15)
+			draw_string(font, r.get_center() + Vector2(-ts.x / 2.0, 5.0), names[k], HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(INK, 0.9))
 	# the joystick: a faint ring bottom-left shows where to steer; a finger anywhere on the left side brings it there
 	if _joy_id < 0:
 		var home := Vector2(24.0 + JOY_R, size.y - BOTTOM - JOY_R + BTN / 2.0)

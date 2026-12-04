@@ -230,7 +230,7 @@ func _draw() -> void:
 		if not big and c.distance_to(game.player.position) > 4.0 * T:
 			continue
 		var nm: String = shop_name(id)[0]
-		var txt := ("F · " + nm) if big else nm
+		var txt := ((Data.L3("상점 버튼 · ", "Shop button · ", "商店按钮 · ") if Controls.touch_mode else "F · ") + nm) if big else nm
 		var fs := 13 if big else 10
 		var y := top - 8.0 if big else top
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

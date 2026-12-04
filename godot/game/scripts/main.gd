@@ -267,6 +267,8 @@ func _ready() -> void:
 	touch_ui.blocked = func(): return menu_open()
 	touch_ui.bombs = func(): return shops.bombs
 	touch_ui.bomb_pressed.connect(func(): shops.throw_bomb())
+	touch_ui.small_on = func(): return cls.cls != "" and director.phase != "over"
+	touch_ui.small_pressed.connect(_touch_small)
 	hud.raise_menus()
 	get_viewport().size_changed.connect(_fit_zoom)
 	_fit_zoom()
@@ -2975,7 +2977,28 @@ func _scripted_touch() -> void:
 			get_window().size = _fold_to
 		if _frame == _frames / 2:
 			_touch(1, touch_ui.button_center(0), true)
+		if _frame == _frames * 3 / 4:
+			_touch(2, touch_ui.small_rect(2).get_center(), true)
+		if _frame == _frames * 3 / 4 + 3:
+			print("[shot] bag button -> shop_open=", hud.shop_open())
+			_touch(2, Vector2.ZERO, false)
+			hud.close_shop()
 			print("[shot] joystick=", Controls.touch_vec, " touch_mode=", Controls.touch_mode)
+
+
+## The small touch buttons: Shop opens the shop in reach (else says where to go), Class and Bag like K and I.
+func _touch_small(id: String) -> void:
+	match id:
+		"shop":
+			if not shops.open_talk():
+				hud.toast(Data.L3("상점 가까이 가면 열려요 (마을 가운데)", "Walk up to a shop to open it (town centre)", "走近商店即可打开（城镇中央）"), 2.5)
+		"class":
+			hud.toggle_panel()
+		"bag":
+			if hud.shop_open() and hud.shop.mode in ["bag", "relic"]:
+				hud.close_shop()
+			else:
+				hud.open_shop("bag")
 
 
 func _touch(id: int, pos: Vector2, down: bool) -> void:
