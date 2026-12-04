@@ -2341,6 +2341,11 @@ func note_best(r: int) -> void:
 
 func _show_over() -> void:
 	hud.show_result(run_summary(false))
+	# a bot run ends here (the results screen is a menu, so the autopilot no longer runs to notice)
+	if _rounds > 0:
+		print("[result] ", over_text_line())
+		_bot_end()
+		return
 	if _shotdir != "":
 		await get_tree().create_timer(0.3).timeout
 		await _snap("result")
@@ -2548,6 +2553,15 @@ func _autopilot(dt: float) -> void:
 		_shots_taken["econ"] = true
 		_econ()
 	if d.day > _rounds or (d.phase == "over" and _over_t <= 0.0 and _shots_taken.has("game_over")):
+		_bot_end()
+
+
+## The bot run is over (round limit reached, or the campfire went out): a last line and quit.
+func _bot_end() -> void:
+	if _rounds <= 0:
+		return
+	var d := director
+	if true:
 		_snap("end")
 		print("[round] done day=%d gold=%d kills=%d core=%d errors=%d" % [d.day, gold, kills, core.hp, Data.errors.size()])
 		print("[ach] %s" % [SteamLink.got])
