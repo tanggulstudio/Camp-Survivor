@@ -31,6 +31,7 @@ var relic_pick: Control           # endless mode: pick 1 of 2 relics (main.gd ad
 var asking := false               # the victory screen is asking: keep going or end here
 var cls_btn: Button
 var bag_btn: Button
+var mate_btn: Button            # companion orders: follow · hold · guard the fire (G, pad RB)
 var bomb_btn: Button
 var talk_btn: Button
 var build_btn: Button
@@ -123,6 +124,8 @@ func _ready() -> void:
 	cls_btn.pressed.connect(toggle_panel)
 	bag_btn = _button()
 	bag_btn.pressed.connect(func(): open_shop("bag"))
+	mate_btn = _button()
+	mate_btn.pressed.connect(func(): game.days.next_order())
 	bomb_btn = _button()
 	bomb_btn.pressed.connect(func(): game.shops.throw_bomb())
 	talk_btn = _button()
@@ -658,6 +661,8 @@ func refresh() -> void:
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
 	bag_btn.visible = cls_btn.visible
+	mate_btn.visible = cls_btn.visible and not game.days.mates.is_empty() and not game.tower.active()
+	mate_btn.text = game.days.order_line() + " (G)"
 	if Controls.touch_mode:
 		# on a phone the Class and Bag buttons live in the touch row by the skill buttons
 		cls_btn.visible = false
@@ -751,7 +756,7 @@ func refresh() -> void:
 		# on a phone the buttons are finger-sized (44 px high) and the bomb lives with the skill buttons
 		if Controls.touch_mode:
 			bomb_btn.visible = false
-		for b in [talk_btn, night_btn, risk_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
+		for b in [talk_btn, night_btn, risk_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, mate_btn, bomb_btn, opt_btn, net_btn]:
 			# no keyboard letters on a phone: "직업 (K)" → "직업"
 			if Controls.touch_mode:
 				var rx := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
@@ -786,9 +791,9 @@ func refresh() -> void:
 			"Hold the left side and drag to move · Attacks on its own",
 			"按住左侧拖动来移动 · 自动攻击")
 	else:
-		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · F 상점 · X 폭탄 · I 가방 · K 직업 · N 밤 부르기 · = 밤 2배속 · F2 언어",
-			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · N call night · = night 2× · F2 language",
-			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · F 상점 · X 폭탄 · I 가방 · K 직업 · G 동료 명령 · N 밤 부르기 · = 밤 2배속 · F2 언어",
+			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · G companion orders · N call night · = night 2× · F2 language",
+			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · G 同伴指令 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
 		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
 	# the controls line only while learning (rounds 1–3), unless Settings keeps it; it shows with the options box
 	hint.visible = (game.director.day <= 3 and game.director.phase != "over") or game.keys_on or opt_box.visible
@@ -996,7 +1001,8 @@ func _layout_touch(s: Vector2) -> float:
 		minimap.size = Vector2(mm, mm)
 		minimap.position = Vector2(right - mm, y)
 	var ix := right - mm
-	for b in [opt_btn, fast_btn]:
+	mate_btn.text = Data.L3("동료", "Ally", "同伴")
+	for b in [opt_btn, fast_btn, mate_btn]:
 		if not b.visible:
 			continue
 		ix -= TouchUI.ICON + 6.0

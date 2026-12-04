@@ -1165,6 +1165,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 					cls.cast(0)
 			KEY_T:
 				cls.cast(1)
+			KEY_G:
+				if not days.mates.is_empty():
+					days.next_order()
 			KEY_C:
 				cls.cast(2)
 			KEY_V:
@@ -1223,6 +1226,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 				cls.cast(2)
 			JOY_BUTTON_RIGHT_STICK:
 				cls.cast(3)
+			JOY_BUTTON_RIGHT_SHOULDER:
+				if not days.mates.is_empty():
+					days.next_order()
 
 
 # ---------- economy ----------
@@ -2978,6 +2984,21 @@ func _mates_check() -> void:
 	for k in 10:
 		days.on_dawn()
 	print("[mates] vet=%s atk=%.0f" % [days.vet(days.M[0]), days._atk(days.M[0])])
+	# orders: follow → hold (here) → guard the fire; the hero walks away and the companions do as told
+	var spot := player.position
+	days.next_order()
+	player.position += Vector2(8.0 * WorldMap.T, 0)
+	await get_tree().create_timer(2.5).timeout
+	var dh: float = days.M[0]["pos"].distance_to(spot)
+	days.next_order()
+	await get_tree().create_timer(3.0).timeout
+	var df: float = days.M[0]["pos"].distance_to(core.position)
+	if _shotdir != "":
+		await _snap("mates_orders")
+	days.order = "follow"
+	await get_tree().create_timer(2.5).timeout
+	print("[mates] orders hold_dist=%.0f fire_dist=%.0f follow_dist=%.0f btn=%s" % [dh, df, days.M[0]["pos"].distance_to(player.position), hud.mate_btn.text])
+	days.order = "fire"
 	director.start_night()
 	await get_tree().create_timer(0.5).timeout
 	for k in 6:

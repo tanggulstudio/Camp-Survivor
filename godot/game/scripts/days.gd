@@ -14,7 +14,9 @@
 ##    on hiring, falling and at dawn (at most one every 25 s, falls excepted). After 10 rounds together a companion
 ##    is a veteran (★, +15 % attack and HP). Three of one role: warriors' shield wall (hero and companions take
 ##    −20 %), archers' volley (an arrow rain every 5 s at night), healers' sanctuary (their healing ×2).
-## Saved with the hero: mates (r, nm, rd), mlv, town, pq (HeroSave).
+##  + Orders (one button, G / pad RB / the touch row): follow the hero · hold this spot · guard the campfire, day and
+##    night; a small icon over each companion shows the order (arrow, flag, flame).
+## Saved with the hero: mates (r, nm, rd), mlv, town, pq, morder (HeroSave).
 class_name Days
 extends Node2D
 
@@ -28,6 +30,7 @@ const MATE_NAMES := [["보리", "Bori", "宝莉"], ["다온", "Daon", "多温"],
 	["한결", "Hangyeol", "韩洁"], ["초롱", "Chorong", "初珑"]]
 const SAY := {
 	"hire": [["잘 부탁해요!", "Glad to be here!", "请多关照！"], ["불은 제가 지킬게요.", "I'll guard the fire.", "篝火交给我。"], ["같이 가요!", "Let's go together!", "一起走吧！"]],
+	"order": [["알겠어요!", "Got it!", "明白！"], ["맡겨 주세요.", "Leave it to me.", "交给我吧。"], ["그렇게 할게요!", "On it!", "这就去！"]],
 	"fall": [["으윽… 조금만 쉴게요", "Ugh... need a moment", "呜……让我歇一下"], ["먼저 쓰러져서 미안해요…", "Sorry for going down...", "抱歉先倒下了……"]],
 	"win": [["오늘 밤도 버텼어요!", "We held another night!", "今晚也撑过来了！"], ["아침이다! 해냈어요.", "Morning! We did it.", "天亮了！成功了。"], ["다들 무사하죠?", "Everyone all right?", "大家都没事吧？"]],
 	"vet": [["이제 손발이 척척 맞네요.", "We really work well together now.", "现在配合得很默契了。"]],
@@ -51,6 +54,9 @@ var mgw := 0                       # companion weapon tier 0..GEAR_MAX (inn, gol
 var mga := 0                       # companion armour tier 0..GEAR_MAX: HP +15 % and damage taken -4 % each
 const GEAR_MAX := 5
 var mates: Array = []              # saved: [{r, nm, rd}]
+const ORDERS := ["follow", "hold", "fire"]
+var order := "follow"              # saved (morder): what the companions do
+var hold_at := Vector2.INF         # "hold": the spot they were told to keep (around it, one place each)
 var _say_cd := 0.0
 var _volley_t := 5.0
 var M: Array = []                  # live companions: {r, pos, cd, face, i, hp, max, down, hurt, atk, mv}
@@ -454,9 +460,12 @@ func _mates_tick(dt: float) -> void:
 			f.call()
 		var home: Vector2
 		var leash: float
-		if night:
+		if order == "fire":
 			home = _post(m)
 			leash = 6.5 * T
+		elif order == "hold" and hold_at != Vector2.INF:
+			home = hold_at + Vector2.from_angle(float(m["i"]) * TAU / maxf(1.0, M.size())) * 30.0
+			leash = 5.0 * T
 		else:
 			var ang := p.face + PI + (float(m["i"]) - (M.size() - 1) / 2.0) * 0.7
 			home = p.position + Vector2.from_angle(ang) * 44.0
@@ -489,7 +498,7 @@ func _mates_tick(dt: float) -> void:
 				to = mp
 				if m["cd"] <= 0.0:
 					m["atk"] = 0.2
-					var e2 := tg
+					var wr: WeakRef = weakref(tg)    # the target may be freed before the blow lands
 					var dm := _atk(m)
 					# turn to the target at once
 					if m.get("mo") is Motion:
@@ -500,26 +509,26 @@ func _mates_tick(dt: float) -> void:
 						m["cd"] = 0.8
 						stk.start("melee", 0.8)
 						m["pend"] = func():
-							if is_instance_valid(e2) and not e2.dead:
+							if wr.get_ref() != null and not (wr.get_ref() as Enemy).dead:
 								game.dmg_src = "mate:%d" % m["i"]
-								e2.hit(dm)
-								held[e2] = maxf(held.get(e2, 0.0), 1.3)
+								(wr.get_ref() as Enemy).hit(dm)
+								held[wr.get_ref()] = maxf(held.get(wr.get_ref(), 0.0), 1.3)
 								game.fx.arc(m["pos"] + Vector2(0, -8), m["face"], 24.0, "slash_white", 0.16)
 								game.sfx.play("swing", m["pos"])
 					elif r == "arc":
 						m["cd"] = 0.95
 						stk.start("bow", 0.95)
 						m["pend"] = func():
-							if is_instance_valid(e2) and not e2.dead:
+							if wr.get_ref() != null and not (wr.get_ref() as Enemy).dead:
 								game.dmg_src = "mate:%d" % m["i"]
-								game.shots.shoot(m["pos"] + Vector2(0, -10), e2, dm, "arrow")
+								game.shots.shoot(m["pos"] + Vector2(0, -10), wr.get_ref() as Enemy, dm, "arrow")
 					else:
 						m["cd"] = 1.1
 						stk.start("magic", 1.1)
 						m["pend"] = func():
-							if is_instance_valid(e2) and not e2.dead:
+							if wr.get_ref() != null and not (wr.get_ref() as Enemy).dead:
 								game.dmg_src = "mate:%d" % m["i"]
-								game.shots.shoot(m["pos"] + Vector2(0, -10), e2, dm, "pbolt")
+								game.shots.shoot(m["pos"] + Vector2(0, -10), wr.get_ref() as Enemy, dm, "pbolt")
 			else:
 				to = tg.position
 		var dv := to - mp
@@ -1047,6 +1056,8 @@ func _draw_mate(m: Dictionary, now: int) -> void:
 	var f2 := ThemeDB.fallback_font
 	if not m.get("npc", false) and vet(m):
 		draw_string(f2, mp + Vector2(-4, -h + 6.0), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffd27a"))
+	if not m.get("npc", false):
+		order_icon(self, order, mp + Vector2(10, -h + 2.0), 10.0)
 	_draw_say(m, mp, h)
 	if not m.get("npc", false) and m["max"] > 0.0 and m["hp"] < m["max"]:
 		var y := mp.y - h + 10.0
@@ -1093,11 +1104,53 @@ func state() -> Dictionary:
 	return {"mates": mates, "mlv": mlv, "town": town, "pq": pq, "mgw": mgw, "mga": mga}
 
 
+## The next order (follow → hold → guard the fire → follow). "Hold" keeps the spot where the hero stands now.
+func next_order() -> void:
+	order = ORDERS[(ORDERS.find(order) + 1) % ORDERS.size()]
+	hold_at = game.player.position if order == "hold" else Vector2.INF
+	if order == "hold":
+		game.fx.ring(hold_at, 1.2 * T, Color("#ffd27a"), 0.4)
+	game.sfx.play("equip")
+	game.toast(order_line(), 2.0)
+	if not M.is_empty():
+		say(M[randi() % M.size()], "order", true)
+
+
+static func order_name(o: String) -> String:
+	match o:
+		"hold": return L("자리 지키기", "Hold here", "原地坚守")
+		"fire": return L("화톳불 지키기", "Guard the fire", "守护篝火")
+	return L("따라오기", "Follow me", "跟随我")
+
+
+func order_line() -> String:
+	return L("동료: ", "Companions: ", "同伴：") + order_name(order)
+
+
+## Arrow (follow), flag (hold), flame (guard the fire): shape + colour, drawn on any canvas item.
+static func order_icon(ci: CanvasItem, o: String, c: Vector2, s: float) -> void:
+	ci.draw_circle(c, s * 0.7, Color(0, 0, 0, 0.6))
+	var h := s * 0.45
+	match o:
+		"hold":
+			ci.draw_line(c + Vector2(-h * 0.5, h), c + Vector2(-h * 0.5, -h), Color("#e8e0d0"), 1.5)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-h * 0.5, -h), c + Vector2(h, -h * 0.5), c + Vector2(-h * 0.5, 0)]), Color("#ffd27a"))
+		"fire":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -h * 1.1), c + Vector2(h * 0.7, h * 0.3), c + Vector2(0, h), c + Vector2(-h * 0.7, h * 0.3)]), Color("#ff8a3a"))
+			ci.draw_circle(c + Vector2(0, h * 0.35), h * 0.35, Color("#ffe08a"))
+		_:
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -h), c + Vector2(h, h * 0.2), c + Vector2(h * 0.35, h * 0.2), c + Vector2(h * 0.35, h), c + Vector2(-h * 0.35, h), c + Vector2(-h * 0.35, h * 0.2), c + Vector2(-h, h * 0.2)]), Color("#7fe08a"))
+
+
 func load_state(v: Callable) -> void:
 	mates = Array(v.call("mates", []))
 	mlv = int(v.call("mlv", 1))
 	mgw = int(v.call("mgw", 0))
 	mga = int(v.call("mga", 0))
+	order = str(v.call("morder", "follow"))
+	if not ORDERS.has(order):
+		order = "follow"
+	hold_at = Vector2.INF
 	town = int(v.call("town", 1))
 	pq = Dictionary(v.call("pq", {}))
 	if not pq.is_empty():

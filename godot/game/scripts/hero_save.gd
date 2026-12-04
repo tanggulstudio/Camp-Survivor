@@ -24,7 +24,7 @@ static func state(g: Node) -> Dictionary:
 		"aug": g.nights.aug, "irate": g.nights.irate, "guards": g.nights.guards,
 		"buys": g.shops.buys, "gems": g.shops.gems, "bombs": g.shops.bombs,
 		"tbuy": g.tower.tbuy, "best": g.tower.best,
-		"mates": g.days.mates, "mlv": g.days.mlv, "town": g.days.town, "pq": g.days.pq, "mgw": g.days.mgw, "mga": g.days.mga,
+		"mates": g.days.mates, "mlv": g.days.mlv, "town": g.days.town, "pq": g.days.pq, "mgw": g.days.mgw, "mga": g.days.mga, "morder": g.days.order,
 		"rel": Array(g.relics.own), "rlv": g.relics.lv, "rroll": g.relics.rerolls,
 	}
 
