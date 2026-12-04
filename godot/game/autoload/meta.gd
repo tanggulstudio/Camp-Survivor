@@ -51,6 +51,7 @@ var story := {}
 var title := ""
 var daily_run := ""      # this run is Today's Challenge for that date (not saved; Daily)
 var best := 0
+var guide := false     # the first-run guide was finished or skipped
 var hair := ""
 var hairs := {}
 var cape := ""
@@ -91,6 +92,7 @@ func load_meta() -> void:
 	story = c.get_value("meta", "story", {})
 	title = str(c.get_value("meta", "title", ""))
 	best = int(c.get_value("meta", "best", 0))
+	guide = bool(c.get_value("meta", "guide", false))
 	hair = str(c.get_value("meta", "hair", ""))
 	hairs = c.get_value("meta", "hairs", {})
 	cape = str(c.get_value("meta", "cape", ""))
@@ -99,14 +101,14 @@ func load_meta() -> void:
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily", "ach", "title", "mon", "story"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily", "ach", "title", "mon", "story", "guide"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; ach = {}; title = ""; mon = {}; story = {}; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; ach = {}; title = ""; mon = {}; story = {}; guide = false; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------

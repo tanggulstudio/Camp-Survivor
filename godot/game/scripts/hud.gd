@@ -257,7 +257,7 @@ func _build_opts() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	opt_box.add_child(v)
-	for k in ["sound", "gfx", "shake", "keys", "lang", "full"]:
+	for k in ["sound", "gfx", "shake", "keys", "guide", "lang", "full"]:
 		var b := _button()
 		remove_child(b)
 		v.add_child(b)
@@ -647,6 +647,7 @@ func refresh() -> void:
 	(_opt["shake"] as Button).text = Data.L3("화면 흔들림·멈칫", "Screen shake · hit-stop", "屏幕震动·顿帧") + ": " + on_off.call(game.shake_on) + " (U)"
 	(_opt["keys"] as Button).text = Data.L3("조작키 안내 계속 보기", "Always show controls", "一直显示操作说明") + ": " + on_off.call(game.keys_on)
 	(_opt["keys"] as Button).visible = not Controls.touch_mode
+	(_opt["guide"] as Button).text = Data.L3("처음 안내 다시 보기", "Show the guide again", "重新查看新手引导")
 	if _legal.get_child_count() == 0 or str(_legal.get_meta("lang", "")) != Data.lang:
 		_legal.set_meta("lang", Data.lang)
 		for c in _legal.get_children():

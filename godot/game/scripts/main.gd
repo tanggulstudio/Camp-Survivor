@@ -89,6 +89,7 @@ const RARE_P := {"yeti": .03, "wisp": .03, "frost": 1.0, "imp": .03, "magma": .0
 var director: RoundDirector
 var ach := Achievements.new()   # Steam achievements (stage 8)
 var touch_ui: TouchUI
+var guide: Guide
 var gold := START_GOLD:
 	set(v):
 		if v > gold:
@@ -149,6 +150,7 @@ var _story_test := false
 var _tidy_test := false
 var _strike_test := false
 var _blue_test := false
+var _guide_test := false
 var _dir_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
@@ -269,6 +271,9 @@ func _ready() -> void:
 	touch_ui.bomb_pressed.connect(func(): shops.throw_bomb())
 	touch_ui.small_on = func(): return cls.cls != "" and director.phase != "over"
 	touch_ui.small_pressed.connect(_touch_small)
+	guide = Guide.new()
+	guide.game = self
+	hud.add_child(guide)
 	hud.raise_menus()
 	get_viewport().size_changed.connect(_fit_zoom)
 	_fit_zoom()
@@ -355,6 +360,9 @@ func _start(c: String) -> void:
 	director.begin()
 	run_checkpoint()
 	get_tree().create_timer(0.8).timeout.connect(func(): play_story("s0"))
+	# the first run: a five-step guide (waits behind the opening scene)
+	if (not Meta.guide and _rounds <= 0 and not net.active() and _class_arg == "" and not Daily.active()) or _guide_test:
+		guide.begin()
 	if Daily.active():
 		Daily.record(self)
 		toast_later(Data.L3("오늘의 도전 · ", "Today's Challenge · ", "今日挑战 · ") + cls.cname() + Data.L3(" · 목숨 1개", " · one life", " · 仅一条命"), 1.0, 4.0)
@@ -397,6 +405,8 @@ func _start(c: String) -> void:
 		_strike_check()
 	if _blue_test:
 		_blue_check()
+	if _guide_test:
+		_guide_check()
 	if _dir_test:
 		_dir_check()
 	if _panel_test:
@@ -570,6 +580,10 @@ func _parse_args() -> void:
 			_dir_test = true
 			if _class_arg == "":
 				_class_arg = "berserker"
+		elif a == "--guide-test":
+			_guide_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--blue-test":
 			_blue_test = true
 			if _class_arg == "":
@@ -950,6 +964,14 @@ func toggle_opt(k: String) -> void:
 			toast(Data.L3("화면 흔들림 켬", "Screen shake on", "屏幕震动 开") if shake_on else Data.L3("화면 흔들림 끔", "Screen shake off", "屏幕震动 关"), 1.2)
 		"keys":
 			keys_on = not keys_on
+		"guide":
+			# Settings → show the first-run guide again, from step 1
+			hud.toggle_opts()
+			if cls.cls != "" and director.phase != "over":
+				guide.begin()
+			else:
+				Meta.guide = false
+				Meta.save_meta()
 	sfx.play("tab")
 	_save_settings()
 	hud.refresh()
@@ -2342,6 +2364,30 @@ func _blue_check() -> void:
 				await _snap("blue_%s_%s_b" % [cls.skill_id(n), "R" if side == 0.0 else "L"])
 				await get_tree().create_timer(0.6).timeout
 	print("[blue] errors=%d" % Data.errors.size())
+	get_tree().quit()
+
+
+## --guide-test: the five guide steps, each done by hand (move, buy, night, skill, hire), a screenshot of each.
+func _guide_check() -> void:
+	await get_tree().create_timer(0.6).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	gold = 5000
+	var acts := [
+		func(): player.position += Vector2(4.0 * WorldMap.T, 0),
+		func(): shops.buy("shop", "potion"),
+		func(): director.start_night(),
+		func(): cls.acd.clear(); cls.cast(0),
+		func(): days.mate_add("war"),
+	]
+	for k in 5:
+		await get_tree().create_timer(0.3).timeout
+		await _snap("guide_%d" % (k + 1))
+		var st := guide.step
+		acts[k].call()
+		await get_tree().create_timer(0.3).timeout
+		print("[guide] step %d -> %d" % [st, guide.step])
+	print("[guide] done=%s errors=%d" % [Meta.guide, Data.errors.size()])
 	get_tree().quit()
 
 
