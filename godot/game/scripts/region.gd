@@ -8,7 +8,8 @@
 ##     cross-faded with a half-shifted copy) and tiled under the roads and the town; trees and rocks are scattered
 ##     on open ground away from roads, the town and the lords' clearings (looks only, they block nothing).
 ##     The ground picture is laid at 1:1 (256 px = 8 tiles).
-##     Dark lands use the same pictures, darker and deeper in colour; the Abyss uses the canyon's, turned violet.
+##     Dark lands use the same pictures, darker and deeper in colour. The Abyss has its own (assets/region/abyss/);
+##     without them it would use the canyon's, turned violet.
 ##     A missing picture: the old flat ground, no trees or rocks.
 ##   - the world's colour (a tint multiplied into the day/night CanvasModulate, eased over 2 s) and the night's colour,
 ##   - the weather, drawn in screen space over the world (fog, ash, snow, violet motes),
@@ -37,7 +38,7 @@ const TINT := {
 	"forest": Color(1, 1, 1), "swamp": Color(0.9, 0.97, 0.9), "canyon": Color(1.0, 0.95, 0.88),
 	"volcano": Color(1.0, 0.86, 0.8), "frost": Color(0.95, 0.98, 1.0),
 	"dforest": Color(0.66, 0.7, 0.62), "dswamp": Color(0.62, 0.74, 0.56), "dcanyon": Color(0.86, 0.6, 0.5),
-	"dfrost": Color(0.64, 0.72, 0.88), "abyss": Color(0.62, 0.52, 0.8),
+	"dfrost": Color(0.64, 0.72, 0.88), "abyss": Color(0.86, 0.8, 0.96),   # the Abyss has its own (dark) pictures
 }
 const NIGHT := {
 	"forest": Color(0.08, 0.16, 0.37), "swamp": Color(0.06, 0.17, 0.15), "canyon": Color(0.14, 0.11, 0.26),
