@@ -249,6 +249,12 @@ func on_start_night(q: Array[Dictionary]) -> Array[Dictionary]:
 			var win: float = q[q.size() - 1]["at"] if not q.is_empty() else 20.0
 			for k in n:
 				q.append({"t": "bat", "at": randf() * win, "side": randi() % 4})
+	# dark lands (rounds 51+): more elites
+	var ec: float = game.region.elite_chance() if game.region else 0.0
+	if ec > 0.0:
+		for s in q:
+			if not s.get("boss", false) and not s.get("awak", false) and randf() < ec:
+				s["el"] = true
 	q.sort_custom(func(a, b): return a["at"] < b["at"])
 	if aff != "":
 		var a := aff

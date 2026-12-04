@@ -253,6 +253,10 @@ func _ready() -> void:
 	region = Region.new()
 	region.game = self
 	wl.add_child(region)
+	region.land = Region.Land.new()
+	region.land.world = world
+	region.land.game = self
+	world.add_child(region.land)
 	net = Net.new()
 	net.name = "Net"
 	net.game = self
@@ -2515,19 +2519,29 @@ func _region_check() -> void:
 	await get_tree().create_timer(0.6).timeout
 	player.max_hp = 99999.0
 	player.hp = 99999.0
-	for d in [1, 11, 21, 31, 41, 51, 61, 95, 105]:
+	for d in [1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 105]:
 		director.day = d
 		await get_tree().create_timer(0.9).timeout
 		await _snap("region_%03d_%s" % [d, region.id])
 		var own := {}
-		for r in region._parts_of(Region.id_of(d), Region.chapter(d)):
-			for f in Region.FOES[r]:
-				own[f[0]] = true
+		for f in Region.FOES[Region.id_of(d)]:
+			own[f[0]] = true
 		var n := 0
 		for k in 400:
 			if own.has(region.roll(d, false)):
 				n += 1
-		print("[region] day %d -> %s (ch %d) weather=%s own foes %d%%" % [d, region.id, region.ch, region.weather(), n / 4])
+		print("[region] day %d -> %s (ch %d) weather=%s own foes %d%% elite %.2f art=%s" % [d, region.id, region.ch, region.weather(), n / 4,
+			region.elite_chance(), Region.art(region.id).values().map(func(t): return t != null)])
+	# away from the town: ground tiles, trees and rocks
+	var home := player.position
+	player.position = home + Vector2(15, 11) * WorldMap.T
+	snap_camera()
+	for d in [21, 51, 71, 91]:
+		director.day = d
+		await get_tree().create_timer(3.2).timeout
+		await _snap("region_%03d_%s_field" % [d, region.id])
+	player.position = home
+	snap_camera()
 	director.day = 31
 	await get_tree().create_timer(0.4).timeout
 	director.start_night()
