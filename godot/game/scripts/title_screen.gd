@@ -142,6 +142,18 @@ func open() -> void:
 		(_btn["new"] as Button).grab_focus.call_deferred()
 
 
+## "v0.8.0 · build 12 · abc1234": the build number goes up with every web export (tools/export_web.py writes
+## data/build.json), so a player can tell at a glance whether the page is the newest one.
+static func version_text() -> String:
+	var t := "v" + str(ProjectSettings.get_setting("application/config/version", ""))
+	var b = Data.get_table("build") if Data.has_table("build") else null
+	if b is Dictionary and int(b.get("build", 0)) > 0:
+		t += " · build %d" % int(b["build"])
+		if str(b.get("commit", "")) != "":
+			t += " · " + str(b["commit"])
+	return t
+
+
 func _focused() -> bool:
 	var f := get_viewport().gui_get_focus_owner()
 	return f != null and is_ancestor_of(f)
@@ -185,7 +197,7 @@ func refresh() -> void:
 			["refund", Data.L3("환불정책", "Refund Policy", "退款政策")], ["cookies", Data.L3("쿠키정책", "Cookie Policy", "Cookie政策")],
 			["business", Data.L3("사업자 정보", "Business Info", "经营者信息")]]:
 		_legal.add_child(_link(l[1], SITE + l[0] + ".html"))
-	_ver.text = "v" + str(ProjectSettings.get_setting("application/config/version", ""))
+	_ver.text = version_text()
 	_fit()
 
 

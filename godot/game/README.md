@@ -22,7 +22,7 @@
 - 설정 시험: `-- --class=warrior --opts-test` (F2 세 번·F11·Alt+Enter를 진짜 키로 누르고 창 제목·창 모드·저장 내용을 출력), `-- --class=warrior --wipe-test --shotdir=<폴더>` (내 데이터 삭제를 두 번 눌러 남은 파일 수를 출력), `-- --class=warrior --steam-test` (Steam 로그인 상태에서 클라우드·업적·로비 확인)
 - 내보내기 (`export_presets.cfg`):
   - Windows: `godot --headless --path godot/game --export-release "Windows" ../build/windows/CampSurvivorDefense.exe` → exe 하나(데이터 포함) + Steam DLL 2개. 아이콘·버전 정보는 exe 안에. `godot/build/`는 git에 넣지 않아요
-  - 웹: `--export-release "Web" ../../godot-web/index.html` (Steam 폴더 제외)
+  - 웹: `python tools/export_web.py` — 빌드 번호(`data/build.json`)를 1 올리고 `--export-release "Web" ../../godot-web/index.html`(Steam 폴더 제외)로 내보낸 뒤, `index.js?v=빌드`와 index.pck·index.wasm 주소에 `?v=빌드`를 붙여요(새로고침만 해도 최신판). 타이틀 아래에 `v0.8.0 · build N · 커밋`이 보여요
   - 안드로이드: `--export-debug "Android" ../build/android/CampSurvivorDefense.apk` — 가로 고정(뒤집기 허용), 몰입 모드, arm64, 적응형 아이콘, 패키지 `com.campsurvivor.defense`(임시). JDK 17·Android SDK가 필요해요(아래 "안드로이드 준비")
   - 아이콘: `python tools/make_icon.py` (데스크톱판 `desktop/icon.png`에서 .png·.ico·적응형 아이콘을 만듦)
 - 폰 화면 시험: `-- --touch --ui-scale=1.3 --shot=<png>`를 `--resolution 1170x540`(긴 폰), `--resolution 1188x484 --fold=1088x906`(접힌 바깥 화면 → 펼침) 등으로
