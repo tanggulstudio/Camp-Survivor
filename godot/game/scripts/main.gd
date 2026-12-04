@@ -112,6 +112,10 @@ var tickets := 0                # tower tickets from bosses and lords, one per t
 var phit := false               # true while the hero's own attack or skill lands (nights.js PHIT)
 var codex := {}                 # kills per monster
 var stats := RunStats.new()     # damage and kills by source, for the results screen
+var hazards: Hazards            # puddles, warning rings and cones the monsters leave (EnemyTraits)
+var seen_traits := {}           # elite traits / region moves already explained this run (one hint each)
+var dmg_nums := true            # damage numbers on (Settings)
+var cb_on := false              # colour-blind shapes (Settings)
 var dmg_src := ""               # who is hitting right now (RunStats): set around each part of the frame
 var codex_r := {}               # bestiary rank per monster (each +5 % damage)
 var fast := false
@@ -146,6 +150,7 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+var _traits_test := false      # --traits-test: elites with each trait and the region movers, screenshots, checks
 var _lose_at := 0                # --lose-at=N: the campfire goes out on night N (bots)
 var _title_shot := false         # --title-shot (with --shotdir): the title after 2 s, a screenshot, quit
 var _risky_arg := false
@@ -232,6 +237,12 @@ func _ready() -> void:
 	boss_ai.game = self
 	add_child(boss_ai)
 	move_child(boss_ai, enemies.get_index())
+	# monsters' puddles, warning rings and cones (EnemyTraits), on the ground under the monsters
+	hazards = Hazards.new()
+	hazards.name = "Hazards"
+	hazards.game = self
+	add_child(hazards)
+	move_child(hazards, enemies.get_index())
 	# day events (merchant, meteors, duel, chests), drawn on the ground under the monsters
 	events = Events.new()
 	events.name = "Events"
@@ -441,6 +452,8 @@ func _start(c: String) -> void:
 		_story_check()
 	if _tidy_test:
 		_tidy_check()
+	if _traits_test:
+		_traits_check()
 	if _strike_test:
 		_strike_check()
 	if _blue_test:
@@ -657,6 +670,10 @@ func _parse_args() -> void:
 			_strike_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
+		elif a == "--traits-test":
+			_traits_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--tidy-test":
 			_tidy_test = true
 			if _class_arg == "":
@@ -809,6 +826,8 @@ func _process(dt: float) -> void:
 		dmg_src = "summon"
 		allies.step(dt)
 		shots.step(dt)
+		if not cl:
+			hazards.step(dt)
 		dmg_src = "dot"
 		if not cl:
 			for e in enemies.get_children():
@@ -1269,6 +1288,10 @@ func spawn_enemy(t: String, side: int) -> Enemy:
 	e.position = world.cell_center(world.spawn_cell(side))
 	if Rules.SPAWN_HP.has(t):
 		e.set_max(e.hp * Rules.SPAWN_HP[t])
+	# the region monsters' own moves (EnemyTraits)
+	e.beh = EnemyTraits.beh_for(t, region.id if region else "")
+	if e.beh != "":
+		EnemyTraits.hint(self, e.beh, Names.enemy(t) + ": " + EnemyTraits.L(EnemyTraits.BEH_NAME[e.beh]))
 	nights.on_make(e)
 	e.died.connect(_on_enemy_died)
 	enemies.add_child(e)
@@ -1497,6 +1520,48 @@ func _scroll_check() -> void:
 	print("[scroll] tap: btn=%s picked='%s'" % [b != null, tapped])
 	var ok := s1 > s0 + 150 and s3 < s2 - 5 and tapped != ""
 	print("[scroll] RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit()
+
+
+## --traits-test: six elites (one trait each) and the five region movers around the hero; a screenshot; then the
+## blast and split elites die (a warning ring, two small copies), a yeti blow chills the hero, a charge and a
+## breath are aimed; prints what happened.
+func _traits_check() -> void:
+	await get_tree().create_timer(1.0).timeout
+	dmg_nums = true
+	var T := WorldMap.T
+	var els := {}
+	for i in EnemyTraits.ALL.size():
+		var tr: String = EnemyTraits.ALL[i]
+		var e := make_enemy("goblin", player.position + Vector2((i - 2.5) * 2.0 * T, -3.0 * T))
+		e.elite = true
+		e.sz = 1.35
+		EnemyTraits.give(e, tr)
+		e.spd = 0.0
+		els[tr] = e
+	var movers := {}
+	for k in [["toad", "swamp"], ["scorp", "canyon"], ["magma", "volcano"], ["yeti", "frost"], ["wisp", "abyss"]]:
+		var e := make_enemy(k[0], player.position + Vector2((movers.size() - 2) * 2.4 * T, 3.0 * T))
+		e.beh = EnemyTraits.beh_for(k[0], k[1])
+		e.beh_t = 0.0
+		movers[k[0]] = e
+	await get_tree().create_timer(1.2).timeout
+	await _snap("traits")
+	var sh0: float = els["shield"].shield
+	els["shield"].hit(10.0)
+	print("[traits] shield %.0f -> %.0f, hp %.0f/%.0f" % [sh0, els["shield"].shield, els["shield"].hp, els["shield"].max_hp])
+	var n0 := live_enemies().size()
+	els["split"].hit(1e9)
+	els["blast"].hit(1e9)
+	await get_tree().create_timer(0.3).timeout
+	print("[traits] after split: %d -> %d enemies, hazards=%s" % [n0, live_enemies().size(), hazards.list.map(func(h): return h["k"] + ":" + str(h.get("kind", "")))])
+	await _snap("traits_blast")
+	player.hp = player.pmax()
+	movers["yeti"].position = player.position + Vector2(20, 0)
+	movers["yeti"].cd = 0.0
+	await get_tree().create_timer(2.0).timeout
+	print("[traits] chill=%.2f pools=%d hint_keys=%s" % [player.chill, hazards.list.filter(func(h): return h["k"] == "pool").size(), seen_traits.keys()])
+	print("[traits] errors=%d" % Data.errors.size())
 	get_tree().quit()
 
 

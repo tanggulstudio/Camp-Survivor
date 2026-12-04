@@ -429,6 +429,10 @@ func _spawn(q: Dictionary) -> void:
 		e.sz = 1.35
 		e.set_max(e.hp * 3.0)
 		e.m *= 1.4
+		# one trait, two in the dark lands (round 51+)
+		EnemyTraits.roll(e, 2 if day > 50 else 1)
+		for tr in e.traits:
+			EnemyTraits.hint(game, tr, Data.L3("정예 특성 · ", "Elite trait · ", "精英特性 · ") + EnemyTraits.L(EnemyTraits.NAME[tr]) + ": " + EnemyTraits.L(EnemyTraits.DESC[tr]))
 	game.cls.adjust_boss(e, day)
 	if risky_on:
 		e.set_max(e.max_hp * RISK)

@@ -33,6 +33,7 @@ var cls := "warrior"          # class id (classes.json); stage 3 sets it from th
 var tier := 1                 # promotion tier 1–3 → which picture
 var dir := 1                  # 1 faces right, -1 faces left
 var hurt_t := 0.0             # white flash after a hit
+var chill := 0.0              # frozen by a snowfield yeti or a curse: 40 % slower while > 0
 var wind_day := -1            # Ember Altar "Second Wind": the round it was used
 var _now := 0.0               # ms clock for the walk bob, like the web's performance.now()
 var mo := Motion.new()        # turning, steps, lean, breath, dust and afterimages (motion.gd)
@@ -66,6 +67,7 @@ func step(dt: float, phase: String) -> void:
 			hp = minf(pmax(), hp + 2.0 * dt)
 	wake = maxf(0.0, wake - dt)
 	hurt_t = maxf(0.0, hurt_t - dt)
+	chill = maxf(0.0, chill - dt)
 	_now += dt * 1000.0
 	# face left or right: by the walking direction, or by the aim when it is clearly sideways
 	_aim_t = maxf(0.0, _aim_t - dt)
@@ -88,7 +90,7 @@ func pmax() -> float:
 
 ## pSpd and pDef with the class wrappers.
 func pspd() -> float:
-	return spd * (1.0 + game.gear.sum("spd")) * game.cls.spd_mul() * (1.0 + 0.03 * Meta.mlv("speed"))
+	return spd * (1.0 + game.gear.sum("spd")) * game.cls.spd_mul() * (1.0 + 0.03 * Meta.mlv("speed")) * (0.6 if chill > 0.0 else 1.0)
 
 
 func pdef() -> float:

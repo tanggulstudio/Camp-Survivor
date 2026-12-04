@@ -29,6 +29,17 @@ var bleed_t := 0.0             # throwing-star bleed (net.js arrowHit 'star')
 var bleed_d := 0.0             # bleed damage per second
 var dead := false
 var elite := false
+var traits: Array[String] = [] # elite traits (EnemyTraits): shield, blast, fast, split, leech, curse
+var shield := 0.0              # "shield": what is left of it
+var shield_max := 0.0
+var shield_t := 0.0            # seconds since the shield last took a hit
+var shield_back := false       # it came back once already
+var beh := ""                  # the region move (EnemyTraits): pool, charge, breath, freeze, blink
+var beh_t := 2.0               # seconds to the next move
+var beh_cd := 3.0              # seconds to the next curse
+var cast_t := 0.0              # aiming / breathing: stands still
+var dash_t := 0.0              # charging
+var dash_hit := false
 var night_boss := false
 var awak := false
 var dig := true                # burrower still underground
@@ -101,7 +112,8 @@ func hit(d: float) -> void:
 		game.net.send_hit(self, d)
 		hurt_t = 0.12
 		game.sfx.play("hit", position)
-		game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
+		if game.dmg_nums:
+			game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
 		return
 	var rh: int = game.net.remote_hitter if game.net else 0
 	if rh != 0:
@@ -112,6 +124,13 @@ func hit(d: float) -> void:
 			last_by = 0
 	if (thief or totem) and not game.phit and rh == 0:
 		d *= 0.1
+	if shield > 0.0:
+		d = EnemyTraits.soak(self, d)
+		if d <= 0.0:
+			hurt_t = 0.06
+			if game.dmg_nums:
+				game.fx.float_text(position + Vector2(0, -14), "0", Color("#9fd0ff"))
+			return
 	if rh == 0:
 		game.stats.add(game.dmg_src, minf(d, maxf(0.0, hp)))
 	hp -= d
@@ -130,7 +149,8 @@ func hit(d: float) -> void:
 	if game.phit and (night_boss or awak or fb != "") and Time.get_ticks_msec() - _stop_ms > 250:
 		_stop_ms = Time.get_ticks_msec()
 		game.hit_stop(33)
-	game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
+	if game.dmg_nums:
+		game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
 	if hp <= 0.0:
 		_die()
 
@@ -139,6 +159,8 @@ func hit(d: float) -> void:
 func hit_dot(d: float) -> void:
 	if dead or puppet:
 		return
+	if shield > 0.0:
+		d = EnemyTraits.soak(self, d)
 	game.stats.add(game.dmg_src if game.dmg_src != "" else "dot", minf(d, maxf(0.0, hp)))
 	hp -= d
 	if hp <= 0.0:
@@ -149,6 +171,8 @@ func _die() -> void:
 	dead = true
 	if game.net == null or game.net.remote_hitter == 0:
 		game.stats.kill(game.dmg_src)
+	if not puppet and not traits.is_empty():
+		EnemyTraits.on_death(self)
 	died.emit(self)
 
 
@@ -208,6 +232,11 @@ func step(dt: float) -> void:
 			return
 	if wild:
 		_wild_ai(dt, slow_f)
+		return
+	if traits.has("fast"):
+		cd -= dt * 0.25
+	if (beh != "" or not traits.is_empty()) and EnemyTraits.step(self, dt):
+		queue_redraw()
 		return
 	if angry > 0.0:
 		angry -= dt
@@ -279,7 +308,9 @@ func step(dt: float) -> void:
 		return
 	if position.distance_to(kp) < WorldMap.T * 0.5 + r + 8.0:
 		if cd <= 0.0:
-			_blow(func(): core.hurt(dmg * m * 1.2))
+			_blow(func():
+				core.hurt(dmg * m * 1.2)
+				EnemyTraits.on_blow(self, dmg * m * 1.2, null))
 			cd = ecd
 		face = (kp - position).angle()
 		return
@@ -373,6 +404,7 @@ func _blow(f: Callable) -> void:
 func _hurt_p(p: Player, d: float) -> void:
 	if p.dead <= 0.0 and p.position.distance_to(position) < r * sz + 40.0:
 		p.hurt(d)
+		EnemyTraits.on_blow(self, d, p)
 
 
 ## combat.js moveE: step toward a point, sliding along anything solid.
@@ -479,6 +511,8 @@ func _draw() -> void:
 	if thief or totem or fb != "" or gatekeeper:
 		_draw_tag(rad)
 		return
+	if elite or beh != "":
+		_draw_traits(-rad - 14.0)
 	if hp < max_hp:
 		var w := maxf(22.0, rad * 2.2)
 		draw_rect(Rect2(-w / 2, -rad - 8, w, 3), Color(0, 0, 0, 0.6))
@@ -647,10 +681,37 @@ func _draw_sprite(im: Texture2D) -> void:
 	if thief or totem or fb != "" or gatekeeper:
 		_draw_tag(-top + 2.0)
 		return
+	if shield > 0.0:
+		_ell(Vector2(0, gy - h * 0.45), w * 0.55, h * 0.6, Color(0.4, 0.7, 1.0, 0.12 + 0.1 * shield / maxf(1.0, shield_max)))
+	if elite or beh != "":
+		_draw_traits(top - 6.0)
 	if hp < max_hp:
 		var bw := 52.0 if (SpriteArt.BOSS_SCALE.has(t) or fb != "") else 22.0
 		draw_rect(Rect2(-bw / 2 - 1, top - 5, bw + 2, 5), Color(0, 0, 0, 0.55))
 		draw_rect(Rect2(-bw / 2, top - 4, bw * maxf(0.0, hp / max_hp), 3), Color("#e0573f"))
+
+
+## Elites: a small "Elite" tag with an icon per trait next to it (shape and colour, EnemyTraits.draw_icon), and a
+## blue shield bar under it while the shield lasts. Region movers get a small mark of their move.
+func _draw_traits(y: float) -> void:
+	var f := ThemeDB.fallback_font
+	var txt := Data.L3("정예", "Elite", "精英") if elite else ""
+	var fs := 10
+	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if txt != "" else 0.0
+	var icons := traits.size()
+	var iw := 11.0
+	var total := tw + (4.0 if txt != "" and icons > 0 else 0.0) + icons * iw
+	var x := -total / 2.0
+	if txt != "":
+		draw_string(f, Vector2(x + 1, y + 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
+		draw_string(f, Vector2(x, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#ffd27a"))
+		x += tw + 4.0
+	for tr in traits:
+		EnemyTraits.draw_icon(self, tr, Vector2(x + iw / 2.0, y - 4.0), iw)
+		x += iw
+	if shield > 0.0:
+		draw_rect(Rect2(-12, y + 2, 24, 2), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(-12, y + 2, 24 * shield / maxf(1.0, shield_max), 2), Color("#6ab8ff"))
 
 
 ## Name tags over thieves, totems (with a purple HP bar) and forest lords (name, level, red HP bar, slam line)
