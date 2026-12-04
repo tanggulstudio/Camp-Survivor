@@ -295,7 +295,7 @@ func _build_opts() -> void:
 	_opt_grid.add_theme_constant_override("h_separation", 6)
 	_opt_grid.add_theme_constant_override("v_separation", 6)
 	v.add_child(_opt_grid)
-	for k in ["sound", "music", "fxvol", "gfx", "shake", "dmgnum", "text", "cb", "rebind", "keys", "guide", "lang", "full"]:
+	for k in ["sound", "music", "fxvol", "gfx", "shake", "dmgnum", "text", "cb", "rebind", "photo", "keys", "guide", "lang", "full"]:
 		var b := _button()
 		remove_child(b)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -305,6 +305,7 @@ func _build_opts() -> void:
 			"lang": b.pressed.connect(func(): game.next_lang())
 			"full": b.pressed.connect(func(): game.set_full(not game.full))
 			"rebind": b.pressed.connect(func(): keys_panel.open())
+			"photo": b.pressed.connect(func(): game.set_photo(true))
 			_: b.pressed.connect(func(): game.toggle_opt(k))
 		_opt[k] = b
 	keys_panel = KeysPanel.new()
@@ -761,6 +762,8 @@ func refresh() -> void:
 	(_opt["cb"] as Button).text = Data.L3("색약 모드 (모양으로 구분)", "Colour-blind mode (shapes)", "色弱模式（用形状区分）") + ": " + on_off.call(game.cb_on)
 	(_opt["rebind"] as Button).text = Data.L3("키 바꾸기", "Change keys", "按键设置") + " ›"
 	(_opt["rebind"] as Button).visible = not Controls.touch_mode and not Controls.is_mobile()
+	(_opt["photo"] as Button).text = Data.L3("사진 모드 (HUD 숨김·시간 멈춤·카메라 자유)", "Photo mode (no HUD, time stops, free camera)", "拍照模式（隐藏界面·时间静止·自由镜头）") + " ›"
+	(_opt["photo"] as Button).visible = game.can_photo()
 	_opt_grid.columns = 2 if s.x >= 860.0 else 1
 	if _legal.get_child_count() == 0 or str(_legal.get_meta("lang", "")) != Data.lang:
 		_legal.set_meta("lang", Data.lang)

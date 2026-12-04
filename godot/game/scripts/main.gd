@@ -153,6 +153,15 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+## Settings → Photo mode (store screenshots): the HUD hides, time stands still, the camera flies free
+## (WASD / arrows / left stick / drag), zooms (wheel, Q E, LT RT, + −), Enter / pad A saves a PNG (PC), Esc / B ends.
+var photo := false
+var _photo_zoom := 1.0
+var _photo_ui: CanvasLayer
+var _photo_tip: Label
+var _photo_tip_t := 0.0
+var _photo_drag := false
+var _photo_test := false        # --photo-test
 var _l10n_test := false        # --l10n-test: every menu in en / zh / ko, text that runs out of its button
 var _settings_test := false    # --settings-test: text size, damage numbers, colour-blind mode, key change
 var _pad_test := false         # --pad-test: the menus and shops driven by pad presses only
@@ -466,6 +475,8 @@ func _start(c: String) -> void:
 		_settings_check()
 	if _l10n_test:
 		_l10n_check()
+	if _photo_test:
+		_photo_check()
 	if _strike_test:
 		_strike_check()
 	if _blue_test:
@@ -682,6 +693,10 @@ func _parse_args() -> void:
 			_strike_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
+		elif a == "--photo-test":
+			_photo_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--l10n-test":
 			_l10n_test = true
 			if _class_arg == "":
@@ -811,6 +826,9 @@ func _process(dt: float) -> void:
 				hud.close_any()
 	if _rounds > 0 and not menu_open():
 		_autopilot(dt)
+	if photo:
+		_photo_step(dt)
+		return
 	# rounds.js hitStop: a heavy kill freezes the action for a blink
 	var real_dt := dt / maxf(0.01, Engine.time_scale)
 	_hstop -= real_dt
@@ -1176,6 +1194,9 @@ func _pad_back() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if photo:
+		_photo_input(ev)
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		if ev.keycode == KEY_F2:
 			next_lang()
@@ -1703,6 +1724,211 @@ func _pad_check() -> void:
 	await foc.call("settings in game")
 	await press.call(JOY_BUTTON_START)
 	print("[pad] end menu_open=%s errors=%d" % [menu_open(), Data.errors.size()])
+	get_tree().quit()
+
+
+# ---------- photo mode ----------
+
+func can_photo() -> bool:
+	return not net.active() and cls.cls != "" and director.phase != "over"
+
+
+func set_photo(on: bool) -> void:
+	if on and not can_photo():
+		return
+	if on and hud.opts_open():
+		hud.toggle_opts()
+	photo = on
+	hud.visible = not on
+	_photo_zoom = 1.0
+	_photo_drag = false
+	if _photo_ui == null:
+		_build_photo_ui()
+	_photo_ui.visible = on
+	if on:
+		_cam_pos = cam.position
+		_photo_tip_t = 4.0
+		_photo_tip.modulate.a = 1.0
+		_photo_help()
+	else:
+		_fit_zoom()
+		hud.refresh()
+	sfx.play("tab")
+
+
+func _build_photo_ui() -> void:
+	_photo_ui = CanvasLayer.new()
+	_photo_ui.layer = 5
+	add_child(_photo_ui)
+	_photo_tip = Label.new()
+	_photo_tip.add_theme_font_size_override("font_size", 15)
+	_photo_tip.add_theme_color_override("font_color", Color("#f0eedf"))
+	_photo_tip.add_theme_constant_override("outline_size", 5)
+	_photo_tip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_photo_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_photo_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_photo_ui.add_child(_photo_tip)
+	# on a phone: zoom and end buttons (they hide with the tip, a tap brings them back)
+	var row := HBoxContainer.new()
+	row.name = "Btns"
+	row.add_theme_constant_override("separation", 10)
+	_photo_ui.add_child(row)
+	for k in ["-", "+", "x"]:
+		var b := Button.new()
+		b.text = {"-": "−", "+": "+", "x": "✕"}[k]
+		b.custom_minimum_size = Vector2(52, 52)
+		b.add_theme_font_size_override("font_size", 22)
+		b.focus_mode = Control.FOCUS_NONE
+		var kk: String = k
+		b.pressed.connect(func(): _photo_button(kk))
+		row.add_child(b)
+
+
+func _photo_button(k: String) -> void:
+	if k == "-":
+		_photo_zoom = clampf(_photo_zoom / 1.25, 0.35, 3.0)
+	elif k == "+":
+		_photo_zoom = clampf(_photo_zoom * 1.25, 0.35, 3.0)
+	else:
+		set_photo(false)
+
+
+func _photo_help() -> void:
+	var save := OS.get_name() != "Web"
+	if Controls.touch_mode:
+		_photo_tip.text = Data.L3("사진 모드 · 끌어서 이동 · − + 로 확대 · ✕ 끝내기 · 화면을 누르면 버튼이 다시 보여요",
+			"Photo mode · drag to move · − + to zoom · ✕ to end · tap to show the buttons again",
+			"拍照模式 · 拖动移动 · − + 缩放 · ✕ 结束 · 点击屏幕重新显示按钮")
+	elif Controls.pad_mode:
+		_photo_tip.text = Data.L3("사진 모드 · 왼쪽 스틱 이동 · LT RT 확대 · %sB 끝내기", "Photo mode · left stick to move · LT RT to zoom · %sB to end",
+			"拍照模式 · 左摇杆移动 · LT RT 缩放 · %sB 结束") % (Data.L3("A 저장 · ", "A to save · ", "A 保存 · ") if save else "")
+	else:
+		_photo_tip.text = Data.L3("사진 모드 · WASD·방향키·끌기로 이동 · 휠·Q E로 확대 · %sH 안내 숨기기 · Esc 끝내기",
+			"Photo mode · WASD, arrows or drag to move · wheel or Q E to zoom · %sH hides this · Esc to end",
+			"拍照模式 · WASD、方向键或拖动移动 · 滚轮或 Q E 缩放 · %sH 隐藏提示 · Esc 结束") % (Data.L3("Enter 사진 저장 · ", "Enter saves a picture · ", "Enter 保存图片 · ") if save else "")
+
+
+func _photo_step(dt: float) -> void:
+	var s := get_viewport().get_visible_rect().size
+	_photo_tip.position = Vector2(16, s.y - 70)
+	_photo_tip.size = Vector2(s.x - 32, 0)
+	var row: Control = _photo_ui.get_node("Btns")
+	row.visible = Controls.touch_mode and _photo_tip.modulate.a > 0.0
+	row.position = Vector2(s.x - 186, 12)
+	if _photo_tip_t > 0.0:
+		_photo_tip_t -= dt
+		if _photo_tip_t <= 1.0:
+			_photo_tip.modulate.a = maxf(0.0, _photo_tip_t)
+	var mv := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var z0 := Rules.view_zoom(s)
+	_cam_pos += mv * 520.0 * dt / maxf(0.2, z0 * _photo_zoom)
+	var zi := 0.0
+	if Input.is_key_pressed(KEY_E) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4:
+		zi += 1.0
+	if Input.is_key_pressed(KEY_Q) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.4:
+		zi -= 1.0
+	_photo_zoom = clampf(_photo_zoom * exp(zi * dt * 1.2), 0.35, 3.0)
+	# no further than the map's edge
+	var half := Vector2(WorldMap.N, WorldMap.N) * WorldMap.T
+	_cam_pos = _cam_pos.clamp(Vector2(-WorldMap.T * 4, -WorldMap.T * 4), half + Vector2(WorldMap.T * 4, WorldMap.T * 4))
+	cam.position = _cam_pos
+	cam.offset = Vector2.ZERO
+	cam.zoom = Vector2.ONE * z0 * _photo_zoom
+	var vs := s / cam.zoom
+	view_rect = Rect2(cam.get_screen_center_position() - vs / 2.0, vs)
+
+
+func _photo_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.keycode:
+			KEY_ESCAPE:
+				set_photo(false)
+			KEY_ENTER, KEY_KP_ENTER:
+				photo_shot()
+			KEY_H:
+				_photo_tip_t = 0.0 if _photo_tip.modulate.a > 0.0 else 4.0
+				_photo_tip.modulate.a = 0.0 if _photo_tip_t == 0.0 else 1.0
+			KEY_F2:
+				next_lang()
+				_photo_help()
+	elif ev is InputEventJoypadButton and ev.pressed:
+		match ev.button_index:
+			JOY_BUTTON_B, JOY_BUTTON_START:
+				set_photo(false)
+			JOY_BUTTON_A:
+				photo_shot()
+	elif ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_photo_zoom = clampf(_photo_zoom * (1.12 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12), 0.35, 3.0)
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		_photo_drag = ev.pressed
+	elif ev is InputEventMouseMotion and _photo_drag:
+		_cam_pos -= ev.relative / cam.zoom
+	elif ev is InputEventScreenDrag:
+		_cam_pos -= ev.relative / cam.zoom
+	elif ev is InputEventScreenTouch and ev.pressed:
+		_photo_tip_t = 4.0
+		_photo_tip.modulate.a = 1.0
+
+
+## Saves the screen without the photo-mode tip: user://screenshots/camp_<date>_<time>.png (PC / Android).
+func photo_shot() -> String:
+	if OS.get_name() == "Web":
+		return ""
+	_photo_ui.visible = false
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	_photo_ui.visible = photo
+	DirAccess.make_dir_recursive_absolute("user://screenshots")
+	var path := "user://screenshots/camp_%s.png" % Time.get_datetime_string_from_system().replace(":", "").replace("-", "").replace("T", "_")
+	img.save_png(path)
+	sfx.play("tab")
+	_photo_tip.text = Data.L3("사진을 저장했어요: ", "Picture saved: ", "图片已保存：") + ProjectSettings.globalize_path(path)
+	_photo_tip_t = 3.0
+	_photo_tip.modulate.a = 1.0
+	return path
+
+
+## --photo-test: a few monsters, Settings → Photo mode: HUD gone, time stopped (enemies don't move), the camera
+## flies right and zooms in, a picture is saved and checked, then removed; Esc ends it.
+func _photo_check() -> void:
+	_save_runs = false
+	await get_tree().create_timer(1.0).timeout
+	_spawn_test(6)
+	await get_tree().create_timer(1.0).timeout
+	hud.toggle_opts()
+	await get_tree().process_frame
+	(hud._opt["photo"] as Button).pressed.emit()
+	await get_tree().process_frame
+	var e0: Enemy = live_enemies()[0]
+	var p0 := e0.position
+	var c0 := cam.position
+	var ev := InputEventAction.new()
+	ev.action = "move_right"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	for k in 3:
+		var w := InputEventMouseButton.new()
+		w.button_index = MOUSE_BUTTON_WHEEL_UP
+		w.pressed = true
+		_unhandled_input(w)
+	await get_tree().create_timer(0.8).timeout
+	ev.pressed = false
+	Input.parse_input_event(ev)
+	await get_tree().create_timer(0.2).timeout
+	await _snap("photo_mode")
+	print("[photo] on=%s hud=%s enemy moved=%.1f cam moved=%.0f zoom=%.2f" % [photo, hud.visible, e0.position.distance_to(p0), cam.position.x - c0.x, _photo_zoom])
+	var path: String = await photo_shot()
+	var img := Image.load_from_file(path) if path != "" else null
+	print("[photo] saved=%s size=%s" % [path != "" and FileAccess.file_exists(path), img.get_size() if img else Vector2i.ZERO])
+	if path != "":
+		DirAccess.remove_absolute(path)
+		DirAccess.remove_absolute("user://screenshots")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	_unhandled_input(esc)
+	await get_tree().create_timer(0.5).timeout
+	print("[photo] after Esc on=%s hud=%s enemy moved=%.1f errors=%d" % [photo, hud.visible, e0.position.distance_to(p0), Data.errors.size()])
 	get_tree().quit()
 
 
