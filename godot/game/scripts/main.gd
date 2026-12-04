@@ -1005,6 +1005,7 @@ func _save_settings() -> void:
 	c.set_value("fx", "music", music.vol)
 	c.set_value("fx", "fxvol", sfx.level)
 	c.set_value("ui", "text", text_size)
+	c.set_value("ui", "slot", Store.slot)
 	c.set_value("ui", "dmgnum", dmg_nums)
 	c.set_value("ui", "cb", cb_on)
 	# only the keys that differ from the defaults
@@ -1048,10 +1049,16 @@ static func can_full() -> bool:
 ## Settings box "Delete my data" (after an in-box confirmation): every file the game saved on this device
 ## (settings, your hero for joining camps) and its Steam Cloud copies, then back to the defaults.
 func clear_data() -> void:
+	Store.slot = 1
 	var n := Store.wipe_all()
 	Meta.reset()
 	sfx.on = true
 	shake_on = true
+	dmg_nums = true
+	cb_on = false
+	text_size = "large" if Controls.is_deck() else "normal"
+	Controls.reset_keys()
+	_fit_zoom()
 	set_gfx(true)
 	if full:
 		set_full(false, false)
@@ -1126,6 +1133,24 @@ func toggle_opt(k: String) -> void:
 	sfx.play("tab")
 	_save_settings()
 	hud.refresh()
+
+
+## Title → Save slot: the next of the three slots; its embers, codex and run to continue load at once.
+func next_slot() -> void:
+	Store.use_slot(Store.slot % Store.SLOTS + 1)
+	Meta.reset()
+	Meta.load_meta()
+	_save_settings()
+	sfx.play("tab")
+	var i := Store.slot_info(Store.slot)
+	var t := Data.L3("저장 칸 %d", "Save slot %d", "存档 %d") % Store.slot + " · "
+	if not i["used"]:
+		t += Data.L3("새 칸이에요", "empty", "空存档")
+	else:
+		t += Data.L3("불씨 %d", "%d embers", "余烬 %d") % i["em"]
+		if i["day"] > 0:
+			t += " · " + Data.L3("이어하기 라운드 %d", "continue round %d", "可继续第%d回合") % i["day"]
+	toast(t, 2.2)
 
 
 ## Settings → Keys changed something: keep it and redraw the hints.
@@ -3446,24 +3471,55 @@ func _relic_check() -> void:
 	get_tree().quit()
 
 
-## --save-test: two morning saves, then the newest run.cfg is broken on purpose; Continue must still find the
-## run (from run.cfg.bak). Cleans up after itself.
+## --save-test: in a test folder of its own (user://save/test, the real slots are not touched):
+## run.cfg — two morning saves, then the newest file is broken on purpose: Continue must still find the run
+## (from run.cfg.bak); meta.cfg — embers 111 then 222, the newest broken: the embers come back as 111;
+## then the three slots switch 1 → 2 → 3 → 1 and each loads its own embers. Cleans up after itself.
 func _save_check() -> void:
 	await get_tree().create_timer(0.3).timeout
+	var keep_slot := Store.slot
+	var keep_em := Meta.em
+	var tdir := "user://save/test"
+	DirAccess.make_dir_recursive_absolute(tdir)
+	Store.RUN = tdir.path_join("run.cfg")
+	Store.META = tdir.path_join("meta.cfg")
+	var smash := func(path: String) -> void:
+		var fa := FileAccess.open(path, FileAccess.WRITE)
+		fa.store_string("[run]
+day=2
+[[[ broken")
+		fa.close()
 	RunSave.save(self)
 	director.day = 2
 	RunSave.save(self)
 	var bak := FileAccess.file_exists(Store.RUN + ".bak")
-	var fa := FileAccess.open(Store.RUN, FileAccess.WRITE)
-	fa.store_string("[run]
-day=2
-cls=\"warrior\"
-[[[ broken")
-	fa.close()
+	smash.call(Store.RUN)
 	var r := RunSave.read()
-	print("[save] bak=%s recovered=%s day=%s cls=%s" % [bak, Store.recovered, r.get("day", "-"), r.get("cls", "-")])
-	RunSave.clear()
-	print("[save] cleared: run=%s bak=%s" % [FileAccess.file_exists(Store.RUN), FileAccess.file_exists(Store.RUN + ".bak")])
+	print("[save] run: bak=%s recovered=%s day=%s cls=%s" % [bak, Store.recovered, r.get("day", "-"), r.get("cls", "-")])
+	Meta.em = 111
+	Meta.save_meta()
+	Meta.em = 222
+	Meta.save_meta()
+	smash.call(Store.META)
+	Meta.reset()
+	Meta.load_meta()
+	print("[save] meta: em=%d (want 111) recovered=%s" % [Meta.em, Store.recovered])
+	for f in ["run.cfg", "meta.cfg"]:
+		Store.remove(tdir.path_join(f))
+	DirAccess.remove_absolute(tdir)
+	print("[save] test folder gone=%s" % (not DirAccess.dir_exists_absolute(tdir)))
+	# the slots: switching reads each slot's own files (nothing is written but settings.cfg's slot number)
+	Store.use_slot(keep_slot)
+	var seen := []
+	for k in Store.SLOTS:
+		next_slot()
+		seen.append("%d:em=%d" % [Store.slot, Meta.em])
+	print("[save] slots %s line=%s" % [seen, TitleScreen.slot_line()])
+	await get_tree().create_timer(0.3).timeout
+	if _shotdir != "":
+		hud.title.refresh()
+		await _snap("save_slots")
+	print("[save] back on slot %d (was %d) em=%d (was %d) errors=%d" % [Store.slot, keep_slot, Meta.em, keep_em, Data.errors.size()])
 	get_tree().quit()
 
 

@@ -113,8 +113,11 @@ Steam으로 실행하면 '친구와 함께하기'가 Steam 로비로 바뀌어�
 - 명령줄로 내보내기: `godot --headless --path godot/game --export-release "Windows" ../build/windows/CampSurvivorDefense.exe`
 
 ### 클라우드
-- 게임이 Steam Remote Storage API로 직접 올리고 받아요(Auto-Cloud 설정 불필요): `settings.cfg`, `mp_char.cfg`, `meta.cfg`(불씨·증강 도감·불씨 제단), `run.cfg`(이어하기)
-- 앱 관리 → 클라우드: 바이트 할당량 1MB, 파일 수 10이면 충분해요
+- 저장 칸 3개: 칸마다 `save/slot<번호>/meta.cfg`(불씨·도감·불씨 제단)와 `run.cfg`(이어하기). `settings.cfg`(어느 칸을 쓰는지 포함)와 `mp_char.cfg`는 칸과 상관없이 하나
+- 게임이 Steam Remote Storage API로 직접 올리고 받아요(Auto-Cloud 설정 불필요). 클라우드 이름은 경로의 `/`를 `_`로 바꾼 것: `settings.cfg`, `mp_char.cfg`, `save_slot1_meta.cfg`, `save_slot1_run.cfg` … `save_slot3_run.cfg` (8개, `autoload/store.gd` `cloud_name`)
+- 앱 관리 → 클라우드: 바이트 할당량 1MB, 파일 수 20이면 충분해요
+- (연결만 준비, 아직 끄지 않음) API 대신 Auto-Cloud로 바꾸려면: 루트 `WinAppDataRoaming`, 하위 폴더 `CampSurvivorDefense`, 패턴 `*.cfg`, 하위 폴더 포함. 그때는 `store.gd`의 `cloud_write`·`cloud_read` 호출을 빼면 돼요
+- 칸이 생기기 전 클라우드 사본(`meta.cfg`, `run.cfg`)은 새 PC에서 칸 1로 받아 와요
 - 새 PC에 파일이 없으면 시작할 때 클라우드에서 받아 와요. "설정 → 내 데이터 삭제"는 클라우드 사본도 지워요
 
 ### 업적 (Godot판)

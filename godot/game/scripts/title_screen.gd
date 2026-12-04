@@ -72,7 +72,7 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 8)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_panel.add_child(_row)
-	for k in ["net", "lang", "quit"]:
+	for k in ["slot", "net", "lang", "quit"]:
 		var b := _small()
 		_row.add_child(b)
 		_btn[k] = b
@@ -87,6 +87,11 @@ func _ready() -> void:
 		if game:
 			game.next_lang())
 	(_btn["quit"] as Button).pressed.connect(func(): get_tree().quit())
+	(_btn["slot"] as Button).pressed.connect(func():
+		if game:
+			game.next_slot()
+		refresh()
+		(_btn["slot"] as Button).grab_focus.call_deferred())
 	_legal = HFlowContainer.new()
 	_legal.alignment = FlowContainer.ALIGNMENT_CENTER
 	_legal.add_theme_constant_override("h_separation", 12)
@@ -184,6 +189,20 @@ static func version_text() -> String:
 	return t
 
 
+## All three slots in one line: "1: Round 12 · 40 embers | 2: empty | 3: …".
+static func slot_line() -> String:
+	var parts := []
+	for n in range(1, Store.SLOTS + 1):
+		var i := Store.slot_info(n)
+		var t := Data.L3("비어 있음", "empty", "空")
+		if i["used"]:
+			t = Data.L3("불씨 %d", "%d embers", "余烬 %d") % i["em"]
+			if i["day"] > 0:
+				t = Data.L3("라운드 %d · ", "Round %d · ", "第%d回合 · ") % i["day"] + t
+		parts.append("%d: %s" % [n, t])
+	return " | ".join(parts)
+
+
 func _focused() -> bool:
 	var f := get_viewport().gui_get_focus_owner()
 	return f != null and is_ancestor_of(f)
@@ -215,6 +234,8 @@ func refresh() -> void:
 	(_btn["set"] as Button).text = Data.L3("설정", "Settings", "设置")
 	(_btn["lang"] as Button).text = Data.L3("한국어 → EN", "English → 中文", "中文 → 한국어")
 	(_btn["quit"] as Button).text = Data.L3("종료", "Quit", "退出")
+	(_btn["slot"] as Button).text = Data.L3("저장 칸 %d/%d", "Save slot %d/%d", "存档 %d/%d") % [Store.slot, Store.SLOTS]
+	(_btn["slot"] as Button).tooltip_text = slot_line()
 	(_btn["quit"] as Button).visible = OS.get_name() != "Web" and OS.get_name() != "Android" and OS.get_name() != "iOS"
 	for c in _legal.get_children():
 		_legal.remove_child(c)
