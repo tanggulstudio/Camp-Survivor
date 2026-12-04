@@ -17,6 +17,7 @@ var game: Node
 var card: Control
 var card_hit: Control
 var hint: Label
+var pad_hint: RichTextLabel     # the controls line with pad pictures (while the pad is in use)
 var night_btn: Button
 var risk_btn: Button          # risky night on / off (by day)
 var fast_btn: Button
@@ -94,6 +95,18 @@ func _ready() -> void:
 	add_child(card_hit)
 	hint = _label(14, DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pad_hint = RichTextLabel.new()
+	pad_hint.bbcode_enabled = true
+	pad_hint.fit_content = true
+	pad_hint.scroll_active = false
+	pad_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad_hint.add_theme_font_size_override("normal_font_size", 14)
+	pad_hint.add_theme_color_override("default_color", DIM)
+	pad_hint.add_theme_constant_override("outline_size", 4)
+	pad_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	pad_hint.visible = false
+	add_child(pad_hint)
+	Controls.pad_mode_changed.connect(func(_on): refresh())
 	toast_lbl = _label(14, INK)
 	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -624,6 +637,19 @@ func close_any() -> void:
 		panel.close()
 
 
+## Which pad action a HUD button stands for (its picture while the pad is in use).
+func _pad_action(b: Button) -> String:
+	if b == night_btn: return "night"
+	if b == cls_btn: return "class"
+	if b == bag_btn: return "bag"
+	if b == mate_btn: return "orders"
+	if b == bomb_btn: return "bomb"
+	if b == opt_btn: return "settings"
+	if b == talk_btn: return "shop"
+	if b == fast_btn: return "fast"
+	return ""
+
+
 func toggle_panel() -> void:
 	if panel.visible:
 		close_panel()
@@ -763,6 +789,17 @@ func refresh() -> void:
 				b.text = rx.sub(b.text, "", true)
 				if b.text.begins_with("F · "):
 					b.text = b.text.substr(4)
+			# a pad in use: the pad button's picture instead of the keyboard letter
+			var pa: String = _pad_action(b)
+			if Controls.pad_mode and not Controls.touch_mode and pa != "":
+				var rx2 := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
+				b.text = rx2.sub(b.text, "", true)
+				if b.text.begins_with("F · "):
+					b.text = b.text.substr(4)
+				b.icon = Controls.action_glyph(pa)
+				b.add_theme_constant_override("icon_max_width", 22)
+			elif b != risk_btn:
+				b.icon = null
 			b.custom_minimum_size = Vector2(64, 44) if Controls.touch_mode else Vector2.ZERO
 			b.add_theme_font_size_override("font_size", 15 if Controls.touch_mode else 13)
 			if not b.visible:
@@ -797,6 +834,19 @@ func refresh() -> void:
 		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
 	# the controls line only while learning (rounds 1–3), unless Settings keeps it; it shows with the options box
 	hint.visible = (game.director.day <= 3 and game.director.phase != "over") or game.keys_on or opt_box.visible
+	pad_hint.visible = hint.visible and Controls.pad_mode and not Controls.touch_mode
+	if pad_hint.visible:
+		hint.visible = false
+		var G := func(a: String) -> String: return Controls.glyph_bb(a, 20)
+		pad_hint.text = "[center]" + "  ·  ".join([
+			G.call("shop") + " " + Data.L3("상점", "Shop", "商店"),
+			G.call("skill1") + G.call("skill2") + G.call("skill3") + G.call("skill4") + " " + Data.L3("스킬", "Skills", "技能"),
+			G.call("bomb") + " " + Data.L3("폭탄", "Bomb", "炸弹"),
+			G.call("night") + " " + Data.L3("밤 부르기", "Call night", "呼唤夜晚"),
+			G.call("bag") + " " + Data.L3("가방", "Bag", "背包"),
+			G.call("class") + " " + Data.L3("직업", "Class", "职业"),
+			G.call("orders") + " " + Data.L3("동료 명령", "Orders", "同伴指令"),
+			G.call("settings") + " " + Data.L3("설정", "Settings", "设置")]) + "[/center]"
 	if Controls.touch_mode:
 		# never under a finger: bottom left beside the skill fan when it fits (a wide screen), else above the fan
 		var z: Rect2 = game.touch_ui.skill_zone()
@@ -809,6 +859,8 @@ func refresh() -> void:
 	else:
 		hint.position = Vector2(0, s.y - 58)
 		hint.size = Vector2(s.x, 24)
+	pad_hint.position = Vector2(8, s.y - 62)
+	pad_hint.size = Vector2(s.x - 16, 0)
 	if Controls.touch_mode:
 		# on a phone the move hint is for the first run only, rounds 1–2
 		hint.visible = game.first_run and game.director.day <= 2 and game.director.phase != "over"
@@ -831,9 +883,15 @@ func _draw_skills() -> void:
 		var cdf := cs.cd_frac(i)
 		if cdf > 0.0:
 			skillbar.draw_rect(Rect2(r.position, Vector2(r.size.x * cdf, r.size.y)), Color(0, 0, 0, 0.55))
-		skillbar.draw_string(f, r.position + Vector2(8, 26), ClassSys.KEYS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#ffd27a") if o else Color(DIM, 0.5))
+		var gt: Texture2D = Controls.action_glyph("skill%d" % (i + 1)) if Controls.pad_mode else null
+		if gt != null:
+			var gw := 22.0 * gt.get_width() / gt.get_height()
+			skillbar.draw_texture_rect(gt, Rect2(r.position + Vector2(3, 9), Vector2(gw, 22)), false, Color.WHITE if o else Color(1, 1, 1, 0.45))
+		else:
+			skillbar.draw_string(f, r.position + Vector2(8, 26), ClassSys.KEYS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#ffd27a") if o else Color(DIM, 0.5))
 		var nm: String = cs.skill(cs.skill_id(i))["name"] if o else ["", "Lv 3", Data.L3("2차", "T2", "二转"), Data.L3("3차", "T3", "三转")][i]
-		skillbar.draw_string(f, r.position + Vector2(28, 25), nm, HORIZONTAL_ALIGNMENT_LEFT, 92, 12, INK if o else Color(DIM, 0.5))
+		var nx := 28.0 if gt == null or gt.get_width() <= gt.get_height() else 40.0
+		skillbar.draw_string(f, r.position + Vector2(nx, 25), nm, HORIZONTAL_ALIGNMENT_LEFT, 120.0 - nx, 12, INK if o else Color(DIM, 0.5))
 
 
 func _draw_card() -> void:

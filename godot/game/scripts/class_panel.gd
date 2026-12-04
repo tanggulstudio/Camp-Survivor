@@ -81,7 +81,31 @@ func open() -> void:
 	visible = true
 	_fit()
 	render()
-	_close.grab_focus.call_deferred()
+	_focus_body.call_deferred(0)
+
+
+## Buttons inside the window that can be used now (Close apart), top to bottom.
+func _btns(n: Node = null) -> Array:
+	var out := []
+	for c in (n if n != null else self).get_children():
+		if c.is_queued_for_deletion():
+			continue
+		if c is Button and c != _close and c.visible and not c.disabled and c.focus_mode != Control.FOCUS_NONE:
+			out.append(c)
+		out.append_array(_btns(c))
+	return out
+
+
+## Keyboard / pad focus on the i-th usable button (the first by default, Close when there is none), so a pad can
+## buy at once and a purchase keeps the focus where it was.
+func _focus_body(i := 0) -> void:
+	if not visible:
+		return
+	var bs := _btns()
+	if bs.is_empty():
+		_close.grab_focus()
+	else:
+		(bs[clampi(i, 0, bs.size() - 1)] as Button).grab_focus()
 
 
 func close() -> void:
@@ -141,8 +165,9 @@ func _row() -> HBoxContainer:
 
 ## Rebuild after a purchase and keep keyboard focus inside the window.
 func _after() -> void:
+	var i := _btns().find(get_viewport().gui_get_focus_owner())
 	render()
-	_close.grab_focus.call_deferred()
+	_focus_body.call_deferred(maxi(0, i))
 
 
 func render() -> void:

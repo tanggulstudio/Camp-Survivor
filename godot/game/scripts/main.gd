@@ -150,6 +150,7 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+var _pad_test := false         # --pad-test: the menus and shops driven by pad presses only
 var _traits_test := false      # --traits-test: elites with each trait and the region movers, screenshots, checks
 var _lose_at := 0                # --lose-at=N: the campfire goes out on night N (bots)
 var _title_shot := false         # --title-shot (with --shotdir): the title after 2 s, a screenshot, quit
@@ -348,6 +349,8 @@ func _ready() -> void:
 			await get_tree().create_timer(0.5).timeout
 			await _snap("codex_" + _codex_tab)
 			get_tree().quit()
+		if _pad_test:
+			_pad_check()
 		if _title_shot:
 			await get_tree().create_timer(2.0).timeout
 			await _snap("title_%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y])
@@ -670,6 +673,8 @@ func _parse_args() -> void:
 			_strike_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
+		elif a == "--pad-test":
+			_pad_test = true
 		elif a == "--traits-test":
 			_traits_test = true
 			if _class_arg == "":
@@ -750,6 +755,9 @@ func _parse_args() -> void:
 ## Runs again on every size change, so folding / unfolding a phone re-fits the view.
 func _fit_zoom() -> void:
 	var f := _ui_scale if _ui_scale > 0.0 else clampf(DisplayServer.screen_get_scale(), 1.0, 4.0)
+	# Steam Deck (1280 × 800 on a 7" screen): everything 15 % bigger so the small text stays readable
+	if _ui_scale <= 0.0 and Controls.is_deck():
+		f *= 1.15
 	var root := get_tree().root
 	if not is_equal_approx(root.content_scale_factor, f):
 		root.content_scale_factor = f
@@ -1088,6 +1096,15 @@ func toggle_opt(k: String) -> void:
 	hud.refresh()
 
 
+## Pad B / Menu in a menu: the same as Esc on the keyboard.
+func _pad_back() -> void:
+	var k := InputEventKey.new()
+	k.keycode = KEY_ESCAPE
+	k.physical_keycode = KEY_ESCAPE
+	k.pressed = true
+	_unhandled_input(k)
+
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		if ev.keycode == KEY_F2:
@@ -1205,9 +1222,30 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if build.open and build.tool != "" and not menu_open() and ev.position.distance_to(t0[0]) < 14.0 					and Time.get_ticks_msec() - int(t0[1]) < 400:
 				build.tap(world.cell_of(get_canvas_transform().affine_inverse() * ev.position))
 	elif ev is InputEventJoypadButton and ev.pressed:
-		if hud.pick_open() or menu_open():
+		var b: int = ev.button_index
+		var in_menu := hud.pick_open() or menu_open() or hud.opts_open() or hud.title.visible
+		# pad in menus: B goes back like Esc; Menu opens / closes Settings (or backs out of another menu)
+		if b == JOY_BUTTON_START:
+			if hud.opts_open() or not in_menu or (hud.title.visible and not hud.title._dp.visible and not hud.codex.visible and not hud.altar.visible and not hud.diff.visible and not hud.pick_open()):
+				hud.toggle_opts()
+			else:
+				_pad_back()
 			return
-		match ev.button_index:
+		if b == JOY_BUTTON_B and in_menu:
+			if hud.title.visible and hud.title._dp.visible:
+				hud.title._close_daily()
+			elif not hud.result.visible:
+				_pad_back()
+			return
+		if in_menu:
+			return
+		match b:
+			JOY_BUTTON_BACK:
+				hud.toggle_panel()
+			JOY_BUTTON_DPAD_DOWN:
+				hud.open_shop("bag")
+			JOY_BUTTON_LEFT_STICK:
+				toggle_fast()
 			JOY_BUTTON_DPAD_UP:
 				director.start_night()
 			JOY_BUTTON_A:
@@ -1526,6 +1564,73 @@ func _scroll_check() -> void:
 	print("[scroll] tap: btn=%s picked='%s'" % [b != null, tapped])
 	var ok := s1 > s0 + 150 and s3 < s2 - 5 and tapped != ""
 	print("[scroll] RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit()
+
+
+## --pad-test: title → Settings (Menu) → back (B) → New game → difficulty (A) → class (A) → in the game: shop (A),
+## back (B), class panel (View), back, bag (D-pad down), back, Settings (Menu), back. Prints the focused control
+## at each step (a menu without focus can't be used with a pad) and takes screenshots.
+func _pad_check() -> void:
+	var press := func(b: int) -> void:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = true
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		var e2 := InputEventJoypadButton.new()
+		e2.button_index = b
+		e2.pressed = false
+		Input.parse_input_event(e2)
+		await get_tree().create_timer(0.35).timeout
+	var foc := func(tag: String) -> void:
+		var f := get_viewport().gui_get_focus_owner()
+		print("[pad] %s focus=%s menu=%s" % [tag, (f.get_class() + ":" + str(f.get("text")).left(24)) if f else "NONE", menu_open()])
+	_save_runs = false
+	await get_tree().create_timer(1.0).timeout
+	var ja := InputEventJoypadButton.new()
+	ja.button_index = JOY_BUTTON_A
+	ja.pressed = true
+	print("[pad] A is ui_accept=%s events=%s" % [ja.is_action("ui_accept"), InputMap.action_get_events("ui_accept").map(func(e): return e.as_text())])
+	await foc.call("title")
+	await press.call(JOY_BUTTON_DPAD_DOWN)
+	await foc.call("title+down")
+	await press.call(JOY_BUTTON_START)
+	await foc.call("settings")
+	await _snap("pad_settings")
+	await press.call(JOY_BUTTON_B)
+	print("[pad] settings closed=%s" % (not hud.opts_open()))
+	hud.title.new_game.emit()
+	await get_tree().create_timer(0.4).timeout
+	await foc.call("difficulty")
+	await press.call(JOY_BUTTON_A)
+	await foc.call("pick")
+	await press.call(JOY_BUTTON_A)
+	await get_tree().create_timer(1.5).timeout
+	if hud.story.visible:
+		await press.call(JOY_BUTTON_B)
+	if guide.visible if guide.has_method("is_visible") else false:
+		guide.visible = false
+	print("[pad] in game cls=%s" % cls.cls)
+	await _snap("pad_game")
+	await press.call(JOY_BUTTON_A)
+	await foc.call("shop")
+	var g0 := gold
+	await press.call(JOY_BUTTON_A)
+	await foc.call("shop after buying")
+	print("[pad] bought with A: gold %d -> %d" % [g0, gold])
+	await _snap("pad_shop")
+	await press.call(JOY_BUTTON_B)
+	print("[pad] shop closed=%s" % (not hud.shop_open()))
+	await press.call(JOY_BUTTON_BACK)
+	await foc.call("class panel")
+	await press.call(JOY_BUTTON_B)
+	await press.call(JOY_BUTTON_DPAD_DOWN)
+	await foc.call("bag")
+	await press.call(JOY_BUTTON_B)
+	await press.call(JOY_BUTTON_START)
+	await foc.call("settings in game")
+	await press.call(JOY_BUTTON_START)
+	print("[pad] end menu_open=%s errors=%d" % [menu_open(), Data.errors.size()])
 	get_tree().quit()
 
 
