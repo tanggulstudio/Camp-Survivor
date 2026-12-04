@@ -39,3 +39,16 @@
 | `godot/game/assets/fx/meteor_rock.png` | 떨어진 유성 돌(푸르게 빛나는 돌, 48×48) | 회색 동그라미 + 빛 |
 | (있는 그림 사용) | 떠돌이 검객 | 전사 그림을 은빛으로 |
 | (있는 그림 사용) | 수상한 상자 | `i/chest` |
+
+## 챕터별 지역 (10라운드마다)
+
+지금은 그림 대신 색만 바꿔요(`scripts/region.gd`의 TINT·NIGHT). 그림이 생기면 지역마다 바닥·나무·돌을 바꿔 그려요.
+
+| 경로 | 무엇 | 지금 |
+|---|---|---|
+| `godot/game/assets/region/swamp/ground.png`·`tree.png`·`rock.png` | 늪: 질척한 초록 진흙 바닥, 축 늘어진 버드나무, 이끼 낀 돌 (바닥 32×32 이어 붙이기, 나무 64×96, 돌 32×32) | 숲 그림 + 초록빛 |
+| `godot/game/assets/region/canyon/…` | 협곡: 붉은 모래 바닥, 마른 가시나무, 층진 바위 | 숲 그림 + 모랫빛 |
+| `godot/game/assets/region/volcano/…` | 화산: 검은 현무암 바닥(용암 금), 불탄 나무, 달아오른 돌 | 숲 그림 + 붉은빛 |
+| `godot/game/assets/region/frost/…` | 설원: 눈 덮인 바닥, 눈 쌓인 전나무, 얼음 바위 | 숲 그림 + 푸른빛 |
+| `godot/game/assets/region/abyss/…` | 심연: 보랏빛 금 간 바닥, 뒤틀린 검은 나무, 떠 있는 돌 | 숲 그림 + 보랏빛 |
+| (코드로 그림) | 날씨: 늪 안개, 화산 재, 설원 눈, 심연 보랏빛 먼지 | 그대로 써도 됨 |

@@ -128,13 +128,16 @@ func step(dt: float) -> void:
 			tint = Color.WHITE.lerp(Color(1.0, 0.72, 0.5), ta)
 		elif d.t < 7.0 and d.day > 1:
 			tint = Color.WHITE.lerp(Color(1.0, 0.82, 0.88), (1.0 - d.t / 7.0) * 0.3)
-	var m := Color.WHITE.lerp(BLUE, dark) * tint
+	var rg: Region = game.region
+	# the region's day colour (rg.tint) is what a light brings back, not plain white
+	var base: Color = tint * (rg.tint() if rg else Color.WHITE)
+	var m := Color.WHITE.lerp(rg.night_col() if rg else BLUE, dark) * base
 	_mod.color = Color(m, 1.0)
 	_mod.visible = m != Color.WHITE
 	var lit := dark > 0.01
 	# a light's colour: what it takes to bring the darkened world back (s × (1 − modulate)), warmed up
 	var hole := func(s: float, warm: float) -> Color:
-		return Color((1.0 - m.r) * s + WARM.r * warm * dark, (1.0 - m.g) * s + WARM.g * warm * dark, (1.0 - m.b) * s + WARM.b * warm * dark)
+		return Color((base.r - m.r) * s + WARM.r * warm * dark, (base.g - m.g) * s + WARM.g * warm * dark, (base.b - m.b) * s + WARM.b * warm * dark)
 	_put(_core, lit, game.core.position, 5.6 * T * fl, hole.call(1.0, 0.34))
 	var p: Player = game.player
 	_put(_hero, lit and p.dead <= 0.0, p.position + Vector2(0, -6), 3.2 * T, hole.call(0.9, 0.12))

@@ -90,6 +90,7 @@ var director: RoundDirector
 var ach := Achievements.new()   # Steam achievements (stage 8)
 var touch_ui: TouchUI
 var guide: Guide
+var region: Region
 var gold := START_GOLD:
 	set(v):
 		if v > gold:
@@ -151,6 +152,7 @@ var _tidy_test := false
 var _strike_test := false
 var _blue_test := false
 var _guide_test := false
+var _region_test := false
 var _dir_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
@@ -237,6 +239,14 @@ func _ready() -> void:
 	lights = NightLights.new()
 	lights.game = self
 	add_child(lights)
+	# the chapter's region: weather in its own layer over the world, under the HUD
+	var wl := CanvasLayer.new()
+	wl.layer = 1
+	add_child(wl)
+	hud.layer = 2
+	region = Region.new()
+	region.game = self
+	wl.add_child(region)
 	net = Net.new()
 	net.name = "Net"
 	net.game = self
@@ -407,6 +417,8 @@ func _start(c: String) -> void:
 		_blue_check()
 	if _guide_test:
 		_guide_check()
+	if _region_test:
+		_region_check()
 	if _dir_test:
 		_dir_check()
 	if _panel_test:
@@ -580,6 +592,10 @@ func _parse_args() -> void:
 			_dir_test = true
 			if _class_arg == "":
 				_class_arg = "berserker"
+		elif a == "--region-test":
+			_region_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--guide-test":
 			_guide_test = true
 			if _class_arg == "":
@@ -2388,6 +2404,34 @@ func _guide_check() -> void:
 		await get_tree().create_timer(0.3).timeout
 		print("[guide] step %d -> %d" % [st, guide.step])
 	print("[guide] done=%s errors=%d" % [Meta.guide, Data.errors.size()])
+	get_tree().quit()
+
+
+## --region-test: each chapter's region (day 1, 11 … 61, 95, 105): its name, the banner and the weather (screenshots),
+## and what share of 400 rolled foes are the region's own.
+func _region_check() -> void:
+	await get_tree().create_timer(0.6).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	for d in [1, 11, 21, 31, 41, 51, 61, 95, 105]:
+		director.day = d
+		await get_tree().create_timer(0.9).timeout
+		await _snap("region_%03d_%s" % [d, region.id])
+		var own := {}
+		for r in region._parts_of(Region.id_of(d), Region.chapter(d)):
+			for f in Region.FOES[r]:
+				own[f[0]] = true
+		var n := 0
+		for k in 400:
+			if own.has(region.roll(d, false)):
+				n += 1
+		print("[region] day %d -> %s (ch %d) weather=%s own foes %d%%" % [d, region.id, region.ch, region.weather(), n / 4])
+	director.day = 31
+	await get_tree().create_timer(0.4).timeout
+	director.start_night()
+	await get_tree().create_timer(3.0).timeout
+	await _snap("region_031_night")
+	print("[region] errors=%d" % Data.errors.size())
 	get_tree().quit()
 
 

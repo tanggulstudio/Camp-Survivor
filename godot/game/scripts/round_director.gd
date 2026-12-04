@@ -116,7 +116,7 @@ func _plan_night() -> void:
 	var n := Rules.night_count(day, blood, Meta.dif()["cnt"], game.nights.mods_enemy)
 	var q: Array[String] = []
 	for k in n:
-		q.append(Rules.roll_foe(day, howl))
+		q.append(game.region.roll(day, howl))
 	plan = {"day": day, "q": q}
 
 
@@ -126,7 +126,7 @@ func _plan_queue(n: int) -> Array[String]:
 	var q: Array[String] = []
 	q.assign((plan["q"] as Array).slice(0, n))
 	while q.size() < n:
-		q.append(Rules.roll_foe(day, day % 7 == 0))
+		q.append(game.region.roll(day, day % 7 == 0))
 	plan = {}
 	return q
 
