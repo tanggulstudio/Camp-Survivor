@@ -144,6 +144,7 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+var _title_shot := false         # --title-shot (with --shotdir): the title after 2 s, a screenshot, quit
 var _risky_arg := false
 var _event_test := false
 var _ach_test := false
@@ -329,6 +330,10 @@ func _ready() -> void:
 			hud.codex.render()
 			await get_tree().create_timer(0.5).timeout
 			await _snap("codex_" + _codex_tab)
+			get_tree().quit()
+		if _title_shot:
+			await get_tree().create_timer(2.0).timeout
+			await _snap("title_%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y])
 			get_tree().quit()
 		if _daily_panel:
 			# --daily-panel: the title's Today's Challenge panel, a screenshot, quit
@@ -670,6 +675,8 @@ func _parse_args() -> void:
 			_risky_arg = true
 		elif a == "--daily-panel":
 			_daily_panel = true
+		elif a == "--title-shot":
+			_title_shot = true
 		elif a == "--daily":
 			_daily_arg = true
 		elif a == "--boss-test":

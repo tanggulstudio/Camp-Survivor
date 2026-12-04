@@ -1,8 +1,7 @@
-## TitleScreen — the first screen (web #ovStart with the Defense text from classes.js and gacha.js):
-## "Camp Defense", the four feature lines, then New game · Continue (only with a saved run) · Play with friends ·
-## Ember Altar · Augment Codex · Settings (· Quit on PC) and the language button. The legal links (privacy, terms,
-## refunds, cookies, business info) are inside Settings (hud.gd _legal).
-## Mouse, touch, Tab/arrows + Enter and a pad; New game takes the focus.
+## TitleScreen — the first screen: a moving campfire scene (TitleBackdrop) with the big game logo, then
+## Continue (only with a saved run) · New game · Today's Challenge · Ember Altar · Codex · Settings, and a small
+## row for Play with friends (PC) · Language · Quit (PC). The legal links are inside Settings (hud.gd _legal).
+## Mouse, touch, Tab/arrows + Enter and a pad; Continue (or New game) takes the focus.
 class_name TitleScreen
 extends Control
 
@@ -20,12 +19,14 @@ const GOLD := Color("#ffd27a")
 const SITE := "https://tanggulstudio.github.io/Camp-Survivor/"
 
 var game: Node
-var _panel: Panel
-var _h1: Label
-var _pg: Label
-var _p: Label
-var _hooks: Label
+var backdrop: TitleBackdrop
+var _panel: Control              # the logo, the buttons and the small lines (scaled down together on small screens)
+var _h1: Label                   # logo: CAMP SURVIVOR
+var _pg: Label                   # logo: DEFENSE / 디펜스
+var _p: Label                    # one line under the logo
+var _hooks: Label                # best record
 var _col: VBoxContainer
+var _row: HBoxContainer          # small buttons
 var _legal: HFlowContainer
 var _ver: Label
 var _btn := {}
@@ -34,32 +35,46 @@ var _first_open := true
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.05, 0.04, 0.86)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	_panel = Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.11, 0.09, 0.97)
-	sb.border_color = Color(GOLD, 0.35)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(16)
-	_panel.add_theme_stylebox_override("panel", sb)
+	backdrop = TitleBackdrop.new()
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	_panel = Control.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
-	_h1 = _lbl(38, GOLD)
+	_h1 = _lbl(72, GOLD)
+	_h1.add_theme_constant_override("outline_size", 14)
+	_h1.add_theme_color_override("font_outline_color", Color(0.18, 0.06, 0.02, 0.9))
+	_h1.add_theme_color_override("font_shadow_color", Color(1.0, 0.45, 0.1, 0.45))
+	_h1.add_theme_constant_override("shadow_offset_x", 0)
+	_h1.add_theme_constant_override("shadow_offset_y", 4)
+	_h1.add_theme_constant_override("shadow_outline_size", 22)
 	_panel.add_child(_h1)
-	_pg = _lbl(12, Color("#ff9a4a"))
+	_pg = _lbl(30, Color("#ff9a4a"))
+	_pg.add_theme_constant_override("outline_size", 8)
+	_pg.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.01, 0.9))
 	_panel.add_child(_pg)
-	_p = _lbl(14, INK)
+	_p = _lbl(15, INK)
+	_p.add_theme_constant_override("outline_size", 5)
+	_p.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_panel.add_child(_p)
-	_hooks = _lbl(13, DIM)
+	_hooks = _lbl(14, GOLD)
+	_hooks.add_theme_constant_override("outline_size", 5)
+	_hooks.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_panel.add_child(_hooks)
 	_col = VBoxContainer.new()
 	_col.add_theme_constant_override("separation", 8)
 	_panel.add_child(_col)
-	for k in ["new", "cont", "daily", "net", "altar", "codex", "set", "lang", "quit"]:
-		var b := _big(k == "new")
+	for k in ["cont", "new", "daily", "altar", "codex", "set"]:
+		var b := _big(k == "new" or k == "cont")
 		_col.add_child(b)
+		_btn[k] = b
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 8)
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_panel.add_child(_row)
+	for k in ["net", "lang", "quit"]:
+		var b := _small()
+		_row.add_child(b)
 		_btn[k] = b
 	(_btn["new"] as Button).pressed.connect(func(): new_game.emit())
 	(_btn["cont"] as Button).pressed.connect(func(): cont.emit())
@@ -77,8 +92,9 @@ func _ready() -> void:
 	_legal.add_theme_constant_override("h_separation", 12)
 	_legal.add_theme_constant_override("v_separation", 2)
 	_panel.add_child(_legal)
-	_ver = _lbl(11, Color(DIM, 0.7))
-	_panel.add_child(_ver)
+	_ver = _lbl(12, Color(DIM, 0.8))
+	_ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_ver)
 	_build_daily()
 	get_viewport().size_changed.connect(_fit)
 	Data.lang_changed.connect(func(_l): if visible: refresh())
@@ -111,12 +127,26 @@ func _big(pri: bool) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", 17)
 	b.custom_minimum_size = Vector2(0, 44)
-	var base := Color("#d98a3a") if pri else Color(0.16, 0.22, 0.17)
+	var base := Color("#d98a3a") if pri else Color(0.1, 0.13, 0.11, 0.88)
 	b.add_theme_stylebox_override("normal", _sb(base, Color(GOLD, 0.4), 1))
 	for k in ["hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(k, _sb(base.lightened(0.12), GOLD, 2))
 	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		b.add_theme_color_override(k, Color("#24160a") if pri else INK)
+	return b
+
+
+func _small() -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", 14)
+	b.custom_minimum_size = Vector2(0, 34)
+	var base := Color(0.08, 0.1, 0.09, 0.8)
+	b.add_theme_stylebox_override("normal", _sb(base, Color(GOLD, 0.25), 1))
+	for k in ["hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(k, _sb(base.lightened(0.15), GOLD, 2))
+	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		b.add_theme_color_override(k, DIM if k == "font_color" else INK)
 	return b
 
 
@@ -139,7 +169,7 @@ func open() -> void:
 	_fit.call_deferred()
 	if _first_open or not _focused():
 		_first_open = false
-		(_btn["new"] as Button).grab_focus.call_deferred()
+		(_btn["cont"] if (_btn["cont"] as Button).visible else _btn["new"]).grab_focus.call_deferred()
 
 
 ## "v0.8.0 · build 12 · abc1234": the build number goes up with every web export (tools/export_web.py writes
@@ -160,35 +190,31 @@ func _focused() -> bool:
 
 
 func refresh() -> void:
-	_h1.text = Data.L3("캠프 디펜스", "Camp Defense", "营地防御")
-	_pg.text = "CAMP SURVIVOR: DEFENSE"
-	_p.text = Data.L3("직업을 골라 100라운드 동안 화톳불을 지키세요. 직접 싸우며 장비를 사 모으고, 레벨을 올려 전직하고, 숨겨진 히든 직업을 찾아보세요.",
-		"Pick a class and defend the campfire for 100 rounds. Fight yourself, gear up, level up, promote, and hunt for hidden classes.",
-		"选择职业，守护篝火100回合。亲自战斗、购买装备、升级转职，寻找隐藏职业。")
-	_hooks.text = " · ".join([Data.L3("직업 13종 + 히든 4종", "13 classes + 4 hidden", "13种职业+4种隐藏"), Data.L3("100라운드 디펜스", "100-round defense", "100回合防御"),
-		Data.L3("3차 전직 · 궁극기", "3 tiers · ultimates", "三转·终极技"), Data.L3("무기 강화 · 합성", "Weapon upgrade · fuse", "武器强化·合成")])
+	_h1.text = Data.L3("캠프 서바이버", "CAMP SURVIVOR", "营地幸存者")
+	_pg.text = Data.L3("디 펜 스", "D E F E N S E", "防 御")
+	_p.text = Data.L3("화톳불을 지키며 100라운드를 버티세요", "Guard the campfire through 100 rounds", "守护篝火，坚持100回合")
+	_hooks.text = ""
 	# the best round held on this device; past 100 it is an endless-mode record
 	if Meta.best > Rules.DWIN:
-		_hooks.text += "
-" + Data.L3("최고 기록 · 무한 모드 %d라운드", "Best · Endless round %d", "最高纪录 · 无尽第%d回合") % Meta.best
+		_hooks.text = Data.L3("최고 기록 · 무한 모드 %d라운드", "Best · Endless round %d", "最高纪录 · 无尽第%d回合") % Meta.best
 	elif Meta.best > 0:
-		_hooks.text += "
-" + Data.L3("최고 기록 · %d라운드", "Best · round %d", "最高纪录 · 第%d回合") % Meta.best
+		_hooks.text = Data.L3("최고 기록 · %d라운드", "Best · round %d", "最高纪录 · 第%d回合") % Meta.best
+	_hooks.visible = _hooks.text != ""
 	var rs := RunSave.info()
 	(_btn["new"] as Button).text = Data.L3("새로 시작", "New game", "新游戏")
 	(_btn["cont"] as Button).visible = not rs.is_empty()
 	if not rs.is_empty():
 		(_btn["cont"] as Button).text = Data.L3("이어하기 · 라운드 %d", "Continue · Round %d", "继续 · 第%d回合") % int(rs["day"])
 	(_btn["daily"] as Button).text = Data.L3("오늘의 도전", "Today's Challenge", "今日挑战") + (Data.L3(" ✓", " ✓", " ✓") if Daily.tried_today() else "")
-	(_btn["net"] as Button).text = Data.L3("친구와 함께하기", "Play with friends", "和朋友一起玩")
+	(_btn["net"] as Button).text = Data.L3("함께하기", "Co-op", "联机")
 	(_btn["net"] as Button).visible = not Controls.is_mobile()
 	_legal.visible = false
 	(_btn["altar"] as Button).text = Data.L3("불씨 제단 · %d", "Ember Altar · %d", "余烬祭坛 · %d") % Meta.em
 	var n := Meta.draws_left()
-	(_btn["codex"] as Button).text = Data.L3("증강 도감", "Augment Codex", "增强图鉴") + (Data.L3(" · 뽑기 %d", " · draws %d", " · 可抽%d") % n if n > 0 else "")
+	(_btn["codex"] as Button).text = Data.L3("도감", "Codex", "图鉴") + (Data.L3(" · 뽑기 %d", " · draws %d", " · 可抽%d") % n if n > 0 else "")
 	(_btn["set"] as Button).text = Data.L3("설정", "Settings", "设置")
-	(_btn["lang"] as Button).text = Data.L3("언어: 한국어 → English", "Language: English → 中文", "语言：中文 → 한국어")
-	(_btn["quit"] as Button).text = Data.L3("게임 종료", "Quit game", "退出游戏")
+	(_btn["lang"] as Button).text = Data.L3("한국어 → EN", "English → 中文", "中文 → 한국어")
+	(_btn["quit"] as Button).text = Data.L3("종료", "Quit", "退出")
 	(_btn["quit"] as Button).visible = OS.get_name() != "Web" and OS.get_name() != "Android" and OS.get_name() != "iOS"
 	for c in _legal.get_children():
 		_legal.remove_child(c)
@@ -277,52 +303,71 @@ func _fit() -> void:
 	var s := get_viewport().get_visible_rect().size
 	position = Vector2.ZERO
 	size = s
+	backdrop.size = s
+	_ver.size = Vector2(minf(420.0, s.x - 16.0), 18)
+	_ver.position = Vector2(s.x - _ver.size.x - 10.0, s.y - 24.0)
 	if _dp != null and _dp.visible:
 		var w := minf(520.0, s.x - 16.0)
 		_dp.custom_minimum_size = Vector2(w, 0)
 		_dp.size = Vector2(w, _dp.get_combined_minimum_size().y)
 		_dp.position = Vector2((s.x - w) / 2.0, maxf(8.0, (s.y - _dp.size.y) / 2.0))
-	var pw := minf(460.0, s.x - 16.0)
-	var wide := s.x >= 900.0 and s.y < 640.0
-	if wide:
-		pw = minf(860.0, s.x - 16.0)
-	_panel.size.x = pw
-	var y := 14.0
-	var tw := pw - 32.0
-	if wide:
-		tw = pw * 0.5 - 24.0
-	for l in [_h1, _pg, _p, _hooks]:
-		l.position = Vector2(16, y)
-		l.size = Vector2(tw, 0)
-		l.reset_size()
-		l.size.x = tw
-		y += l.get_combined_minimum_size().y + (2.0 if l == _h1 else 8.0)
-	var bh := 40.0 if s.y < 700.0 else 44.0
+	# wide screens: logo across the top, the fire in the middle, the buttons in a column on the left;
+	# tall screens: logo at the top, the fire under it, the buttons under the fire.
+	# Everything in _panel is laid out at scale 1 in a W × H box, then _panel is scaled by k to the screen.
+	var wide := s.x >= s.y * 1.15
+	var bh := 46.0
 	var shown := 0
 	for b in _col.get_children():
 		(b as Button).custom_minimum_size.y = bh
 		if (b as Button).visible:
 			shown += 1
 	var colh := shown * bh + (shown - 1) * 8.0
-	if wide:
-		_col.position = Vector2(pw * 0.5 + 8.0, 16)
-		_col.size = Vector2(pw * 0.5 - 24.0, colh)
-		y = maxf(y, 0.0)
-	else:
-		_col.position = Vector2(16 + tw * 0.1, y + 4.0)
-		_col.size = Vector2(tw * 0.8, colh)
-		y += colh + 16.0
-	_legal.position = Vector2(16, y)
-	_legal.size = Vector2(tw, 0)
-	var lh := _legal.get_combined_minimum_size().y if _legal.visible else 0.0
-	y += lh + 4.0
-	_ver.position = Vector2(16, y)
-	_ver.size = Vector2(tw, 16)
-	y += 20.0
-	var ph := maxf(y, (_col.position.y + colh + 16.0) if wide else 0.0)
-	_panel.size = Vector2(pw, ph)
-	_panel.position = Vector2((s.x - pw) / 2.0, maxf(8.0, (s.y - ph) / 2.0))
-	# too tall for a short landscape phone: shrink to fit
-	var k := minf(1.0, (s.y - 16.0) / ph)
+	var roww := _row.get_combined_minimum_size().x
+	var cw := maxf(300.0, roww)
+	var k := clampf(minf(s.y / 720.0, s.x / 1100.0), 0.5, 1.6) if wide else clampf(minf(s.x / 440.0, s.y / 900.0), 0.5, 1.6)
+	var W := s.x / k
+	_h1.add_theme_font_size_override("font_size", 72 if W >= 640.0 else 50)
+	_pg.add_theme_font_size_override("font_size", 30 if W >= 640.0 else 22)
+	var logo_h := _lay_logo(W)
+	var fire_h := 0.0 if wide else 170.0
+	var need := logo_h + fire_h + colh + 10.0 + 34.0 + 36.0
+	if need * k > s.y:
+		k = maxf(0.4, s.y / need)
+		W = s.x / k
+		logo_h = _lay_logo(W)
+	var H := s.y / k
 	_panel.scale = Vector2(k, k)
-	_panel.position = Vector2((s.x - pw * k) / 2.0, maxf(8.0, (s.y - ph * k) / 2.0))
+	_panel.position = Vector2.ZERO
+	_panel.size = Vector2(W, H)
+	_col.size = Vector2(cw, colh)
+	_row.size = Vector2(cw, 34)
+	if wide:
+		var top := logo_h + 8.0
+		var cy := top + maxf(0.0, (H - top - colh - 44.0 - 30.0) / 2.0)
+		var cx := maxf(16.0, W * 0.06)
+		_col.position = Vector2(cx, cy)
+		_row.position = Vector2(cx, cy + colh + 10.0)
+		backdrop.fire_at = Vector2(0.58, clampf((top * k + s.y) / 2.0 / s.y + 0.12, 0.55, 0.82))
+	else:
+		var bw := minf(cw + 40.0, W - 24.0)
+		_col.size.x = bw
+		_row.size.x = bw
+		var y0 := maxf(0.0, (H - need) / 2.0)
+		for l in [_h1, _pg, _p, _hooks]:
+			l.position.y += y0
+		_col.position = Vector2((W - bw) / 2.0, y0 + logo_h + fire_h)
+		_row.position = Vector2((W - bw) / 2.0, y0 + logo_h + fire_h + colh + 10.0)
+		backdrop.fire_at = Vector2(0.5, (y0 + logo_h + fire_h - 24.0) * k / s.y)
+
+
+## The logo lines across the width W; returns their height.
+func _lay_logo(W: float) -> float:
+	var y := 14.0
+	for l in [_h1, _pg, _p, _hooks]:
+		l.position = Vector2(0, y)
+		l.size = Vector2(W, 0)
+		l.reset_size()
+		l.size.x = W
+		if l.visible:
+			y += l.get_combined_minimum_size().y + (-14.0 if l == _h1 else 2.0)
+	return y
