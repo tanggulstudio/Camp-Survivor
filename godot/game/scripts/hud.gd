@@ -27,6 +27,7 @@ var over: Control
 var over_text: Label
 var restart_btn: Button
 var endless_btn: Button          # after round 100: "Keep going" (endless), restart_btn then ends the run
+var relic_pick: Control           # endless mode: pick 1 of 2 relics (main.gd adds it)
 var asking := false               # the victory screen is asking: keep going or end here
 var cls_btn: Button
 var bag_btn: Button
@@ -531,7 +532,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return (over.visible and asking) or story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+	return (relic_pick != null and relic_pick.visible) or (over.visible and asking) or story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
 
 
 func toggle_net() -> void:
@@ -904,7 +905,9 @@ func _draw_card_full() -> void:
 		ph = Data.L3("화톳불이 꺼졌다", "The bonfire went out", "篝火熄灭了")
 	if game.nights.aff != "" and d.phase != "over":
 		ph += " · " + Hud.clean(game.nights.aff_name())
-	card.draw_string(f, Vector2(10, 50), ph, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 13, Color("#ffb27a") if game.nights.aff != "" else DIM)
+	if not game.nights.stack.is_empty() and d.phase != "over":
+		ph += " · " + Data.L3("쌓임 ", "Stack ", "叠加 ") + "%d" % game.nights.stack.size()
+	card.draw_string(f, Vector2(10, 50), ph, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 13, Color("#ffb27a") if game.nights.aff != "" or not game.nights.stack.is_empty() else DIM)
 	_bar(Vector2(10, 56), w - 20, frac, bar)
 	var rows := [
 		[Data.L3("체력", "HP", "生命"), p.hp / p.pmax(), "%d / %d" % [ceili(p.hp), int(p.pmax())], Color("#e0573f")],
@@ -975,6 +978,9 @@ func _draw_day_row(at: Vector2) -> void:
 			items.append(["aug/h_moon", "!", Color("#ff6a4a")])
 		else:
 			items.append(["aug/h_moon", "", DIM])
+		# endless mode: the stacked rules, every night
+		for r in game.nights.stack:
+			items.append(["aff/" + r, "+", Color("#ff7a5a")])
 	items.append(["aug/h_camp", "%d · %d/%d" % [dy.town, dy.mates.size(), dy.mate_cap()], INK])
 	for it in items:
 		var im := SpriteArt.tex(it[0])

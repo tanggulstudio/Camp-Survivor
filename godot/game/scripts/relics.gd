@@ -119,6 +119,24 @@ func upgrade(id: String) -> void:
 	game.toast(name_of(id) + " +%d" % lv[id], 2.2)
 
 
+## Endless reward with all slots full: a held relic gives way to a new one (its upgrades go with it).
+func swap(old: String, nw: String) -> void:
+	var i := own.find(old)
+	if i < 0 or own.has(nw):
+		return
+	own[i] = nw
+	lv.erase(old)
+	take_fx(nw)
+	game.hud.note(name_of(old) + " → " + name_of(nw) + " — " + desc_of(nw))
+
+
+## Two relics the hero doesn't hold yet, for the endless pick (fewer if the book runs out).
+func offer(n := 2) -> Array:
+	var pool: Array = R.keys().filter(func(k): return not own.has(k))
+	pool.shuffle()
+	return pool.slice(0, n)
+
+
 func reroll_cost() -> Dictionary:
 	return {"g": roundi(800 * pow(1.5, rerolls)), "es": 10 + 5 * rerolls}
 
@@ -213,16 +231,24 @@ func drop(at: Vector2, id := "") -> String:
 
 func take(id: String) -> void:
 	own.append(id)
+	take_fx(id)
+	game.hud.note(name_of(id) + " — " + desc_of(id) + (Data.L3(" · 도감에 새로 등록!", " · new in the codex!", " · 图鉴新登记！") if _was_new else ""))
+
+
+var _was_new := false
+
+
+## The pillar, burst, sound and banner of a new relic, and the codex entry.
+func take_fx(id: String) -> void:
 	var p: Player = game.player
 	game.fx.pillar(p)
 	game.fx.burst(p.position, Color(R[id]["col"]), 30)
 	game.sfx.play("achieve")
 	game.banner(Data.L3("유물", "Relic", "遗物"), name_of(id), false)
-	var first: bool = not Meta.rel.has(id)
-	if first:
+	_was_new = not Meta.rel.has(id)
+	if _was_new:
 		Meta.rel[id] = true
 		Meta.save_meta()
-	game.hud.note(name_of(id) + " — " + desc_of(id) + (Data.L3(" · 도감에 새로 등록!", " · new in the codex!", " · 图鉴新登记！") if first else ""))
 
 
 # ---------- tricks ----------

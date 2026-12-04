@@ -18,6 +18,7 @@ var wall_hp := 1.0            # S.mods.wallHp: new walls × this (Reinforced Wal
 var spike := 1.0              # S.mods.spike: spike damage × this (Venom Spikes ×1.6)
 var guards := 0               # permanent guards (Reinforcement)
 var aff := ""                 # tonight's rule
+var stack: Array[String] = []   # endless mode: rules that stay every night, one more each 10 rounds past 100 (max 4)
 var orbs: Array[Dictionary] = []
 var orb_t := 6.0
 var offer: Array = []         # the three upgrades on screen
@@ -210,6 +211,7 @@ func aff_desc() -> String:
 ## setupDay: roll tonight's rule (round 3+, not boss rounds) and the chapter's extra upgrade.
 func on_setup_day(d: int) -> void:
 	aff = ""
+	fill_stack(d)
 	if d >= 3 and d % 5 != 0:
 		aff = RULES[(Daily.rng("rule%d" % d).randi() if Daily.active() else randi()) % RULES.size()]
 		_later(1.5, func():
@@ -223,9 +225,66 @@ func on_setup_day(d: int) -> void:
 				"新的一章开始了！这个早晨多选一个强化。敌人变得更强"), 4.6))
 
 
-## startNight: the rule reshapes the queue (after the boss, awakened boss and night event were added).
+## Every rule in force tonight: the night's own and the endless stack.
+func rules_on() -> Array[String]:
+	var out: Array[String] = []
+	if aff != "":
+		out.append(aff)
+	for r in stack:
+		if not out.has(r):
+			out.append(r)
+	return out
+
+
+func has_rule(r: String) -> bool:
+	return aff == r or stack.has(r)
+
+
+## Names of the endless stack, for the HUD ("" when empty).
+func stack_names() -> String:
+	var a: Array = []
+	for r in stack:
+		a.append(Data.get_table("nightRules")[r]["n"])
+	return " · ".join(a)
+
+
+## Endless mode: the stack a round should have (one rule per 10 rounds past 100, at most 4), topped up by new
+## rules (not one already in it). Called every morning, so an old save catches up too.
+func fill_stack(d: int) -> void:
+	var want := 0 if d <= Rules.DWIN else mini(4, (d - Rules.DWIN - 1) / 10 + 1)
+	var added := false
+	while stack.size() < want:
+		var pool: Array = RULES.filter(func(r): return not stack.has(r))
+		if pool.is_empty():
+			break
+		stack.append(pool.pick_random())
+		added = true
+	if added:
+		_later(3.0, func():
+			game.toast(Data.L3("무한 모드: 밤 규칙이 하나 더 쌓였어요 — ", "Endless: one more night rule stacks — ", "无尽模式：又叠加了一条夜晚规则 — ")
+				+ stack_names(), 5.0))
+
+
+## startNight: the rules reshape the queue (after the boss, awakened boss and night event were added).
 func on_start_night(q: Array[Dictionary]) -> Array[Dictionary]:
-	match aff:
+	for rule in rules_on():
+		q = _apply_rule(rule, q)
+	# dark lands (rounds 51+): more elites
+	var ec: float = game.region.elite_chance() if game.region else 0.0
+	if ec > 0.0:
+		for s in q:
+			if not s.get("boss", false) and not s.get("awak", false) and randf() < ec:
+				s["el"] = true
+	q.sort_custom(func(a, b): return a["at"] < b["at"])
+	if not stack.is_empty():
+		_later(2.4, func():
+			if game.director.phase == "night":
+				game.toast(Data.L3("쌓인 밤 규칙: ", "Stacked rules: ", "叠加规则：") + stack_names(), 3.2))
+	return _after_rules(q)
+
+
+func _apply_rule(rule: String, q: Array[Dictionary]) -> Array[Dictionary]:
+	match rule:
 		"armored":
 			var out: Array[Dictionary] = []
 			for i in q.size():
@@ -249,13 +308,10 @@ func on_start_night(q: Array[Dictionary]) -> Array[Dictionary]:
 			var win: float = q[q.size() - 1]["at"] if not q.is_empty() else 20.0
 			for k in n:
 				q.append({"t": "bat", "at": randf() * win, "side": randi() % 4})
-	# dark lands (rounds 51+): more elites
-	var ec: float = game.region.elite_chance() if game.region else 0.0
-	if ec > 0.0:
-		for s in q:
-			if not s.get("boss", false) and not s.get("awak", false) and randf() < ec:
-				s["el"] = true
-	q.sort_custom(func(a, b): return a["at"] < b["at"])
+	return q
+
+
+func _after_rules(q: Array[Dictionary]) -> Array[Dictionary]:
 	if aff != "":
 		var a := aff
 		_later(0.9, func():
@@ -269,10 +325,11 @@ func on_start_night(q: Array[Dictionary]) -> Array[Dictionary]:
 func on_make(e: Enemy) -> void:
 	if e.wild or game.director.phase != "night":
 		return
-	match aff:
-		"swift": e.spd *= 1.35
-		"armored": e.set_max(e.max_hp * 1.6)
-		"swarm": e.set_max(e.max_hp * 0.6)
+	for rule in rules_on():
+		match rule:
+			"swift": e.spd *= 1.35
+			"armored": e.set_max(e.max_hp * 1.6)
+			"swarm": e.set_max(e.max_hp * 0.6)
 
 
 ## killEnemy: Splitting Night makes two small goblins; a caught thief pays out.
@@ -280,7 +337,7 @@ func on_make(e: Enemy) -> void:
 func on_kill(e: Enemy, world := true, reward := true) -> void:
 	if e.wild:
 		return
-	if world and aff == "split" and game.director.phase == "night" and not e.small and not e.night_boss and not e.awak and not e.thief:
+	if world and has_rule("split") and game.director.phase == "night" and not e.small and not e.night_boss and not e.awak and not e.thief:
 		for k in 2:
 			var s: Enemy = game.make_enemy("goblin", e.position + Vector2(8.0 if k else -8.0, 0))
 			s.small = true
@@ -363,7 +420,7 @@ func tick(dt: float) -> void:
 				e.queue_free()
 				game.toast(Data.L3("💸 도둑이 금화 %dG를 훔쳐 달아났어요!" % g, "💸 The thief ran off with %dG!" % g, "💸 小偷偷走了%dG！" % g), 3.2)
 				continue
-		if aff == "regen" and not e.wild and e.hp < e.max_hp:
+		if has_rule("regen") and not e.wild and e.hp < e.max_hp:
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * 0.03 * dt)
 	orb_t -= dt
 	if orb_t <= 0.0:

@@ -294,6 +294,10 @@ func _ready() -> void:
 	guide = Guide.new()
 	guide.game = self
 	hud.add_child(guide)
+	var rp := RelicPick.new()
+	rp.game = self
+	hud.add_child(rp)
+	hud.relic_pick = rp
 	hud.raise_menus()
 	get_viewport().size_changed.connect(_fit_zoom)
 	_fit_zoom()
@@ -792,6 +796,7 @@ func _process(dt: float) -> void:
 	var vs := get_viewport().get_visible_rect().size / cam.zoom
 	view_rect = Rect2(cam.get_screen_center_position() - vs / 2.0, vs)
 	_ask_endless_step()
+	_relic_pick_step()
 	if _over_t > 0.0:
 		_over_t -= dt
 		if _over_t <= 0.0:
@@ -1616,6 +1621,26 @@ func endless_reward(r: int) -> void:
 	var em := ember_give(int(rw["em"]))
 	banner_later(Data.L3("무한 %d라운드 돌파!", "Endless round %d!", "无尽第%d回合突破！") % r,
 		"+%dG · " % rw["g"] + Data.L3("강화석", "stones", "强化石") + " +%d" % rw["es"] + (Data.L3(" · 불씨 +%d", " · embers +%d", " · 余烬 +%d") % em if em > 0 else ""), true, 1.0)
+	# and a relic: 1 of 2 (or, all slots full, swap one or upgrade one) once nothing else is on screen
+	_relic_pick = true
+
+
+var _relic_pick := false
+
+
+func _relic_pick_step() -> void:
+	if not _relic_pick or menu_open() or director.phase != "day":
+		return
+	_relic_pick = false
+	var ids: Array = relics.offer(2)
+	if ids.is_empty() and relics.own.size() < Relics.MAX:
+		return
+	if _rounds > 0:
+		# bots take the first one when there is room
+		if not ids.is_empty() and relics.own.size() < Relics.MAX:
+			relics.take(ids[0])
+		return
+	(hud.relic_pick as RelicPick).open(ids)
 
 
 ## The best round held on this device (shown on the title). Not for bots, Today's Challenge or a friend's camp.
@@ -2604,8 +2629,36 @@ func _endless_check() -> void:
 	director.day = 110
 	director._dawn()
 	await get_tree().create_timer(1.5).timeout
+	while hud.aug_open():
+		hud.pick_aug_slot(0)
+		await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3).timeout
 	await _snap("endless_110")
-	print("[endless] r110 reward gold +%d (incl. dawn pay) best=%d" % [gold - g0, Meta.best])
+	var rp := hud.relic_pick as RelicPick
+	print("[endless] r110 reward gold +%d (incl. dawn pay) best=%d relic pick open=%s offer=%s stack=%s" % [gold - g0, Meta.best, rp.visible, rp._ids, nights.stack])
+	rp._choose(rp._ids[0])
+	print("[endless] took -> own=%s open=%s" % [relics.own, rp.visible])
+	# all six held: the swap / upgrade screen
+	while relics.own.size() < Relics.MAX:
+		relics.own.append(relics.offer(1)[0])
+	endless_reward(120)
+	await get_tree().create_timer(1.6).timeout
+	await _snap("endless_full")
+	var keep: String = relics.own[2]
+	rp._upgrade(relics.own[0])
+	print("[endless] upgrade -> lv=%s" % relics.lv)
+	endless_reward(130)
+	await get_tree().create_timer(1.6).timeout
+	var nw: String = rp._ids[0]
+	rp._choose(nw)
+	await get_tree().create_timer(0.2).timeout
+	await _snap("endless_swap")
+	rp._swap(keep)
+	print("[endless] swap %s -> %s own=%s open=%s" % [keep, nw, relics.own, rp.visible])
+	for d in [101, 111, 121, 131, 141, 171]:
+		nights.stack.clear()
+		nights.fill_stack(d)
+		print("[endless] day %d stack %d" % [d, nights.stack.size()])
 	for d in [100, 101, 110, 150]:
 		print("[endless] day %d hp x%.0f dmg x%.2f count %d" % [d, Rules.enemy_hp_mul(d), Rules.enemy_dmg_mul(d), Rules.night_count(d, false)])
 	Meta.best = best0

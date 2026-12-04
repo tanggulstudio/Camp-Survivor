@@ -50,13 +50,13 @@ static func attack_cooldown(cls: String) -> float:
 static func enemy_hp_mul(day: int, diff_hp: float = 1.0) -> float:
 	var base := (1.0 + (day - 1) * 0.15) * diff_hp
 	# BALANCE.md: bots cruised from round 20 on (full campfire, 6 companions), so +1.5 % a round after 20
-	# endless (past 100): the crowd stops growing at round 110, so each round past 100 adds +3 % HP on top
-	return base * (1.0 + (day - 1) * 0.085) * pow(1.035, maxf(0.0, day - 18)) * (1.0 + 0.015 * maxf(0.0, day - 20)) 		* pow(1.03, maxf(0.0, day - DWIN))
+	# endless (past 100): the crowd stops growing at round 110, so each round past 100 adds +2 % HP on top
+	return base * (1.0 + (day - 1) * 0.085) * pow(1.035, maxf(0.0, day - 18)) * (1.0 + 0.015 * maxf(0.0, day - 20)) 		* pow(1.02, maxf(0.0, day - DWIN))
 
 
 static func enemy_dmg_mul(day: int, diff_dmg: float = 1.0) -> float:
-	# endless: +2 % damage a round past 100
-	return (1.0 + (day - 1) * 0.06) * diff_dmg * (1.0 + 0.02 * maxf(0.0, day - DWIN))
+	# endless: +1.5 % damage a round past 100
+	return (1.0 + (day - 1) * 0.06) * diff_dmg * (1.0 + 0.015 * maxf(0.0, day - DWIN))
 
 
 ## killEnemy (net.js): GOLD[t] × (1 + day × 0.08), rounded. base = Data.kill_gold(t).
