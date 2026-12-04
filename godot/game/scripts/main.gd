@@ -90,6 +90,7 @@ var director: RoundDirector
 var ach := Achievements.new()   # Steam achievements (stage 8)
 var touch_ui: TouchUI
 var guide: Guide
+var first_run := false          # this device's first run (the guide not done yet): the phone's move hint shows
 var region: Region
 var music: Music
 var gold := START_GOLD:
@@ -156,6 +157,7 @@ var _guide_test := false
 var _region_test := false
 var _music_test := false
 var _endless_test := false
+var _layout_test := false
 var _dir_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
@@ -285,8 +287,10 @@ func _ready() -> void:
 	hud.add_child(touch_ui)
 	touch_ui.skill_pressed.connect(func(slot): cls.cast(slot))
 	touch_ui.cooldown = func(slot): return cls.cd_frac(slot)
+	touch_ui.cd_left = func(slot): return float(cls.acd.get(cls.skill_id(slot), 0.0))
+	touch_ui.cls_tex = func(): return ClassArt.tex(cls.cls, cls.tier) if cls.cls != "" else null
 	touch_ui.locked = func(slot): return not cls.skill_open(slot)
-	touch_ui.blocked = func(): return menu_open()
+	touch_ui.blocked = func(): return menu_open() or hud.minimap.big
 	touch_ui.bombs = func(): return shops.bombs
 	touch_ui.bomb_pressed.connect(func(): shops.throw_bomb())
 	touch_ui.small_on = func(): return cls.cls != "" and director.phase != "over"
@@ -385,6 +389,7 @@ func _start(c: String) -> void:
 	run_checkpoint()
 	get_tree().create_timer(0.8).timeout.connect(func(): play_story("s0"))
 	# the first run: a five-step guide (waits behind the opening scene)
+	first_run = not Meta.guide and _rounds <= 0
 	if (not Meta.guide and _rounds <= 0 and not net.active() and _class_arg == "" and not Daily.active()) or _guide_test:
 		guide.begin()
 	if Daily.active():
@@ -437,6 +442,8 @@ func _start(c: String) -> void:
 		_music_check()
 	if _endless_test:
 		_endless_check()
+	if _layout_test:
+		_layout_check()
 	if _dir_test:
 		_dir_check()
 	if _panel_test:
@@ -610,6 +617,11 @@ func _parse_args() -> void:
 			_dir_test = true
 			if _class_arg == "":
 				_class_arg = "berserker"
+		elif a == "--layout-test":
+			_layout_test = true
+			Controls.set_touch_mode(true)
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--endless-test":
 			_endless_test = true
 			if _class_arg == "":
@@ -2667,6 +2679,52 @@ func _endless_check() -> void:
 	get_tree().quit()
 
 
+## --layout-test: the phone layout at this window size: a finger on the joystick (tier 1: only R and the bomb),
+## the move hint of a first run, then the minimap opened big. Checks that no two touch areas overlap.
+func _layout_check() -> void:
+	await get_tree().create_timer(0.6).timeout
+	while menu_open():
+		if hud.aug_open():
+			hud.pick_aug_slot(0)
+		await get_tree().create_timer(0.2).timeout
+	first_run = true
+	shops.bombs = 2
+	var s := get_viewport().get_visible_rect().size
+	var at := Vector2(s.x * 0.2, s.y * 0.7)
+	_touch(0, at, true)
+	for k in 6:
+		await get_tree().process_frame
+		_drag(0, at + Vector2(10 * k, -6 * k))
+	await get_tree().create_timer(0.2).timeout
+	var tag := "%dx%d" % [int(s.x), int(s.y)]
+	await _snap("layout_%s_play" % tag)
+	_touch(0, at, false)
+	# overlaps: skill zone vs the right column / icons / minimap / round card
+	var tu := touch_ui
+	var rects := {"skills": tu.skill_zone(), "icons": tu.icons_rect(), "night": hud.night_btn.get_global_rect(),
+		"map": hud.minimap.get_global_rect(), "set": hud.opt_btn.get_global_rect(), "fast": hud.fast_btn.get_global_rect(),
+		"card": hud.card.get_global_rect()}
+	if hud.risk_btn.visible:
+		rects["risk"] = hud.risk_btn.get_global_rect()
+	var bad := []
+	var ks := rects.keys()
+	for i in ks.size():
+		for j in range(i + 1, ks.size()):
+			if (rects[ks[i]] as Rect2).intersects(rects[ks[j]]):
+				bad.append("%s/%s" % [ks[i], ks[j]])
+	var cover := 0.0
+	for k in ["skills", "icons", "night", "map", "set", "fast", "card"]:
+		cover += (rects[k] as Rect2).get_area()
+	print("[layout] %s overlaps=%s covered=%.0f%% shown=%s" % [tag, bad, cover / (s.x * s.y) * 100.0, [0, 1, 2, 3].map(func(i): return tu.shown(i))])
+	hud.minimap.set_big(true)
+	await get_tree().create_timer(0.3).timeout
+	await _snap("layout_%s_map" % tag)
+	print("[layout] map big=%s blocked=%s" % [hud.minimap.big, tu.blocked.call()])
+	hud.minimap.set_big(false)
+	print("[layout] errors=%d" % Data.errors.size())
+	get_tree().quit()
+
+
 ## --tidy-test: no name over the hero (a worn title only), a shop sign stepping over the hero, the wave markers
 ## left of the right-hand buttons, the controls line by round, the altar / inn rows that cost stones.
 func _tidy_check() -> void:
@@ -3292,7 +3350,14 @@ func _scripted_touch() -> void:
 		print("[shot] start player=", player.position, " ui_scale=", get_tree().root.content_scale_factor,
 			" logical=", get_viewport().get_visible_rect().size)
 		_touch(0, start, true)
+		shops.bombs = 3
 	elif _frame < _frames:
+		if _frame == 20:
+			print("[shot] joystick=", Controls.touch_vec, " touch_mode=", Controls.touch_mode)
+		if _frame == 8:
+			# again, in case a menu still held the first touch
+			_touch(0, start, false)
+			_touch(0, start, true)
 		var k := minf(1.0, _frame / 20.0)
 		_drag(0, start + Vector2(70, -30) * k)
 		if _fold_test and _frame == _frames / 3:
@@ -3305,7 +3370,7 @@ func _scripted_touch() -> void:
 			print("[shot] bag button -> shop_open=", hud.shop_open())
 			_touch(2, Vector2.ZERO, false)
 			hud.close_shop()
-			print("[shot] joystick=", Controls.touch_vec, " touch_mode=", Controls.touch_mode)
+
 
 
 ## The small touch buttons: Shop opens the shop in reach (else says where to go), Class and Bag like K and I.

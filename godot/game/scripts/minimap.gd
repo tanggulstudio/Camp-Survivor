@@ -11,6 +11,29 @@ const GRASS := [Color8(54, 92, 54), Color8(44, 66, 48), Color8(106, 83, 64), Col
 
 var game: Node
 var _tex: ImageTexture
+var big := false        # tapped open: a big square in the middle of the screen; another tap closes it
+var _idx := -1          # its place among the HUD's children while small
+
+
+func _gui_input(ev: InputEvent) -> void:
+	var tap: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) 		or (ev is InputEventScreenTouch and ev.pressed)
+	if tap:
+		set_big(not big)
+		accept_event()
+
+
+func set_big(on: bool) -> void:
+	if on == big:
+		return
+	big = on
+	var par := get_parent()
+	if on:
+		_idx = get_index()
+		par.move_child(self, par.get_child_count() - 1)
+	elif _idx >= 0:
+		par.move_child(self, mini(_idx, par.get_child_count() - 1))
+	if game:
+		game.sfx.play("open" if on else "close")
 
 
 func build() -> void:
@@ -39,6 +62,14 @@ func build() -> void:
 
 
 func _process(_dt: float) -> void:
+	if big:
+		if not visible or game == null or game.menu_open():
+			set_big(false)
+		else:
+			var sc := get_viewport().get_visible_rect().size
+			var side := minf(sc.x, sc.y) * 0.82
+			size = Vector2(side, side)
+			position = (sc - size) / 2.0
 	if visible:
 		queue_redraw()
 

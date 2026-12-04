@@ -147,7 +147,7 @@ func _ready() -> void:
 	shop = ShopPanel.new()
 	add_child(shop)
 	minimap = Minimap.new()
-	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimap.mouse_filter = Control.MOUSE_FILTER_STOP    # tap: open it big
 	add_child(minimap)
 	aug = AugScreen.new()
 	aug.visible = false
@@ -341,7 +341,7 @@ func _fit() -> void:
 	hint.position = Vector2(0, s.y - 58)
 	hint.size = Vector2(s.x, 24)
 	# one short message at a time, low in the middle, above the skill buttons: the centre of the field stays clear
-	var ty := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 44.0 if Controls.touch_mode else 150.0)
+	var ty := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 72.0 if Controls.touch_mode else 150.0)
 	toast_lbl.size = Vector2.ZERO
 	var tw := toast_lbl.get_combined_minimum_size().x
 	toast_lbl.position = Vector2((s.x - tw) / 2.0, ty)
@@ -376,7 +376,7 @@ func _process(dt: float) -> void:
 		var s := get_viewport().get_visible_rect().size
 		toast_lbl.size = Vector2.ZERO
 		var tw := toast_lbl.get_combined_minimum_size().x
-		toast_lbl.position = Vector2((s.x - tw) / 2.0, s.y - (TouchUI.BOTTOM + TouchUI.STACK + 44.0 if Controls.touch_mode else 150.0))
+		toast_lbl.position = Vector2((s.x - tw) / 2.0, s.y - (TouchUI.BOTTOM + TouchUI.STACK + 72.0 if Controls.touch_mode else 150.0))
 	# the card's height follows its details while open
 	if is_card_open() and absf(card.size.y - (194.0 + _detail_lines().size() * 17.0 + 8.0)) > 1.0:
 		_fit()
@@ -617,9 +617,24 @@ func toggle_panel() -> void:
 		open_panel()
 
 
+## The web page's legal-link line (godot-web, export_presets head_include #cs-legal): on the title screen only.
+var _web_legal := -1
+
+
+func _sync_web_legal() -> void:
+	if not OS.has_feature("web"):
+		return
+	var on := 1 if title.visible else 0
+	if on == _web_legal:
+		return
+	_web_legal = on
+	JavaScriptBridge.eval("var e=document.getElementById('cs-legal');if(e)e.style.display='%s';" % ("" if on else "none"))
+
+
 func refresh() -> void:
 	if game == null or game.director == null:
 		return
+	_sync_web_legal()
 	var d: RoundDirector = game.director
 	var s := get_viewport().get_visible_rect().size
 	var right := s.x - 16.0
@@ -654,8 +669,9 @@ func refresh() -> void:
 	minimap.game = game
 	minimap.visible = game.cls.cls != ""
 	var mm := 120.0 if s.x >= 700.0 else 96.0
-	minimap.size = Vector2(mm, mm)
-	minimap.position = Vector2(right - mm, 44)
+	if not minimap.big:
+		minimap.size = Vector2(mm, mm)
+		minimap.position = Vector2(right - mm, 44)
 	var y := 44.0 + mm + 10.0
 	opt_btn.text = Data.L3("설정", "Settings", "设置")
 	net_btn.visible = d.phase != "over" and not Controls.is_mobile()
@@ -695,52 +711,58 @@ func refresh() -> void:
 			var url: String = TitleScreen.SITE + l[0] + ".html"
 			lb.pressed.connect(func(): OS.shell_open(url))
 			_legal.add_child(lb)
-	# the column stops above the round touch buttons (or the screen edge) and goes on in a second column to its
-	# left, so short landscape phones and a folded phone's cover screen keep every button reachable
 	var colw := 0.0
-	var top := y
-	var x_right := right
-	var y_max := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 8.0 if Controls.touch_mode else 8.0)
-	# not enough room for one column (a phone on its side): fold the rarely used buttons behind "Menu"
-	var fold: bool = Controls.touch_mode and s.y < 600.0 and game.cls.cls != "" and game.director.phase != "over"
-	more_btn.visible = fold
-	more_btn.text = Data.L3("메뉴", "Menu", "菜单") + (" ▴" if more_open else " ▾")
-	if fold and not more_open:
-		for b in [fast_btn, cls_btn, bag_btn, opt_btn, net_btn]:
-			b.visible = false
-	if fold:
-		mm = 72.0
-		minimap.size = Vector2(mm, mm)
-		minimap.position = Vector2(right - mm, 40)
-		y = 40.0 + mm + 8.0
-		top = y
-	var col_w := 0.0
-	# on a phone the buttons are finger-sized (44 px high) and the bomb lives with the skill buttons
-	if Controls.touch_mode:
-		bomb_btn.visible = false
-	for b in [talk_btn, night_btn, risk_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
-		# no keyboard letters on a phone: "직업 (K)" → "직업"
+	if Controls.touch_mode and not title.visible:
+		colw = _layout_touch(s)
+	else:
+		# the column stops at the screen edge and goes on in a second column to its left
+		risk_btn.icon = null
+		risk_btn.custom_minimum_size = Vector2.ZERO
+		opt_btn.clip_text = false
+		fast_btn.clip_text = false
+		var top := y
+		var x_right := right
+		var y_max := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 8.0 if Controls.touch_mode else 8.0)
+		# not enough room for one column (a phone on its side): fold the rarely used buttons behind "Menu"
+		var fold := false
+		more_btn.visible = fold
+		more_btn.text = Data.L3("메뉴", "Menu", "菜单") + (" ▴" if more_open else " ▾")
+		if fold and not more_open:
+			for b in [fast_btn, cls_btn, bag_btn, opt_btn, net_btn]:
+				b.visible = false
+		if fold:
+			mm = 72.0
+			minimap.size = Vector2(mm, mm)
+			minimap.position = Vector2(right - mm, 40)
+			y = 40.0 + mm + 8.0
+			top = y
+		var col_w := 0.0
+		# on a phone the buttons are finger-sized (44 px high) and the bomb lives with the skill buttons
 		if Controls.touch_mode:
-			var rx := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
-			b.text = rx.sub(b.text, "", true)
-			if b.text.begins_with("F · "):
-				b.text = b.text.substr(4)
-		b.custom_minimum_size = Vector2(64, 44) if Controls.touch_mode else Vector2.ZERO
-		b.add_theme_font_size_override("font_size", 15 if Controls.touch_mode else 13)
-		if not b.visible:
-			continue
-		b.size = Vector2.ZERO
-		var w: float = b.get_combined_minimum_size().x
-		if y + b.get_combined_minimum_size().y > y_max and y > top:
-			x_right -= col_w + 8.0
-			y = top
-			col_w = 0.0
-		b.position = Vector2(x_right - w, y)
-		col_w = maxf(col_w, w)
-		colw = maxf(colw, right - x_right + w)
-		y += 50.0 if Controls.touch_mode else 40.0
-	# where the right-hand buttons are, so the wave markers keep clear of them
-	_rcol = Rect2(right - colw - 6.0, 0.0, colw + 12.0, minf(y_max, y))
+			bomb_btn.visible = false
+		for b in [talk_btn, night_btn, risk_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, bomb_btn, opt_btn, net_btn]:
+			# no keyboard letters on a phone: "직업 (K)" → "직업"
+			if Controls.touch_mode:
+				var rx := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
+				b.text = rx.sub(b.text, "", true)
+				if b.text.begins_with("F · "):
+					b.text = b.text.substr(4)
+			b.custom_minimum_size = Vector2(64, 44) if Controls.touch_mode else Vector2.ZERO
+			b.add_theme_font_size_override("font_size", 15 if Controls.touch_mode else 13)
+			if not b.visible:
+				continue
+			b.size = Vector2.ZERO
+			var w: float = b.get_combined_minimum_size().x
+			if y + b.get_combined_minimum_size().y > y_max and y > top:
+				x_right -= col_w + 8.0
+				y = top
+				col_w = 0.0
+			b.position = Vector2(x_right - w, y)
+			col_w = maxf(col_w, w)
+			colw = maxf(colw, right - x_right + w)
+			y += 50.0 if Controls.touch_mode else 40.0
+		# where the right-hand buttons are, so the wave markers keep clear of them
+		_rcol = Rect2(right - colw - 6.0, 0.0, colw + 12.0, minf(y_max, y))
 	if opt_box.visible:
 		# left of the button column, its bottom level with the Settings button
 		opt_box.reset_size()
@@ -759,6 +781,21 @@ func refresh() -> void:
 		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
 	# the controls line only while learning (rounds 1–3), unless Settings keeps it; it shows with the options box
 	hint.visible = (game.director.day <= 3 and game.director.phase != "over") or game.keys_on or opt_box.visible
+	if Controls.touch_mode:
+		# never under a finger: bottom left beside the skill fan when it fits (a wide screen), else above the fan
+		var z: Rect2 = game.touch_ui.skill_zone()
+		if z.position.x > s.x * 0.62:
+			hint.position = Vector2(0, s.y - 34.0)
+			hint.size = Vector2(z.position.x - 8.0, 24)
+		else:
+			hint.position = Vector2(0, z.position.y - 30.0)
+			hint.size = Vector2(s.x, 24)
+	else:
+		hint.position = Vector2(0, s.y - 58)
+		hint.size = Vector2(s.x, 24)
+	if Controls.touch_mode:
+		# on a phone the move hint is for the first run only, rounds 1–2
+		hint.visible = game.first_run and game.director.day <= 2 and game.director.phase != "over"
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
 	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
 	skillbar.size = Vector2(4 * 132.0, 44)
@@ -932,6 +969,74 @@ func _draw_card_full() -> void:
 		ly += 17.0
 
 
+## Phone layout, top right, kept small so the game stays in view (TouchUI draws the Shop · Class · Bag icons):
+##   resources · [Shop][Class][Bag] · [2×][Settings][minimap, half size: tap to open it big] · [risky night][Call night]
+## (Call night by day only). Returns the width it takes from the right edge (for the options box).
+func _layout_touch(s: Vector2) -> float:
+	var tu: TouchUI = game.touch_ui
+	var right := s.x - TouchUI.RIGHT
+	for b in [talk_btn, more_btn, cls_btn, bag_btn, bomb_btn, build_btn, net_btn]:
+		b.visible = false
+	var ir: Rect2 = tu.icons_rect()
+	var y := ir.end.y + 8.0
+	var mm := 60.0 if s.x >= 700.0 else 48.0
+	var x_min := ir.position.x
+	if not minimap.big:
+		minimap.size = Vector2(mm, mm)
+		minimap.position = Vector2(right - mm, y)
+	var ix := right - mm
+	for b in [opt_btn, fast_btn]:
+		if not b.visible:
+			continue
+		ix -= TouchUI.ICON + 6.0
+		b.clip_text = true
+		b.add_theme_constant_override("h_separation", 0)
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			var sb = b.get_theme_stylebox(st)
+			if sb is StyleBoxFlat and sb.content_margin_left > 2.0:
+				sb = sb.duplicate()
+				sb.content_margin_left = 2.0
+				sb.content_margin_right = 2.0
+				b.add_theme_stylebox_override(st, sb)
+		b.custom_minimum_size = Vector2(TouchUI.ICON, TouchUI.ICON)
+		b.add_theme_font_size_override("font_size", 12)
+		b.size = Vector2(TouchUI.ICON, TouchUI.ICON)
+		b.position = Vector2(ix, y + (mm - TouchUI.ICON) / 2.0)
+		x_min = minf(x_min, ix)
+	opt_btn.text = Data.L3("설정", "Set", "设置")
+	fast_btn.text = "2×" if game.fast else "1×"
+	# a short screen (a phone on its side): Call night goes on the same row, left of the small buttons
+	var short := s.y < 600.0
+	if short:
+		right = ix - 10.0
+	else:
+		y += mm + 10.0
+	if night_btn.visible:
+		night_btn.text = Data.L3("밤 부르기", "Call night", "呼唤夜晚")
+		night_btn.add_theme_font_size_override("font_size", 17)
+		night_btn.custom_minimum_size = Vector2(0, 48)
+		night_btn.size = Vector2.ZERO
+		var w: float = night_btn.get_combined_minimum_size().x
+		night_btn.position = Vector2(right - w, y)
+		x_min = minf(x_min, right - w)
+		if risk_btn.visible:
+			# the risky-night switch: a small moon next to it (red while on)
+			risk_btn.text = ""
+			risk_btn.icon = SpriteArt.tex("aug/h_moon")
+			risk_btn.expand_icon = true
+			risk_btn.custom_minimum_size = Vector2(TouchUI.ICON, TouchUI.ICON)
+			risk_btn.size = Vector2(TouchUI.ICON, TouchUI.ICON)
+			risk_btn.position = Vector2(right - w - 6.0 - TouchUI.ICON, y + 4.0)
+			risk_btn.tooltip_text = Data.L3("위험한 밤 ×%d", "Risky night ×%d", "危险之夜 ×%d") % game.director.risk_mul()
+			x_min = minf(x_min, risk_btn.position.x)
+		y += 48.0 + 8.0
+	if short:
+		y = maxf(y, ir.end.y + 8.0 + mm + 8.0)
+	var r0 := s.x - TouchUI.RIGHT
+	_rcol = Rect2(x_min - 6.0, 0.0, r0 - x_min + 12.0, y)
+	return r0 - x_min
+
+
 ## Top right: gold, stones and souls as small pictures; edge arrows by day.
 func _draw_res_edges() -> void:
 	var d: RoundDirector = game.director
@@ -1024,6 +1129,7 @@ func _edge_marker(d: RoundDirector) -> void:
 	var s := get_viewport().get_visible_rect().size
 	var cam: Camera2D = game.cam
 	var f := ThemeDB.fallback_font
+	var fs := 12 if Controls.touch_mode else 14
 	for sm in d.side_summary():
 		var wp: Vector2 = game.world.side_pos(sm["sd"])
 		var sp := (wp - cam.get_screen_center_position()) * cam.zoom + s / 2.0
@@ -1032,14 +1138,20 @@ func _edge_marker(d: RoundDirector) -> void:
 		var m := Vector2(40, 190)
 		var lim := Vector2(s.x / 2.0 - m.x, s.y / 2.0 - 90.0)
 		var k := minf(lim.x / maxf(1.0, absf(dir.x)), lim.y / maxf(1.0, absf(dir.y)))
-		var at := c + dir * minf(1.0, k) - card.position
+		var at := c + dir * minf(1.0, k)
+		if Controls.touch_mode:
+			# a phone: inside the edges, above the skill fan and clear of the corner blocks
+			var tu: TouchUI = game.touch_ui
+			at.x = clampf(at.x, 34.0, s.x - 34.0)
+			at.y = clampf(at.y, 120.0, tu.skill_zone().position.y - 26.0)
+		at -= card.position
 		# keep it off the round card in the top-left corner
 		if at.x < card.size.x + 30.0 and at.y < card.size.y + 24.0:
 			at.y = card.size.y + 24.0
 		var a := dir.angle()
 		var col := Color("#ff6a4a") if sm["boss"] else Color("#ffb27a")
 		var txt := "%s ×%d" % [Names.side(sm["sd"]), sm["n"]]
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		# keep the marker and its words left of the right-hand buttons
 		var edge := _rcol.position.x - card.position.x - 8.0
 		var sy := at.y + card.position.y
@@ -1054,5 +1166,5 @@ func _edge_marker(d: RoundDirector) -> void:
 		var tp := at - Vector2.from_angle(a) * 26.0 - Vector2(tw / 2.0, -5)
 		if at.y + card.position.y < _rcol.end.y:
 			tp.x = minf(tp.x, edge - tw)
-		card.draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
-		card.draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+		card.draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
+		card.draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
