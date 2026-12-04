@@ -1108,7 +1108,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 					build.mouse_aim = false
 					build.place_at(build.front_cell())
 			KEY_F, KEY_SPACE:
-				shops.open_talk()
+				shops.open_any()
 			KEY_X:
 				shops.throw_bomb()
 			KEY_F1:
@@ -1145,7 +1145,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 					build.mouse_aim = false
 					build.place_at(build.front_cell())
 				else:
-					shops.open_talk()
+					shops.open_any()
 			JOY_BUTTON_B:
 				shops.throw_bomb()
 			JOY_BUTTON_X:
@@ -2489,7 +2489,11 @@ func _guide_check() -> void:
 	gold = 5000
 	var acts := [
 		func(): player.position += Vector2(4.0 * WorldMap.T, 0),
-		func(): shops.buy("shop", "potion"),
+		func():
+			var ok := shops.open_any()
+			print("[guide] shop from afar by day: ", ok and hud.shop_open())
+			hud.close_shop()
+			shops.buy("shop", "potion"),
 		func(): director.start_night(),
 		func(): cls.acd.clear(); cls.cast(0),
 		func(): days.mate_add("war"),
@@ -3241,8 +3245,8 @@ func _scripted_touch() -> void:
 func _touch_small(id: String) -> void:
 	match id:
 		"shop":
-			if not shops.open_talk():
-				hud.toast(Data.L3("상점 가까이 가면 열려요 (마을 가운데)", "Walk up to a shop to open it (town centre)", "走近商店即可打开（城镇中央）"), 2.5)
+			if not shops.open_any():
+				hud.toast(Data.L3("밤에는 상점 가까이 가야 열려요", "At night, walk up to a shop to open it", "夜晚需要走近商店才能打开"), 2.5)
 		"class":
 			hud.toggle_panel()
 		"bag":

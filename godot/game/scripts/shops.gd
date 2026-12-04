@@ -191,6 +191,16 @@ func open_talk() -> bool:
 	return true
 
 
+## F / the Shop button: the shop in reach; by day the general store opens from anywhere, by night only up close.
+func open_any() -> bool:
+	if open_talk():
+		return true
+	if game.director.phase == "day" and not game.tower.active():
+		game.hud.open_shop("shop")
+		return true
+	return false
+
+
 const HUT := {"shop": "#c98a4a", "smith": "#8a8f99", "gem": "#7a5ac9", "inn": "#b0623a", "tower": "#6a6a8a", "altar": "#e0b84a"}
 
 
