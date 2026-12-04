@@ -17,6 +17,13 @@ var xp := 0.0
 
 var cd := 0.0
 var atk_t := 0.0              # swing animation timer
+var strike := Strike.new()     # wind-up → swing → follow-through (strike.gd); the blow lands after the wind-up
+var _st_tg: Enemy = null
+var _st_wc := ""
+var _period := 0.5             # the last time between attacks, so the motion fits fast attack speeds
+var _swings := 0               # melee: every third is a big overhead smash
+var _st_face := 0.0            # where the attack aims (walking does not turn the hero away from it)
+var _aim_t := 0.0              # while > 0 the hero faces _st_face
 var face := PI / 2.0
 var moving := false
 var dead := 0.0               # seconds until respawn
@@ -61,7 +68,12 @@ func step(dt: float, phase: String) -> void:
 	hurt_t = maxf(0.0, hurt_t - dt)
 	_now += dt * 1000.0
 	# face left or right: by the walking direction, or by the aim when it is clearly sideways
-	if moving or absf(cos(face)) > 0.2:
+	_aim_t = maxf(0.0, _aim_t - dt)
+	if _aim_t > 0.0:
+		# attacking: look at the target, even while walking away from it
+		if absf(cos(_st_face)) > 0.05:
+			dir = -1 if cos(_st_face) < 0.0 else 1
+	elif moving or absf(cos(face)) > 0.2:
 		dir = -1 if cos(face) < 0.0 else 1
 	mo.step(position, dt, float(-dir), pspd(), game.fx if game and dead <= 0.0 else null)
 	queue_redraw()
@@ -116,12 +128,85 @@ func _auto_attack(dt: float) -> void:
 		if d < td and (d > Rules.LOS_FREE_TILES * WorldMap.T or _los_clear(position, e.position)):
 			td = d
 			target = e
+	if strike.step(dt):
+		_land_strike()
 	var wc: String = game.cls.weapon_cls()
-	if target and td < Rules.attack_range_tiles(wc) * WorldMap.T and cd <= 0.0:
-		game.phit = true
-		_attack(target, wc)
-		game.cls.after_attack(target, wc)
-		game.phit = false
+	if target and td < Rules.attack_range_tiles(wc) * WorldMap.T and cd <= 0.0 and not (strike.active() and not strike.fired):
+		_begin_strike(target, wc)
+
+
+## The attack's style for my class (a shifter in a beast form claws).
+func atk_style() -> String:
+	var cs: ClassSys = game.cls
+	if cs.in_form():
+		return "claw"
+	return Strike.style_of(cs.cls)
+
+
+## Wind-up: turn to the target and lean back (a spell's circle lights up at the feet); nothing is hit yet.
+func _begin_strike(e: Enemy, wc: String) -> void:
+	face = (e.position - position).angle()
+	_st_face = face
+	_st_tg = e
+	_st_wc = wc
+	# turn to the target at once (no slow turn in the middle of a blow)
+	if absf(cos(face)) > 0.05:
+		dir = -1 if cos(face) < 0.0 else 1
+		mo.want = float(-dir)
+		mo.flip = float(-dir)
+	cd = 99.0
+	strike.start(atk_style(), _period)
+	_aim_t = Strike.FULL * strike.sc + 0.25
+	if strike.style == "magic":
+		game.fx.mcircle(self, Strike.col_of(game.cls.cls), strike.windup() + Strike.S * strike.sc)
+
+
+## The swing: the blow lands now (the old instant attack), with its trail, and the cooldown counts from the start.
+func _land_strike() -> void:
+	var e := _st_tg
+	if e == null or not is_instance_valid(e) or e.dead:
+		e = target
+	if e == null or not is_instance_valid(e) or e.dead:
+		cd = 0.05
+		return
+	_st_face = (e.position - position).angle()
+	_aim_t = Strike.FULL * strike.sc + 0.25
+	game.phit = true
+	_attack(e, _st_wc)
+	game.cls.after_attack(e, _st_wc)
+	game.phit = false
+	_period = maxf(0.1, cd)
+	cd = maxf(0.0, cd - strike.windup())
+	_swing_fx(e)
+
+
+## combat feel by style: slash arcs (and a smash every third melee blow), claw marks, notes, a spark at the hand.
+func _swing_fx(e: Enemy) -> void:
+	var cs: ClassSys = game.cls
+	var hand := position + Vector2(0, -10) + Vector2.from_angle(face) * 12.0
+	match strike.style:
+		"melee":
+			_swings += 1
+			var bers := cs.cls == "berserker"
+			game.fx.arc(position + Vector2(0, -8), face, 40.0 if bers else 30.0, "slash_red" if bers else "slash_white", 0.2 if bers else 0.17)
+			if _swings % 3 == 0:
+				game.fx.pop(e.position + Vector2(0, 6), "ground_crack", 60.0 if bers else 48.0, 0.45)
+				game.fx.smoke(e.position, 4)
+				game.shake(4 if bers else 3)
+				game.sfx.play("thud", e.position)
+		"claw":
+			game.fx.pop(e.position + Vector2(0, -10), "claw", 44.0, 0.3, face + 0.6)
+		"note":
+			game.fx.pop(position + Vector2(0, -22), "notes", 34.0, 0.45)
+			game.fx.ring(position, 46.0, Strike.col_of(cs.cls), 0.35)
+		"magic":
+			game.fx.pop(hand, "spark", 22.0, 0.16)
+		"throw":
+			if cs.cls == "goldking":
+				# the gold collector's blows are coins thrown from the hand
+				game.fx.toss(hand, e.position + Vector2(0, -8), "coin", 0.12)
+				game.fx.after_throw(e.position + Vector2(0, -8), face, "coin")
+
 
 
 ## combat.js playerAttack, by the class weapon's kind.
@@ -139,19 +224,19 @@ func _attack(e: Enemy, wc: String) -> void:
 			cd = 0.6
 			atk_t = 0.12
 		"book":
-			game.shots.shoot(position + Vector2(0, -8), e, attack_power() * 0.7, "pbolt")
+			game.shots.shoot(position + Vector2(0, -8), e, attack_power() * 0.7, "pbolt", {"look": Strike.look_of(game.cls.cls)})
 			cd = 0.8
 			atk_t = 0.15
 		"staff":
-			game.shots.shoot(position + Vector2(0, -8), e, attack_power(), "pbolt")
+			game.shots.shoot(position + Vector2(0, -8), e, attack_power(), "pbolt", {"look": Strike.look_of(game.cls.cls)})
 			cd = 0.85
 			atk_t = 0.15
 		"star":
-			game.shots.shoot(from, e, attack_power(), "star", {"sp": 560.0})
+			game.shots.shoot(from, e, attack_power(), "star", {"sp": 560.0, "look": Strike.look_of(game.cls.cls)})
 			cd = 0.45
 			atk_t = 0.1
 		"boom":
-			game.shots.shoot(from, e, attack_power(), "boom", {"left": 3, "sp": 380.0})
+			game.shots.shoot(from, e, attack_power(), "boom", {"left": 3, "sp": 380.0, "look": Strike.look_of(game.cls.cls)})
 			cd = 1.1
 			atk_t = 0.15
 		"lance":
@@ -188,7 +273,6 @@ func _attack(e: Enemy, wc: String) -> void:
 			game.player_hit(e, d)
 			cd = 0.42
 			atk_t = 0.18
-			game.fx.slash(position, face, 22, 0.16)
 	e.angry = 5.0
 
 
@@ -326,9 +410,13 @@ func _draw() -> void:
 		draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, Color(0.8, 0.9, 1.3, g["a"] * 0.5))
 	# motion.gd: turn, step bounce, sway, lean, breath; an attack lunges forward, a hit rocks back
 	var hk := clampf(hurt_t / 0.2, 0.0, 1.0)
-	var lx := dir * atk * 4.0 - dir * hk * 3.0
-	var rr := mo.rot + dir * atk * 0.14 - dir * hk * 0.18
-	var sy := mo.sy * (1.0 + atk * 0.04)
+	# strike.gd: lean back, lunge and turn toward the target, spring back
+	var pz := strike.pose()
+	var fw := Vector2.from_angle(_st_face) * float(pz["f"])
+	var lx := fw.x - dir * hk * 3.0
+	var rr := mo.rot + dir * float(pz["rot"]) - dir * hk * 0.18
+	var sy := mo.sy * float(pz["sy"])
+	var _atk_unused := atk
 	var col := Color(1, 1, 1, 1.0 - wake / 1.6 * 0.7)
 	if dead > 0.0:
 		# falling: the body melts down and fades in half a second, then a faint ghost waits for the respawn
@@ -337,7 +425,7 @@ func _draw() -> void:
 		sy *= 1.0 - k * 0.6
 	elif hurt_t > 0.0:
 		col = Color(1.8, 1.8, 1.8, col.a)     # brightness(1.8)
-	draw_set_transform(Vector2(lx, 13.0) + mo.off, rr, Vector2(mo.sx, sy))
+	draw_set_transform(Vector2(lx, 13.0 + fw.y * 0.5 - float(pz["up"])) + mo.off, rr, Vector2(mo.sx * float(pz["sx"]), sy))
 	draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, col)
 	draw_set_transform(Vector2.ZERO)
 	# no name over my own hero (friends see it on their screens); only a worn title, small, in the name tag colour

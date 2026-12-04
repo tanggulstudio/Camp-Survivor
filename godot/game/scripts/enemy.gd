@@ -60,6 +60,10 @@ var ttier := 1
 var mcd := -1.0                # days.js: next hit on a companion next to it
 var _stop_ms := 0
 var _pose := {}                # the last drawn picture, for the melt when it dies
+var strike := Strike.new()     # wind-up → swing → follow-through; the blow (_pend) lands after the wind-up
+var _pend := Callable()
+var _kb := Vector2.ZERO        # drawn push-back from the last hit (decays)
+var kdir := Vector2.RIGHT      # direction of the last hit (the killing blow throws the body this way)
 # sprite motion (sprites.js): last drawn spot, step phase, moving 0–1, facing and the eased flip
 var _spx := Vector2.INF
 var _sph := 0.0
@@ -111,6 +115,15 @@ func hit(d: float) -> void:
 	hp -= d
 	hurt_t = 0.12
 	game.sfx.play("hit", position)
+	# pushed a little along the blow, a few sparks where it landed
+	var src: Vector2 = game.player.position
+	if position.distance_to(src) > 6.0 * WorldMap.T:
+		src = game.core.position
+	kdir = (position - src).normalized() if position != src else Vector2.RIGHT
+	var heavy := night_boss or awak or fb != "" or gatekeeper
+	_kb = (_kb + kdir * (2.0 if heavy else 6.0)).limit_length(10.0)
+	if game.on_screen(position):
+		game.fx.pop(position + Vector2(0, -12) - kdir * 4.0, "spark", 16.0, 0.14, randf() * TAU)
 	# the hero's own blows on a boss or lord stop the action for 2 frames (at most 4 times a second)
 	if game.phit and (night_boss or awak or fb != "") and Time.get_ticks_msec() - _stop_ms > 250:
 		_stop_ms = Time.get_ticks_msec()
@@ -141,6 +154,12 @@ func step(dt: float) -> void:
 	var w: WorldMap = game.world
 	cd -= dt
 	hurt_t = maxf(0.0, hurt_t - dt)
+	_kb = _kb.move_toward(Vector2.ZERO, 70.0 * dt)
+	if strike.step(dt) and _pend.is_valid():
+		var f := _pend
+		_pend = Callable()
+		if stun <= 0.0:
+			f.call()
 	if poison > 0.0:
 		poison -= dt
 		hit_dot(6.0 * dt)
@@ -177,7 +196,7 @@ func step(dt: float) -> void:
 			face = (sc - position).angle()
 			if position.distance_to(sc) < r + WorldMap.T * 0.6:
 				if cd <= 0.0:
-					bs.damage(si, float(st.get("bdmg", 5)) * m)
+					_blow(func(): bs.damage(si, float(st.get("bdmg", 5)) * m))
 					cd = float(st.get("cd", 1))
 			else:
 				_move_to(sc, spd * slow_f, dt)
@@ -200,10 +219,11 @@ func step(dt: float) -> void:
 		face = (tg - position).angle()
 		if d < (r + 14.0 if tp else WorldMap.T * 0.9):
 			if cd <= 0.0:
-				if tp:
-					p.hurt(dmg * m)
-				else:
-					core.hurt(bdmg * m)
+				_blow(func():
+					if tp:
+						_hurt_p(p, dmg * m)
+					else:
+						core.hurt(bdmg * m))
 				cd = ecd
 		else:
 			position += (tg - position) / d * spd * slow_f * dt
@@ -220,7 +240,7 @@ func step(dt: float) -> void:
 				position += (kp - position) / d * spd * slow_f * dt
 			return
 		if cd <= 0.0:
-			core.hurt(bdmg * m * 0.6)
+			_blow(func(): core.hurt(bdmg * m * 0.6))
 			cd = ecd
 		return
 
@@ -242,19 +262,19 @@ func step(dt: float) -> void:
 		if kind != "":
 			face = (tg - position).angle()
 			if cd <= 0.0:
-				game.shots.enemy_arrow(position, tg, kind, (bdmg if kind.begins_with("b") else dmg) * m)
+				_blow(func(): game.shots.enemy_arrow(position, tg, kind, (bdmg if kind.begins_with("b") else dmg) * m))
 				cd = ecd
 			return
 
 	if dp < r + 16.0:
 		if cd <= 0.0:
-			p.hurt(dmg * m)
+			_blow(func(): _hurt_p(p, dmg * m))
 			cd = ecd
 			face = (p.position - position).angle()
 		return
 	if position.distance_to(kp) < WorldMap.T * 0.5 + r + 8.0:
 		if cd <= 0.0:
-			core.hurt(dmg * m * 1.2)
+			_blow(func(): core.hurt(dmg * m * 1.2))
 			cd = ecd
 		face = (kp - position).angle()
 		return
@@ -277,7 +297,7 @@ func step(dt: float) -> void:
 	if block >= 0:
 		face = (w.cell_center(block) - position).angle()
 		if cd <= 0.0:
-			bs.damage(block, bdmg * m)
+			_blow(func(): bs.damage(block, bdmg * m))
 			cd = ecd
 		return
 
@@ -313,19 +333,19 @@ func _wild_ai(dt: float, slow_f: float) -> void:
 		face = (p.position - position).angle()
 		if cd <= 0.0:
 			cd = float(st.get("cd", 1))
-			game.shots.enemy_arrow(position, p.position, "p", float(st.get("dmg", 5)) * m)
+			_blow(func(): game.shots.enemy_arrow(position, p.position, "p", float(st.get("dmg", 5)) * m))
 		return
 	if arena and t == "archer" and dp < 6.0 * T and dp > 2.5 * T:
 		face = (p.position - position).angle()
 		if cd <= 0.0:
 			cd = float(st.get("cd", 1)) * 1.2
-			game.shots.enemy_arrow(position, p.position, "p", float(st.get("dmg", 5)) * m)
+			_blow(func(): game.shots.enemy_arrow(position, p.position, "p", float(st.get("dmg", 5)) * m))
 		return
 	if dp < ag * T and p.position.distance_to(home) < 11.0 * T * ls:
 		face = (p.position - position).angle()
 		if dp < r * sz + 16.0:
 			if cd <= 0.0:
-				p.hurt(float(st.get("dmg", 5)) * m)
+				_blow(func(): _hurt_p(p, float(st.get("dmg", 5)) * m))
 				cd = float(st.get("cd", 1))
 			return
 		_move_to(p.position, spd * slow_f, dt)
@@ -335,6 +355,19 @@ func _wild_ai(dt: float, slow_f: float) -> void:
 		_wt = 2.0 + randf() * 3.0
 		_wp = home + Vector2.from_angle(randf() * TAU) * randf() * 3.0 * T
 	_move_to(_wp, spd * 0.45 * slow_f, dt)
+
+
+## Starts the attack motion; the blow itself (f) lands at the end of the wind-up (unless stunned or dead by then).
+func _blow(f: Callable) -> void:
+	var stl := "bow" if t in ["archer", "imp", "wisp", "cinder"] else "melee"
+	strike.start(stl, float(st.get("cd", 1)))
+	_pend = f
+
+
+## A melee blow misses a hero who stepped out of reach during the wind-up.
+func _hurt_p(p: Player, d: float) -> void:
+	if p.dead <= 0.0 and p.position.distance_to(position) < r * sz + 40.0:
+		p.hurt(d)
 
 
 ## combat.js moveE: step toward a point, sliding along anything solid.
@@ -569,14 +602,15 @@ func _draw_sprite(im: Texture2D) -> void:
 				sy += sin(tt * 2.3) * 0.025
 				rot += sin(tt * 1.1) * 0.02
 	# attack lunge and hit recoil
-	var ecd := float(st.get("cd", 1))
-	var atk := sin((ecd - cd) / 0.22 * PI) if cd > ecd - 0.22 else 0.0
+	# strike.gd: wind-up, lunge, spring back; plus the push from the last hit
+	var pz := strike.pose()
 	var hurt := hurt_t > 0.0
-	var lx := atk * 6.0 * cos(face)
-	var ly := atk * 3.0 * sin(face)
-	if atk > 0.0:
-		sx *= 1.0 + atk * 0.1
-		sy *= 1.0 - atk * 0.06
+	var fw := Vector2.from_angle(face) * float(pz["f"])
+	var lx := fw.x + _kb.x
+	var ly := fw.y * 0.5 + _kb.y * 0.5 - float(pz["up"])
+	rot += float(pz["rot"]) * (1.0 if cos(face) >= 0.0 else -1.0)
+	sx *= float(pz["sx"])
+	sy *= float(pz["sy"])
 	if hurt:
 		rot -= 0.12 * signf(_sflip if _sflip != 0.0 else 1.0)
 		sx *= 1.06
@@ -589,7 +623,7 @@ func _draw_sprite(im: Texture2D) -> void:
 		_ell(Vector2(0, gy), w * 0.5, w * 0.17, Color(1.0, 200.0 / 255.0, 90.0 / 255.0, 0.12 + 0.1 * pu2))
 	var col := Color.WHITE
 	if hurt:
-		col = Color(2.2, 2.2, 2.2)          # brightness(2.2)
+		col = Color(4.0, 4.0, 4.0) if hurt_t > 0.07 else Color(2.2, 2.2, 2.2)   # a white flash, then bright
 	elif slow > 0.0:
 		col = Color(0.7, 0.9, 1.25)         # the web's cold hue shift
 	draw_set_transform(Vector2(lx, gy + ly - lift), rot + lean * _sdir, Vector2(_sflip * sx, sy))

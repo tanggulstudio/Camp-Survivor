@@ -147,6 +147,8 @@ var _codex_tab := ""
 var _mates_test := false
 var _story_test := false
 var _tidy_test := false
+var _strike_test := false
+var _dir_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
 var _scroll_test := false
@@ -388,6 +390,10 @@ func _start(c: String) -> void:
 		_story_check()
 	if _tidy_test:
 		_tidy_check()
+	if _strike_test:
+		_strike_check()
+	if _dir_test:
+		_dir_check()
 	if _panel_test:
 		get_tree().create_timer(1.5).timeout.connect(func(): hud.open_panel())
 	if _s5_test:
@@ -555,6 +561,14 @@ func _parse_args() -> void:
 			_zoo = true
 		elif a.begins_with("--codex-tab="):
 			_codex_tab = a.trim_prefix("--codex-tab=")
+		elif a == "--dir-test":
+			_dir_test = true
+			if _class_arg == "":
+				_class_arg = "berserker"
+		elif a == "--strike-test":
+			_strike_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--tidy-test":
 			_tidy_test = true
 			if _class_arg == "":
@@ -1282,9 +1296,12 @@ func _on_enemy_died(e: Enemy) -> void:
 		var n := 2 if e.awak else 1
 		tickets += n
 		fx.float_text(e.position + Vector2(0, -50), "+%d " % n + Data.L3("탑 입장권", "Tower Ticket", "塔入场券"), Color("#e8c070"))
-	# the body melts away instead of vanishing
+	# the killing blow throws the body away (big ones melt where they stand)
 	if not e._pose.is_empty():
-		fx.melt(e.position, e._pose)
+		if e.night_boss or e.awak or e.fb != "" or e.gatekeeper:
+			fx.melt(e.position, e._pose)
+		else:
+			fx.fly(e.position, e._pose, e.kdir)
 	e.queue_free()
 
 
@@ -2206,6 +2223,94 @@ func _econ() -> void:
 		w0, cls.wid, cls.enh.get(cls.wid, 0), player.attack_power(), player.pmax(), cls.bless, gold, estone, soul,
 		[cls.skill_open(0), cls.skill_open(1), cls.skill_open(2), cls.skill_open(3)]])
 	_snap("econ")
+
+
+## --dir-test: one goblin to the right, left, above and below the hero in turn; screenshots of the swing and of
+## the shot in flight, and the side the hero faces (dir) for each.
+func _dir_check() -> void:
+	await get_tree().create_timer(0.6).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	var out := []
+	var dd := 46.0 if player.atk_style() in ["melee", "claw"] else 110.0
+	for side in [["right", Vector2(dd, 0)], ["left", Vector2(-dd, 0)], ["up", Vector2(0, -dd)], ["down", Vector2(0, dd)]]:
+		for e in live_enemies():
+			e.queue_free()
+		await get_tree().process_frame
+		var e := make_enemy("goblin", player.position + side[1])
+		e.set_max(1e6)
+		e.spd = 0.0
+		e.cd = 99.0
+		var n := 0
+		while not (player._st_tg == e and player.strike.active() and player.strike.fired) and n < 300:
+			await get_tree().process_frame
+			n += 1
+		await get_tree().create_timer(0.03).timeout
+		await _snap("dir_%s_%s_a" % [cls.cls, side[0]])
+		await get_tree().create_timer(0.07).timeout
+		await _snap("dir_%s_%s_b" % [cls.cls, side[0]])
+		out.append("%s:dir=%d" % [side[0], player.dir])
+	print("[dir] %s %s errors=%d" % [cls.cls, " ".join(out), Data.errors.size()])
+	get_tree().quit()
+
+
+## --strike-test: the class's attacks on a few tough goblins: the hit lands after the wind-up, screenshots in the
+## wind-up, the swing and the follow-through, a crit, a kill (the body flies), a companion and a monster swinging.
+func _strike_check() -> void:
+	await get_tree().create_timer(0.6).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	var gs := []
+	for k in 3:
+		var e := make_enemy("goblin", player.position + Vector2(40.0 + k * 22.0, -10.0 + k * 14.0))
+		e.set_max(1e6)
+		e.spd = 0.0
+		gs.append(e)
+	var g0: Enemy = gs[0]
+	var h0 := g0.hp
+	# wait for an attack to start, then look at the three beats
+	var n := 0
+	while not player.strike.active() and n < 200:
+		await get_tree().process_frame
+		n += 1
+	var hit_in_windup := g0.hp < h0 and player.strike.el < player.strike.windup()
+	await get_tree().create_timer(player.strike.windup() * 0.7).timeout
+	await _snap("strike_%s_1windup" % cls.cls)
+	while player.strike.active() and not player.strike.fired:
+		await get_tree().process_frame
+	await _snap("strike_%s_2swing" % cls.cls)
+	await get_tree().create_timer(0.12).timeout
+	await _snap("strike_%s_3after" % cls.cls)
+	print("[strike] %s style=%s sc=%.2f early_hit=%s hp %.0f -> %.0f" % [cls.cls, player.strike.style, player.strike.sc, hit_in_windup, h0, g0.hp])
+	# fast attacks: the motion shrinks to fit
+	var st := Strike.new()
+	st.start("melee", 0.15)
+	print("[strike] fast period 0.15 -> scale %.2f total %.3f s" % [st.sc, Strike.FULL * st.sc])
+	# a crit and a kill
+	cls.stt["crit"] = 0
+	nights.aug["crit"] = 99
+	await get_tree().create_timer(1.0).timeout
+	print("[strike] crits=%d" % cls.stt["crit"])
+	nights.aug.erase("crit")
+	g0.set_max(1.0)
+	g0.hp = 1.0
+	await get_tree().create_timer(0.6).timeout
+	await _snap("strike_%s_4kill" % cls.cls)
+	# a monster swinging at the hero: hurt only after its wind-up
+	var m := make_enemy("goblin", player.position + Vector2(-30, 0))
+	m.cd = 0.0
+	var hp0 := player.hp
+	var k := 0
+	while not m.strike.active() and k < 100:
+		await get_tree().process_frame
+		k += 1
+	var early := player.hp < hp0
+	await get_tree().create_timer(0.3).timeout
+	print("[strike] monster swing=%s early=%s hurt=%s" % [m.strike.active() or m.strike.fired, early, player.hp < hp0])
+	days.mate_add("war")
+	await get_tree().create_timer(1.5).timeout
+	print("[strike] errors=%d" % Data.errors.size())
+	get_tree().quit()
 
 
 ## --tidy-test: no name over the hero (a worn title only), a shop sign stepping over the hero, the wave markers

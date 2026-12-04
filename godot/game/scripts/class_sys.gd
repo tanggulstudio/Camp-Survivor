@@ -319,6 +319,11 @@ func on_hit(e: Enemy, dm: float) -> void:
 		# a crit freezes the action for a blink (2–3 frames)
 		game.hit_stop(40)
 		game.fx.float_text(e.position + Vector2(0, -26), L("치명!", "CRIT!", "暴击！"), Color("#ff6a4a"))
+		# a bigger burst, a small shake and a heavier sound
+		game.fx.pop(e.position + Vector2(0, -12), "crit_burst", 50.0, 0.3, randf() * TAU)
+		game.fx.burst(e.position + Vector2(0, -10), Color("#ffc86a"), 8)
+		game.shake(3)
+		game.sfx.play("thud", e.position)
 	var ex := pv("execute")
 	if ex > 0.0 and not e.dead and e.hp < e.max_hp * 0.3:
 		e.hit(dm * ex)
@@ -560,6 +565,9 @@ func _cast(sk: String, p: Player):
 			game.fx.ring(pos, R, Color("#f0eedf"), 0.35)
 			for k in 3:
 				game.fx.slash(pos, k * 2.1, R * 0.8, 0.25)
+			# hand axes spin out all round
+			for k in 4:
+				game.fx.toss(pos + Vector2(0, -10), pos + Vector2.from_angle(k * PI / 2.0 + 0.4) * R, "axe", 0.3)
 		"summon":
 			game.allies.add("", 3, 20.0, {"spirit": true})
 		"sgolem":

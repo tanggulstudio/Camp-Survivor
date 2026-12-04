@@ -444,6 +444,14 @@ func _mates_tick(dt: float) -> void:
 				game.fx.burst(m["pos"], Color("#7fe8aa"), 12)
 			continue
 		m["cd"] -= dt
+		# strike.gd: the blow chosen at the start lands at the end of the wind-up
+		if not (m.get("stk") is Strike):
+			m["stk"] = Strike.new()
+		var stk: Strike = m["stk"]
+		if stk.step(dt) and m.get("pend", Callable()).is_valid():
+			var f: Callable = m["pend"]
+			m["pend"] = Callable()
+			f.call()
 		var home: Vector2
 		var leash: float
 		if night:
@@ -481,17 +489,34 @@ func _mates_tick(dt: float) -> void:
 				to = mp
 				if m["cd"] <= 0.0:
 					m["atk"] = 0.2
+					var e2 := tg
+					var dm := _atk(m)
+					# turn to the target at once
+					if m.get("mo") is Motion:
+						var mo2: Motion = m["mo"]
+						mo2.want = 1.0 if cos(m["face"]) < 0.0 else -1.0
+						mo2.flip = mo2.want
 					if melee:
 						m["cd"] = 0.8
-						tg.hit(_atk(m))
-						held[tg] = maxf(held.get(tg, 0.0), 1.3)
-						game.fx.burst(tg.position, Color("#ffd9a0"), 4)
+						stk.start("melee", 0.8)
+						m["pend"] = func():
+							if is_instance_valid(e2) and not e2.dead:
+								e2.hit(dm)
+								held[e2] = maxf(held.get(e2, 0.0), 1.3)
+								game.fx.arc(m["pos"] + Vector2(0, -8), m["face"], 24.0, "slash_white", 0.16)
+								game.sfx.play("swing", m["pos"])
 					elif r == "arc":
 						m["cd"] = 0.95
-						game.shots.shoot(mp + Vector2(0, -10), tg, _atk(m), "arrow")
+						stk.start("bow", 0.95)
+						m["pend"] = func():
+							if is_instance_valid(e2) and not e2.dead:
+								game.shots.shoot(m["pos"] + Vector2(0, -10), e2, dm, "arrow")
 					else:
 						m["cd"] = 1.1
-						game.shots.shoot(mp + Vector2(0, -10), tg, _atk(m), "pbolt")
+						stk.start("magic", 1.1)
+						m["pend"] = func():
+							if is_instance_valid(e2) and not e2.dead:
+								game.shots.shoot(m["pos"] + Vector2(0, -10), e2, dm, "pbolt")
 			else:
 				to = tg.position
 		var dv := to - mp
@@ -1009,8 +1034,11 @@ func _draw_mate(m: Dictionary, now: int) -> void:
 		var w := h * im.get_width() / im.get_height()
 		var dir := -1.0 if cos(m["face"]) < 0.0 else 1.0
 		var hk := clampf(float(m["hurt"]) / 0.15, 0.0, 1.0)
-		var lx := (dir * 3.0 if m["atk"] > 0.0 else 0.0) - dir * hk * 2.0
-		draw_set_transform(mp + Vector2(lx, 13.0) + mo.off, mo.rot - dir * hk * 0.15, Vector2(mo.sx, mo.sy))
+		var so = m.get("stk")
+		var pz: Dictionary = so.pose() if so is Strike else {"f": 0.0, "up": 0.0, "rot": 0.0, "sx": 1.0, "sy": 1.0}
+		var fw := Vector2.from_angle(m["face"]) * float(pz["f"])
+		var lx := fw.x - dir * hk * 2.0
+		draw_set_transform(mp + Vector2(lx, 13.0 + fw.y * 0.5 - float(pz["up"])) + mo.off, mo.rot + dir * float(pz["rot"]) - dir * hk * 0.15, Vector2(mo.sx * float(pz["sx"]), mo.sy * float(pz["sy"])))
 		draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, Color(2, 2, 2) if m["hurt"] > 0.0 else Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 	var f2 := ThemeDB.fallback_font

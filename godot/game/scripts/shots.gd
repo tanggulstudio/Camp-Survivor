@@ -138,6 +138,10 @@ func _land2(a: Dictionary) -> bool:
 					game.player_hit(o, dm)
 			game.fx.ring(at, R, Color("#c9a6ff"), 0.3)
 		"star":
+			var lk: String = a.get("look", "")
+			if lk != "":
+				# a thrown blade sticks in, a coin bounces off and drops
+				game.fx.after_throw(e.position + Vector2(0, -8), (e.position - a["p"]).angle() if e.position != a["p"] else 0.0, lk)
 			e.hit(dm)
 			game.player_hit(e, dm)
 			if not e.dead:
@@ -209,6 +213,24 @@ func _draw() -> void:
 		var e = a["e"]
 		var dir: Vector2 = (e.position - a["p"]).normalized() if is_instance_valid(e) else Vector2.RIGHT
 		var p: Vector2 = a["p"]
+		var lk: String = a.get("look", "")
+		# a picture from assets/fx/attack: thrown things spin, bolts and arrows point where they fly
+		if a["kind"] == "parrow" or lk != "":
+			var nm := "arrow" if a["kind"] == "parrow" else lk
+			var t := Fx.atk_tex(nm)
+			if t != null:
+				var spin := nm in ["dagger", "shadow_dagger", "coin", "axe"]
+				var ang := now / 1000.0 * 22.0 if spin else dir.angle() - float(Fx.ATK_DIR.get(nm, 0.0))
+				var sz := 30.0 if nm in ["fireball", "holy_orb", "notes", "arrow"] else 22.0
+				if not spin:
+					# a glowing tail behind it
+					draw_line(p - dir * 26.0, p - dir * 4.0, Color(Strike.col_of(game.cls.cls), 0.25), 6.0)
+					draw_line(p - dir * 18.0, p - dir * 4.0, Color(1, 1, 1, 0.5), 2.0)
+				var h := sz * t.get_height() / t.get_width()
+				draw_set_transform(p, ang, Vector2.ONE)
+				draw_texture_rect(t, Rect2(-sz / 2.0, -h / 2.0, sz, h), false)
+				draw_set_transform(Vector2.ZERO)
+				continue
 		match a["kind"]:
 			"pbolt":
 				draw_circle(p, 5.0, Color("#c9a6ff"))
@@ -222,6 +244,7 @@ func _draw() -> void:
 				draw_circle(p, 5.0, Color("#3a3a44"))
 				draw_circle(p, 2.0, Color("#ffb04a"))
 			_:
+				draw_line(p - dir * 20.0, p - dir * 6.0, Color(1.0, 0.95, 0.8, 0.25), 4.0)
 				draw_line(p - dir * 11.0, p, Color("#f0e6c8"), 2.0)
 				draw_line(p - dir * 11.0, p - dir * 8.0, Color("#c8f0a0"), 3.0)
 	for b in _bombs:
