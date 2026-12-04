@@ -153,6 +153,7 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+var _l10n_test := false        # --l10n-test: every menu in en / zh / ko, text that runs out of its button
 var _settings_test := false    # --settings-test: text size, damage numbers, colour-blind mode, key change
 var _pad_test := false         # --pad-test: the menus and shops driven by pad presses only
 var _traits_test := false      # --traits-test: elites with each trait and the region movers, screenshots, checks
@@ -463,6 +464,8 @@ func _start(c: String) -> void:
 		_traits_check()
 	if _settings_test:
 		_settings_check()
+	if _l10n_test:
+		_l10n_check()
 	if _strike_test:
 		_strike_check()
 	if _blue_test:
@@ -677,6 +680,10 @@ func _parse_args() -> void:
 				_class_arg = "warrior"
 		elif a == "--strike-test":
 			_strike_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
+		elif a == "--l10n-test":
+			_l10n_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
 		elif a == "--settings-test":
@@ -1699,6 +1706,123 @@ func _pad_check() -> void:
 	get_tree().quit()
 
 
+## --l10n-test: in English, Chinese and Korean, opens each menu (title, Today's Challenge, settings, keys,
+## every shop, the bag, relics, class panel, each codex tab, altar, difficulty, results) and lists every visible
+## button or one-line label whose text is wider than the button, or that sticks out of the screen. Screenshots
+## of each screen go to --shotdir as l10n_<lang>_<screen>.png.
+func _l10n_check() -> void:
+	_save_runs = false
+	var keep_lang := Data.lang
+	await get_tree().create_timer(1.0).timeout
+	var total := 0
+	for lg in ["en", "zh", "ko"]:
+		Data.set_lang(lg)
+		hud.refresh()
+		var screens := ["title", "daily", "settings", "keys", "smith", "shop", "gem", "inn", "bag", "relic", "class",
+			"codex:draw", "codex:codex", "codex:start", "codex:relic", "codex:mon", "codex:story", "codex:hist", "altar", "diff", "result"]
+		for sc in screens:
+			await _l10n_open(sc)
+			await get_tree().create_timer(0.25).timeout
+			var found := _l10n_overflow(hud)
+			for f in found:
+				print("[l10n] %s %s: %s" % [lg, sc, f])
+			total += found.size()
+			if _shotdir != "":
+				await _snap("l10n_%s_%s" % [lg, sc.replace(":", "_")])
+			_l10n_close()
+			await get_tree().process_frame
+	Data.set_lang(keep_lang)
+	print("[l10n] done problems=%d errors=%d" % [total, Data.errors.size()])
+	get_tree().quit()
+
+
+func _l10n_open(sc: String) -> void:
+	match sc:
+		"title": hud.title.open()
+		"daily":
+			hud.title.open()
+			hud.title._open_daily()
+		"settings": hud.toggle_opts()
+		"keys":
+			hud.toggle_opts()
+			hud.keys_panel.open()
+		"smith", "shop", "gem", "inn", "bag", "relic": hud.open_shop(sc)
+		"class": hud.toggle_panel()
+		"altar": hud.altar.open()
+		"diff": hud.diff.open()
+		"result": hud.show_result(run_summary(false))
+		_:
+			if sc.begins_with("codex:"):
+				hud.codex.open()
+				hud.codex.tab = sc.substr(6)
+				hud.codex.render()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _l10n_close() -> void:
+	if hud.keys_panel.visible:
+		hud.keys_panel.visible = false
+	if hud.opts_open():
+		hud.toggle_opts()
+	if hud.title._dp.visible:
+		hud.title._close_daily()
+	for n in [hud.title, hud.altar, hud.diff, hud.codex, hud.result]:
+		n.visible = false
+	if hud.shop_open():
+		hud.close_shop()
+	if hud.panel.visible:
+		hud.toggle_panel()
+
+
+## Visible buttons / one-line labels whose text is wider than they are, and controls outside the screen.
+func _l10n_overflow(root: Node) -> Array:
+	var out := []
+	var vr := get_viewport().get_visible_rect()
+	var stack := [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is CanvasItem and not (n as CanvasItem).visible:
+			continue
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is Control) or not (n as Control).is_visible_in_tree():
+			continue
+		var c: Control = n
+		if c.get_global_rect().size.x < 1.0:
+			continue
+		var in_scroll := false
+		var pa := c.get_parent()
+		while pa:
+			if pa is ScrollContainer:
+				in_scroll = true
+				break
+			pa = pa.get_parent()
+		var txt := ""
+		var pad := 0.0
+		if c is Button and not (c as Button).clip_text and (c as Button).text != "":
+			txt = (c as Button).text
+			var sb := c.get_theme_stylebox("normal")
+			pad = (sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT)) if sb else 0.0
+			if (c as Button).icon:
+				pad += c.get_global_rect().size.y * 0.8
+		elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF and not (c as Label).clip_text and (c as Label).text != "":
+			txt = (c as Label).text
+		if txt != "" and not txt.contains(char(10)):
+			var f := c.get_theme_font("font")
+			var fs := c.get_theme_font_size("font_size")
+			var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + pad
+			if w > c.size.x + 2.0:
+				out.append("text wider than its box (%d > %d px): %s" % [w, c.size.x, txt.left(50)])
+		if not in_scroll and txt != "":
+			var gr := c.get_global_rect()
+			var xf := c.get_global_transform_with_canvas()
+			var r2 := Rect2(xf * Vector2.ZERO, gr.size * xf.get_scale())
+			if r2.position.x < -2.0 or r2.end.x > vr.size.x + 2.0 or r2.end.y > vr.size.y + 2.0 or r2.position.y < -2.0:
+				out.append("off screen %s: %s" % [r2, txt.left(40)])
+	return out
+
+
 ## --settings-test: Settings (screenshot), text size small/normal/large (the window scale), damage numbers off,
 ## colour-blind mode (screenshot), Keys: skill 1 moved to Q by pressing the row and then Q, Q casts and R no longer
 ## does; then every setting is put back the way it was.
@@ -2014,7 +2138,7 @@ func run_summary(win: bool) -> Dictionary:
 		ml.append([Data.L3(n[0], n[1], n[2]), Days.role_name(days.mates[i]["r"]), float(st["d"]), int(st["k"])])
 	var d := {"win": win, "cls_name": cls.cname(), "diff": Meta.diff_name(Meta.diff), "day": held, "kills": kills, "lvl": player.lvl,
 		"em": Meta.run, "draws": Meta.draws_left(), "bars": stats.bars(cls), "relics": rl, "augs": al, "mates": ml, "daily": Daily.active()}
-	if _rounds <= 0 and not net.is_client() and _shot == "":
+	if _rounds <= 0 and not net.is_client() and _shot == "" and _save_runs:
 		Meta.add_hist({"date": Time.get_date_string_from_system(), "c": cls.cls, "tr": cls.tier, "r": held, "k": kills, "l": player.lvl,
 			"em": Meta.run, "w": win, "d": Meta.diff, "sk": stats.top_skill(), "daily": Daily.active()})
 	return d

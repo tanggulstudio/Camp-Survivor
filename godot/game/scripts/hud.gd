@@ -34,7 +34,9 @@ var cls_btn: Button
 var bag_btn: Button
 var mate_btn: Button
 var keys_panel: KeysPanel
-var _opt_grid: GridContainer            # companion orders: follow · hold · guard the fire (G, pad RB)
+var _opt_grid: GridContainer
+var _opt_scroll: ScrollContainer
+var _opt_v: VBoxContainer            # companion orders: follow · hold · guard the fire (G, pad RB)
 var bomb_btn: Button
 var talk_btn: Button
 var build_btn: Button
@@ -282,7 +284,12 @@ func _build_opts() -> void:
 	add_child(opt_box)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
-	opt_box.add_child(v)
+	# scrolls when the screen is too short for every setting (a phone held upright)
+	_opt_scroll = ScrollContainer.new()
+	_opt_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	opt_box.add_child(_opt_scroll)
+	_opt_scroll.add_child(v)
+	_opt_v = v
 	# two columns on a wide screen (hud _fit_opts)
 	_opt_grid = GridContainer.new()
 	_opt_grid.add_theme_constant_override("h_separation", 6)
@@ -839,9 +846,11 @@ func refresh() -> void:
 		_rcol = Rect2(right - colw - 6.0, 0.0, colw + 12.0, minf(y_max, y))
 	if opt_box.visible:
 		# left of the button column, its bottom level with the Settings button
+		var vm := _opt_v.get_combined_minimum_size()
+		_opt_scroll.custom_minimum_size = Vector2(minf(vm.x, s.x - 32.0), minf(vm.y, s.y - 32.0))
 		opt_box.reset_size()
 		var osz := opt_box.get_combined_minimum_size()
-		opt_box.position = Vector2(maxf(8.0, right - colw - osz.x - 8.0), opt_btn.position.y + opt_btn.size.y - osz.y)
+		opt_box.position = Vector2(maxf(8.0, right - colw - osz.x - 8.0), maxf(8.0, opt_btn.position.y + opt_btn.size.y - osz.y))
 		if title.visible:
 			opt_box.position = ((s - osz) / 2.0).max(Vector2(8, 8))
 	if Controls.touch_mode:
@@ -882,8 +891,12 @@ func refresh() -> void:
 			hint.position = Vector2(0, z.position.y - 30.0)
 			hint.size = Vector2(s.x, 24)
 	else:
-		hint.position = Vector2(0, s.y - 58)
-		hint.size = Vector2(s.x, 24)
+		# wraps onto more lines when it is wider than the screen (English is the longest), growing upwards
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.size = Vector2(s.x - 16.0, 0)
+		var lines := maxi(1, hint.get_line_count())
+		hint.position = Vector2(8, s.y - 58 - 20.0 * (lines - 1))
+		hint.size = Vector2(s.x - 16.0, 24.0 + 20.0 * (lines - 1))
 	pad_hint.position = Vector2(8, s.y - 62)
 	pad_hint.size = Vector2(s.x - 16, 0)
 	if Controls.touch_mode:

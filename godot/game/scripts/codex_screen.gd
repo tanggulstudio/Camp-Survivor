@@ -19,7 +19,7 @@ var tab := "draw"
 var _panel: Panel
 var _title: Label
 var _em: Label
-var _tabs: HBoxContainer
+var _tabs: HFlowContainer
 var _close: Button
 var _scroll: ScrollContainer
 var _body: VBoxContainer
@@ -57,8 +57,9 @@ func _ready() -> void:
 	_close = _btn("X", 18)
 	_close.pressed.connect(close)
 	_panel.add_child(_close)
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 6)
+	_tabs = HFlowContainer.new()
+	_tabs.add_theme_constant_override("h_separation", 6)
+	_tabs.add_theme_constant_override("v_separation", 6)
 	_panel.add_child(_tabs)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -671,9 +672,15 @@ func _fit() -> void:
 	_close.position = Vector2(pw - 56, 12)
 	_close.size = Vector2(42, 42)
 	_tabs.position = Vector2(16, 64)
-	_tabs.size = Vector2(pw - 32, 42)
-	_scroll.position = Vector2(16, 114)
-	_scroll.size = Vector2(pw - 26, ph - 124)
+	# the tabs wrap onto a second row on a narrow screen
+	var tw := 0.0
+	for b in _tabs.get_children():
+		tw += (b as Control).get_combined_minimum_size().x + 6.0
+	var trows := maxi(1, ceili(tw / maxf(1.0, pw - 32.0)))
+	var th := 42.0 * trows + 6.0 * (trows - 1)
+	_tabs.size = Vector2(pw - 32, th)
+	_scroll.position = Vector2(16, 72 + th)
+	_scroll.size = Vector2(pw - 26, ph - 82 - th)
 	_body.custom_minimum_size = Vector2(pw - 44, 0)
 	_fit_grids()
 	# reveal: 5 columns for ten cards (3 on a narrow phone), one large card for a single draw
