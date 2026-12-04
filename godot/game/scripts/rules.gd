@@ -50,11 +50,13 @@ static func attack_cooldown(cls: String) -> float:
 static func enemy_hp_mul(day: int, diff_hp: float = 1.0) -> float:
 	var base := (1.0 + (day - 1) * 0.15) * diff_hp
 	# BALANCE.md: bots cruised from round 20 on (full campfire, 6 companions), so +1.5 % a round after 20
-	return base * (1.0 + (day - 1) * 0.085) * pow(1.035, maxf(0.0, day - 18)) * (1.0 + 0.015 * maxf(0.0, day - 20))
+	# endless (past 100): the crowd stops growing at round 110, so each round past 100 adds +3 % HP on top
+	return base * (1.0 + (day - 1) * 0.085) * pow(1.035, maxf(0.0, day - 18)) * (1.0 + 0.015 * maxf(0.0, day - 20)) 		* pow(1.03, maxf(0.0, day - DWIN))
 
 
 static func enemy_dmg_mul(day: int, diff_dmg: float = 1.0) -> float:
-	return (1.0 + (day - 1) * 0.06) * diff_dmg
+	# endless: +2 % damage a round past 100
+	return (1.0 + (day - 1) * 0.06) * diff_dmg * (1.0 + 0.02 * maxf(0.0, day - DWIN))
 
 
 ## killEnemy (net.js): GOLD[t] × (1 + day × 0.08), rounded. base = Data.kill_gold(t).
@@ -89,7 +91,8 @@ static func day_len(day: int, extra := 0.0, short := false) -> float:
 
 ## Monsters tonight (rounds.js nightCount; blood moon ×1.5).
 static func night_count(day: int, blood: bool, cnt: float = 1.0, mods_enemy: float = 1.0) -> int:
-	return roundi((5.0 + day * 2.6) * cnt * mods_enemy * (1.5 if blood else 1.0))
+	# endless: no more foes after round 110 (they grow stronger instead), so the frame rate holds
+	return roundi((5.0 + mini(day, DWIN + 10) * 2.6) * cnt * mods_enemy * (1.5 if blood else 1.0))
 
 
 ## Seconds over which tonight's queue arrives (engine.js startNight).
@@ -123,6 +126,12 @@ static func roll_foe(d: int, howl: bool) -> String:
 
 
 ## Dawn (defense.js dawn).
+## Endless mode: every 10th round past 100 (k = 1 at 110, 2 at 120 …) pays gold, stones and embers.
+static func endless_reward(r: int) -> Dictionary:
+	var k := (r - DWIN) / 10
+	return {"g": 2000 + 1000 * k, "es": 15 + 5 * k, "em": 10}
+
+
 static func round_reward(r: int) -> int:
 	return 20 + 6 * r
 

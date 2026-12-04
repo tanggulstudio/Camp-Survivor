@@ -155,6 +155,13 @@ func refresh() -> void:
 		"选择职业，守护篝火100回合。亲自战斗、购买装备、升级转职，寻找隐藏职业。")
 	_hooks.text = " · ".join([Data.L3("직업 13종 + 히든 4종", "13 classes + 4 hidden", "13种职业+4种隐藏"), Data.L3("100라운드 디펜스", "100-round defense", "100回合防御"),
 		Data.L3("3차 전직 · 궁극기", "3 tiers · ultimates", "三转·终极技"), Data.L3("무기 강화 · 합성", "Weapon upgrade · fuse", "武器强化·合成")])
+	# the best round held on this device; past 100 it is an endless-mode record
+	if Meta.best > Rules.DWIN:
+		_hooks.text += "
+" + Data.L3("최고 기록 · 무한 모드 %d라운드", "Best · Endless round %d", "最高纪录 · 无尽第%d回合") % Meta.best
+	elif Meta.best > 0:
+		_hooks.text += "
+" + Data.L3("최고 기록 · %d라운드", "Best · round %d", "最高纪录 · 第%d回合") % Meta.best
 	var rs := RunSave.info()
 	(_btn["new"] as Button).text = Data.L3("새로 시작", "New game", "新游戏")
 	(_btn["cont"] as Button).visible = not rs.is_empty()

@@ -26,6 +26,8 @@ var banner_sub: Label
 var over: Control
 var over_text: Label
 var restart_btn: Button
+var endless_btn: Button          # after round 100: "Keep going" (endless), restart_btn then ends the run
+var asking := false               # the victory screen is asking: keep going or end here
 var cls_btn: Button
 var bag_btn: Button
 var bomb_btn: Button
@@ -313,7 +315,17 @@ func _build_over() -> void:
 	remove_child(restart_btn)
 	over.add_child(restart_btn)
 	restart_btn.add_theme_font_size_override("font_size", 18)
-	restart_btn.pressed.connect(func(): game.restart())
+	restart_btn.pressed.connect(func():
+		if asking:
+			game.end_victory()
+		else:
+			game.restart())
+	endless_btn = _button()
+	remove_child(endless_btn)
+	over.add_child(endless_btn)
+	endless_btn.add_theme_font_size_override("font_size", 18)
+	endless_btn.visible = false
+	endless_btn.pressed.connect(func(): game.go_endless())
 
 
 func _fit() -> void:
@@ -456,15 +468,28 @@ func banner(title: String, sub: String, big: bool) -> void:
 	_banner_t = 3.0
 
 
-func show_over(text: String) -> void:
+## ask: the round-100 victory — "Keep going" (endless mode) or "End here"; the game waits meanwhile.
+func show_over(text: String, ask := false) -> void:
 	over_text.text = text
-	restart_btn.text = Data.L3("다시 시작 (R)", "Try again (R)", "再试一次 (R)")
+	asking = ask
+	restart_btn.text = Data.L3("여기서 끝내기", "End here", "到此结束") if ask else Data.L3("다시 시작 (R)", "Try again (R)", "再试一次 (R)")
+	endless_btn.text = Data.L3("계속하기 · 무한 모드", "Keep going · Endless", "继续 · 无尽模式")
+	endless_btn.visible = ask
 	over.visible = true
 	var s := over.size
-	restart_btn.size = Vector2.ZERO
-	restart_btn.position = Vector2((s.x - 180.0) / 2.0, s.y * 0.62)
-	restart_btn.custom_minimum_size = Vector2(180, 44)
-	restart_btn.grab_focus()
+	for b in [restart_btn, endless_btn]:
+		b.size = Vector2.ZERO
+		b.custom_minimum_size = Vector2(200 if ask else 180, 44)
+	if ask:
+		var w := minf(200.0, (s.x - 36.0) / 2.0)
+		endless_btn.custom_minimum_size.x = w
+		restart_btn.custom_minimum_size.x = w
+		endless_btn.position = Vector2(s.x / 2.0 - w - 6.0, s.y * 0.62)
+		restart_btn.position = Vector2(s.x / 2.0 + 6.0, s.y * 0.62)
+		endless_btn.grab_focus()
+	else:
+		restart_btn.position = Vector2((s.x - 180.0) / 2.0, s.y * 0.62)
+		restart_btn.grab_focus()
 
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
@@ -506,7 +531,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+	return (over.visible and asking) or story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
 
 
 func toggle_net() -> void:

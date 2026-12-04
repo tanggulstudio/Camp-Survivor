@@ -498,7 +498,12 @@ func _dawn() -> void:
 			Meta.save_meta()
 			game.toast_later(Data.L3("도전 규칙이 해금됐어요! 다음 판부터 난이도 화면에서 켤 수 있어요", "Challenge rules unlocked! Turn them on from the difficulty screen next run", "挑战规则已解锁！下一局起可在难度画面开启"), 8.0, 5.0)
 		game.banner_later(Data.L3("승리!", "VICTORY!", "胜利！"),
-			Data.L3("100라운드를 모두 막아 냈어요. 이제부터는 무한 라운드!", "All 100 rounds held. Endless rounds from here!", "守住了全部100回合。之后是无尽回合！"), true, 1.2)
+			Data.L3("100라운드를 모두 막아 냈어요!", "All 100 rounds held!", "守住了全部100回合！"), true, 1.2)
+		# keep going (endless mode) or end here — asked once the ending scene is closed
+		game.ask_endless()
+	elif r > Rules.DWIN and r % 10 == 0:
+		game.endless_reward(r)
+	game.note_best(r)
 	# web ui.js: the morning save (Continue, and where a lost life goes back to)
 	game.run_checkpoint()
 

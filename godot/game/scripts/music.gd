@@ -45,7 +45,7 @@ func want() -> String:
 	if h.title.visible:
 		return "title"
 	var d = game.director
-	if d.phase == "over":
+	if d.phase == "over" or (h.asking and h.over.visible):
 		return "victory" if d.won else "defeat"
 	if d.phase == "night":
 		for e in game.enemies.get_children():

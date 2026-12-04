@@ -155,6 +155,7 @@ var _blue_test := false
 var _guide_test := false
 var _region_test := false
 var _music_test := false
+var _endless_test := false
 var _dir_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
@@ -426,6 +427,8 @@ func _start(c: String) -> void:
 		_region_check()
 	if _music_test:
 		_music_check()
+	if _endless_test:
+		_endless_check()
 	if _dir_test:
 		_dir_check()
 	if _panel_test:
@@ -599,6 +602,10 @@ func _parse_args() -> void:
 			_dir_test = true
 			if _class_arg == "":
 				_class_arg = "berserker"
+		elif a == "--endless-test":
+			_endless_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--music-test":
 			_music_test = true
 			if _class_arg == "":
@@ -780,6 +787,7 @@ func _process(dt: float) -> void:
 	_follow(dt)
 	var vs := get_viewport().get_visible_rect().size / cam.zoom
 	view_rect = Rect2(cam.get_screen_center_position() - vs / 2.0, vs)
+	_ask_endless_step()
 	if _over_t > 0.0:
 		_over_t -= dt
 		if _over_t <= 0.0:
@@ -1542,6 +1550,76 @@ func _on_core_out() -> void:
 	sfx.play("death")
 	toast(Data.L3("화톳불이 꺼졌다", "The bonfire went out", "篝火熄灭了"), 2.3)
 	_over_t = 2.3
+
+
+# ---------- endless mode (after round 100) ----------
+var _ask_endless := false
+
+
+## Round 100 held: ask "keep going or end here" once nothing else is on screen. Bots and shared camps go on.
+func ask_endless() -> void:
+	if _rounds > 0 or net.active() or _shot != "":
+		return
+	_ask_endless = true
+
+
+func _ask_endless_step() -> void:
+	if not _ask_endless or menu_open() or director.phase != "day":
+		return
+	_ask_endless = false
+	hud.show_over(Data.L3("승리!
+100라운드를 모두 막아 냈어요 · 처치 %d · 레벨 %d
+계속하면 101라운드부터 끝없이 이어져요",
+		"VICTORY!
+All 100 rounds held · %d kills · level %d
+Keep going for endless rounds from 101",
+		"胜利！
+守住了全部100回合 · 击杀 %d · 等级 %d
+继续则从第101回合起无尽进行") % [kills, player.lvl], true)
+
+
+func go_endless() -> void:
+	hud.asking = false
+	hud.over.visible = false
+	hud.endless_btn.visible = false
+	banner_later(Data.L3("무한 모드", "Endless mode", "无尽模式"),
+		Data.L3("적은 점점 강해져요 · 10라운드마다 보상", "Foes keep getting stronger · a reward every 10 rounds", "敌人越来越强 · 每10回合有奖励"), true, 0.2)
+	run_checkpoint()
+
+
+## "End here" on the victory screen: the run ends as a win.
+func end_victory() -> void:
+	hud.asking = false
+	hud.endless_btn.visible = false
+	director.game_over()
+	if _save_runs and not net.is_client():
+		RunSave.clear()
+	ember_give(director.day - 1)
+	hud.show_over(Data.L3("승리!
+라운드 %d까지 지켜 냈어요 · 처치 %d · 레벨 %d",
+		"VICTORY!
+Held until round %d · %d kills · level %d",
+		"胜利！
+守到了第%d回合 · 击杀 %d · 等级 %d") % [director.day - 1, kills, player.lvl] + "
+" + Meta.run_line())
+
+
+## Every 10th round past 100.
+func endless_reward(r: int) -> void:
+	var rw := Rules.endless_reward(r)
+	gold += int(rw["g"])
+	estone += int(rw["es"])
+	var em := ember_give(int(rw["em"]))
+	banner_later(Data.L3("무한 %d라운드 돌파!", "Endless round %d!", "无尽第%d回合突破！") % r,
+		"+%dG · " % rw["g"] + Data.L3("강화석", "stones", "强化石") + " +%d" % rw["es"] + (Data.L3(" · 불씨 +%d", " · embers +%d", " · 余烬 +%d") % em if em > 0 else ""), true, 1.0)
+
+
+## The best round held on this device (shown on the title). Not for bots, Today's Challenge or a friend's camp.
+func note_best(r: int) -> void:
+	if _rounds > 0 or Daily.active() or net.is_client() or r <= Meta.best:
+		return
+	Meta.best = r
+	Meta.save_meta()
 
 
 func _show_over() -> void:
@@ -2479,6 +2557,42 @@ func _music_check() -> void:
 	director.game_over()
 	await get_tree().create_timer(0.3).timeout
 	print("[music] over -> %s errors=%d" % [music.now, Data.errors.size()])
+	get_tree().quit()
+
+
+## --endless-test: the dawn after round 100 asks (screenshot), "Keep going" goes on to 101, the dawn after 110 pays
+## the endless reward; strength and crowd past 100; the best record on the title.
+func _endless_check() -> void:
+	await get_tree().create_timer(0.5).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	var best0 := Meta.best
+	director.day = 100
+	director._dawn()
+	await get_tree().create_timer(0.3).timeout
+	while hud.story.visible or hud.aug_open():
+		if hud.story.visible:
+			hud.story.close()
+		if hud.aug_open():
+			hud.pick_aug_slot(0)
+		await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.3).timeout
+	await _snap("endless_ask")
+	print("[endless] asking=%s music=%s menu=%s day=%d" % [hud.asking, music.now, menu_open(), director.day])
+	hud.endless_btn.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	print("[endless] after keep going: asking=%s day=%d phase=%s" % [hud.asking, director.day, director.phase])
+	var g0 := gold
+	director.day = 110
+	director._dawn()
+	await get_tree().create_timer(1.5).timeout
+	await _snap("endless_110")
+	print("[endless] r110 reward gold +%d (incl. dawn pay) best=%d" % [gold - g0, Meta.best])
+	for d in [100, 101, 110, 150]:
+		print("[endless] day %d hp x%.0f dmg x%.2f count %d" % [d, Rules.enemy_hp_mul(d), Rules.enemy_dmg_mul(d), Rules.night_count(d, false)])
+	Meta.best = best0
+	Meta.save_meta()
+	print("[endless] errors=%d" % Data.errors.size())
 	get_tree().quit()
 
 
