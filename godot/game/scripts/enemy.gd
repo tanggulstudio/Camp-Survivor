@@ -112,6 +112,8 @@ func hit(d: float) -> void:
 			last_by = 0
 	if (thief or totem) and not game.phit and rh == 0:
 		d *= 0.1
+	if rh == 0:
+		game.stats.add(game.dmg_src, minf(d, maxf(0.0, hp)))
 	hp -= d
 	hurt_t = 0.12
 	game.sfx.play("hit", position)
@@ -137,6 +139,7 @@ func hit(d: float) -> void:
 func hit_dot(d: float) -> void:
 	if dead or puppet:
 		return
+	game.stats.add(game.dmg_src if game.dmg_src != "" else "dot", minf(d, maxf(0.0, hp)))
 	hp -= d
 	if hp <= 0.0:
 		_die()
@@ -144,6 +147,8 @@ func hit_dot(d: float) -> void:
 
 func _die() -> void:
 	dead = true
+	if game.net == null or game.net.remote_hitter == 0:
+		game.stats.kill(game.dmg_src)
 	died.emit(self)
 
 

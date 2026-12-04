@@ -245,12 +245,12 @@ func _grid() -> GridContainer:
 # ---------- tabs ----------
 
 func render() -> void:
-	_title.text = Data.L3("증강 도감", "Augment Codex", "增强图鉴")
+	_title.text = Data.L3("도감", "Codex", "图鉴")
 	_em.text = Data.L3("불씨 %d", "Embers %d", "余烬 %d") % Meta.em
 	for b in _tabs.get_children():
 		_tabs.remove_child(b)
 		b.queue_free()
-	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")], ["relic", Data.L3("유물", "Relics", "遗物")], ["mon", Data.L3("몬스터", "Monsters", "怪物")], ["story", Data.L3("이야기", "Story", "故事")]]:
+	for t in [["draw", Data.L3("뽑기", "Draw", "抽取")], ["codex", Data.L3("도감", "Codex", "图鉴")], ["start", Data.L3("시작 증강", "Starting", "初始增强")], ["relic", Data.L3("유물", "Relics", "遗物")], ["mon", Data.L3("몬스터", "Monsters", "怪物")], ["story", Data.L3("이야기", "Story", "故事")], ["hist", Data.L3("기록", "Records", "记录")]]:
 		var b := _btn(t[1], 15, tab == t[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.set_meta("tab", t[0])
@@ -270,6 +270,7 @@ func render() -> void:
 		"relic": _render_relics()
 		"mon": _render_mon()
 		"story": _render_story()
+		"hist": _render_hist()
 		_: _render_start()
 	_fit_grids()
 	if _focus_after == "tab":
@@ -428,6 +429,32 @@ func _render_story() -> void:
 				st.play(s2))
 		_body.add_child(b)
 		i += 1
+
+
+## The last 10 finished runs (Meta.hist, written by the results screen), newest first.
+func _render_hist() -> void:
+	if Meta.hist.is_empty():
+		_body.add_child(_lbl(Data.L3("아직 끝낸 판이 없어요. 판이 끝나면 여기에 최근 10판이 남아요.", "No finished runs yet. The last 10 runs show here.", "还没有结束的对局。这里会显示最近10局。"), 14, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+		return
+	_body.add_child(_lbl(Data.L3("최근 %d판", "Last %d runs", "最近%d局") % Meta.hist.size(), 13, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+	var cs: Dictionary = Data.get_table("classes")
+	for h in Meta.hist:
+		var cn: String = str(cs.get(h.get("c", ""), {}).get("n", ["?"])[clampi(int(h.get("tr", 1)) - 1, 0, 2)]) if cs.has(h.get("c", "")) else "?"
+		var res: String = Data.L3("승리", "Won", "胜利") if h.get("w", false) else Data.L3("패배", "Lost", "失败")
+		var line := "%s · %s · %s · %s" % [str(h.get("date", "")), cn, Meta.diff_name(str(h.get("d", "normal"))), res]
+		var sub := Data.L3("라운드 %d · 처치 %d · 레벨 %d · 불씨 +%d", "Round %d · %d kills · level %d · embers +%d", "第%d回合 · 击杀%d · 等级%d · 余烬+%d") % [int(h.get("r", 0)), int(h.get("k", 0)), int(h.get("l", 1)), int(h.get("em", 0))]
+		if str(h.get("sk", "")) != "":
+			var sk := str(h["sk"])
+			sub += Data.L3(" · 주력 스킬 ", " · top skill ", " · 主力技能 ") + (RunStats.name_of(sk, game.cls) if sk.begins_with("sk:") and game != null else sk)
+		if h.get("daily", false):
+			line += Data.L3(" · 오늘의 도전", " · Today's Challenge", " · 今日挑战")
+		var box := PanelContainer.new()
+		box.add_theme_stylebox_override("panel", _box(Color(0.1, 0.14, 0.11), Color(GOLD if h.get("w", false) else DIM, 0.4), 1, 8))
+		var v := VBoxContainer.new()
+		v.add_child(_lbl(line, 14, INK, HORIZONTAL_ALIGNMENT_LEFT))
+		v.add_child(_lbl(sub, 12, DIM, HORIZONTAL_ALIGNMENT_LEFT))
+		box.add_child(v)
+		_body.add_child(box)
 
 
 func _render_start() -> void:

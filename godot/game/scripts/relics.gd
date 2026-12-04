@@ -269,7 +269,10 @@ func on_hit(e: Enemy, dm: float) -> void:
 				break
 			hit.append(best)
 			game.fx.line(PackedVector2Array([at + Vector2(0, -10), best.position + Vector2(0, -6)]), 0.2, true)
+			var s0: String = game.dmg_src
+			game.dmg_src = "relic"
 			best.hit(dm * 0.7)
+			game.dmg_src = s0
 			at = best.position
 
 
@@ -279,7 +282,10 @@ func on_hurt(d: float) -> void:
 		var p: Player = game.player
 		for e in game.live_enemies():
 			if e.position.distance_to(p.position) < 2.5 * WorldMap.T + e.r:
+				var s0: String = game.dmg_src
+				game.dmg_src = "relic"
 				e.hit(d * 2.0 * _mul("thorn"))
+				game.dmg_src = s0
 
 
 ## Player.hurt, at 0 HP: the Phoenix Feather, once a night. True when it saved the hero.

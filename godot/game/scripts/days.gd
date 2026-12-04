@@ -501,6 +501,7 @@ func _mates_tick(dt: float) -> void:
 						stk.start("melee", 0.8)
 						m["pend"] = func():
 							if is_instance_valid(e2) and not e2.dead:
+								game.dmg_src = "mate:%d" % m["i"]
 								e2.hit(dm)
 								held[e2] = maxf(held.get(e2, 0.0), 1.3)
 								game.fx.arc(m["pos"] + Vector2(0, -8), m["face"], 24.0, "slash_white", 0.16)
@@ -510,12 +511,14 @@ func _mates_tick(dt: float) -> void:
 						stk.start("bow", 0.95)
 						m["pend"] = func():
 							if is_instance_valid(e2) and not e2.dead:
+								game.dmg_src = "mate:%d" % m["i"]
 								game.shots.shoot(m["pos"] + Vector2(0, -10), e2, dm, "arrow")
 					else:
 						m["cd"] = 1.1
 						stk.start("magic", 1.1)
 						m["pend"] = func():
 							if is_instance_valid(e2) and not e2.dead:
+								game.dmg_src = "mate:%d" % m["i"]
 								game.shots.shoot(m["pos"] + Vector2(0, -10), e2, dm, "pbolt")
 			else:
 				to = tg.position

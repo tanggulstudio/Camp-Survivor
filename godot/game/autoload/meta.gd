@@ -14,6 +14,8 @@
 ##   ach / title   achievements earned (id -> true) and the title worn above the name tag (scripts/achievements.gd)
 ##   daily         Today's Challenge records: date -> {c class, r rounds held, t seconds, k kills} (scripts/daily.gd)
 ##   rel           relics found at least once (relics.gd codex): id -> true
+##   hist          the last 10 finished runs (results screen, codex "Records"): [{date, c class, tr tier, r rounds,
+##                 k kills, l level, em embers, w won, d difficulty, sk top skill}], newest first
 ##   dwin          round 100 cleared once: challenge rules unlocked (defense.js META.dwin)
 ## The run being set up (title → difficulty and rules → class) lives here too: diff, mut, and "pending" — what
 ## main.gd must do after the scene reloads (continue a saved run, or go back to this morning after losing a life).
@@ -45,6 +47,7 @@ var up := {}
 var dwin := false
 var rel := {}
 var daily := {}
+var hist: Array = []
 var ach := {}
 var mon := {}
 var story := {}
@@ -97,18 +100,19 @@ func load_meta() -> void:
 	hairs = c.get_value("meta", "hairs", {})
 	cape = str(c.get_value("meta", "cape", ""))
 	capes = c.get_value("meta", "capes", {})
+	hist = c.get_value("meta", "hist", [])
 
 
 func save_meta() -> void:
 	var c := ConfigFile.new()
-	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily", "ach", "title", "mon", "story", "guide"]:
+	for k in ["em", "tot", "cx", "pity", "sa", "first", "pulls", "up", "dwin", "best", "hair", "hairs", "cape", "capes", "rel", "daily", "ach", "title", "mon", "story", "guide", "hist"]:
 		c.set_value("meta", k, get(k))
 	Store.save_cfg(Store.META, c)
 
 
 ## After "Delete my data": back to a fresh start in memory too.
 func reset() -> void:
-	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; ach = {}; title = ""; mon = {}; story = {}; guide = false; run = 0; _frac = 0.0
+	em = 0; tot = 0; cx = {}; pity = {"r": 0, "l": 0}; sa = []; first = {}; pulls = 0; up = {}; dwin = false; best = 0; hair = ""; hairs = {}; cape = ""; capes = {}; rel = {}; daily = {}; ach = {}; title = ""; mon = {}; story = {}; guide = false; hist = []; run = 0; _frac = 0.0
 
 
 # ---------- cards ----------
@@ -237,6 +241,21 @@ func first_time(key: String) -> int:
 
 func draws_left() -> int:
 	return em / ONE
+
+
+## A finished run into the history (newest first, at most 10).
+func add_hist(h: Dictionary) -> void:
+	hist.push_front(h)
+	while hist.size() > 10:
+		hist.pop_back()
+	save_meta()
+
+
+func diff_name(id: String) -> String:
+	for d in diffs():
+		if d["id"] == id:
+			return d["n"]
+	return id
 
 
 func run_line() -> String:

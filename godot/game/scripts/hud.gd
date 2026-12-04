@@ -51,6 +51,7 @@ var pick: PickScreen
 var codex: CodexScreen
 var story: Story               # story scenes by the fire (one every 10 rounds)
 var title: TitleScreen
+var result: ResultScreen
 var altar: AltarScreen
 var diff: DiffScreen
 var panel: ClassPanel
@@ -167,6 +168,10 @@ func _ready() -> void:
 	story.game = game
 	add_child(story)
 	# web #ovStart → #ovDiff → #ovPick, #ovMeta, #ovCodex
+	result = ResultScreen.new()
+	add_child(result)
+	result.again.connect(func(): game.play_again())
+	result.to_title.connect(func(): game.restart())
 	title = TitleScreen.new()
 	title.game = game
 	add_child(title)
@@ -493,9 +498,15 @@ func show_over(text: String, ask := false) -> void:
 		restart_btn.grab_focus()
 
 
+## The results screen at the end of a run (main.gd run_summary).
+func show_result(d: Dictionary) -> void:
+	over.visible = false
+	result.open(d)
+
+
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, aug, panel, shop, title, pick, diff, altar, codex, net_panel, opt_box, story]:
+	for n in [over, result, aug, panel, shop, title, pick, diff, altar, codex, net_panel, opt_box, story]:
 		move_child(n, get_child_count() - 1)
 
 
@@ -532,7 +543,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return (relic_pick != null and relic_pick.visible) or (over.visible and asking) or story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+	return (relic_pick != null and relic_pick.visible) or (over.visible and asking) or result.visible or story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
 
 
 func toggle_net() -> void:

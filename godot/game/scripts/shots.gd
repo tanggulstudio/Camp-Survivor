@@ -19,25 +19,25 @@ func enemy_arrow(from: Vector2, to: Vector2, kind: String, dmg: float) -> void:
 
 
 func fire_bolt(from: Vector2, e: Enemy, dmg: float) -> void:
-	_bolts.append({"p": from, "e": e, "dmg": dmg})
+	_bolts.append({"p": from, "e": e, "dmg": dmg, "src": "fire"})
 
 
 ## kind: parrow · arrow · pbolt · star · boom · blast. extra: {sp, left} for star / boom.
 func shoot(from: Vector2, e: Enemy, dmg: float, kind: String, extra := {}) -> void:
 	if e == null:
 		return
-	var a := {"p": from, "e": e, "dmg": dmg, "kind": kind, "hit": []}
+	var a := {"p": from, "e": e, "dmg": dmg, "kind": kind, "hit": [], "src": game.dmg_src}
 	a.merge(extra)
 	_pa.append(a)
 
 
 ## Hand-thrown bomb (combat.js throwBomb / bombBlast): lands in 0.55 s, 1.9 tiles, ATK × 2.5 + 25.
 func throw_bomb(from: Vector2, to: Vector2) -> void:
-	_bombs.append({"s": from, "to": to, "t": 0.0, "dur": 0.55, "bomb": true})
+	_bombs.append({"s": from, "to": to, "t": 0.0, "dur": 0.55, "bomb": true, "src": "bomb"})
 
 
 func fire_bomb(from: Vector2, to: Vector2) -> void:
-	_bombs.append({"s": from, "to": to, "t": 0.0, "dur": maxf(0.18, from.distance_to(to) / 620.0)})
+	_bombs.append({"s": from, "to": to, "t": 0.0, "dur": maxf(0.18, from.distance_to(to) / 620.0), "src": game.dmg_src})
 
 
 func clear() -> void:
@@ -56,6 +56,7 @@ func step(dt: float) -> void:
 		var dv: Vector2 = e.position - a["p"]
 		var d := dv.length()
 		if d < 10.0:
+			game.dmg_src = a["src"]
 			e.hit(a["dmg"])
 			if not e.dead:
 				e.poison = 3.0
@@ -89,6 +90,7 @@ func step(dt: float) -> void:
 		var dv: Vector2 = e.position - a["p"]
 		var d := dv.length()
 		if d < 10.0:
+			game.dmg_src = a.get("src", "")
 			if _land(a):
 				keep3.append(a)
 			continue
@@ -99,6 +101,7 @@ func step(dt: float) -> void:
 	for b in _bombs:
 		b["t"] += dt
 		if b["t"] >= b["dur"]:
+			game.dmg_src = b.get("src", "")
 			if b.get("bomb", false):
 				_bomb_blast(b["to"])
 			else:

@@ -497,7 +497,14 @@ func cast(n: int) -> void:
 	if not fxs.is_empty() and fxs[1] == "tgt":
 		fx_at = tgt_pt()
 	game.phit = true
+	var src0: String = game.dmg_src
+	game.dmg_src = "sk:" + sk
+	var nz := zones.size()
 	var left = _cast(sk, p)
+	# the zones this skill left behind keep counting as this skill (run results)
+	for i in range(nz, zones.size()):
+		zones[i]["src"] = "sk:" + sk
+	game.dmg_src = src0
 	game.phit = false
 	if left == null and not fxs.is_empty():
 		game.fx.spr(fx_at, fxs[0], fxs.size() > 2)
@@ -946,6 +953,7 @@ func _zones(dt: float) -> void:
 	var p: Player = game.player
 	var T := WorldMap.T
 	for z in zones:
+		game.dmg_src = z.get("src", "pas")
 		z["t"] += dt
 		z["tick"] -= dt
 		if z.get("follow", false):

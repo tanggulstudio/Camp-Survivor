@@ -111,6 +111,8 @@ var tokens := 0                 # tower tokens (bestiary, tower floors), spent i
 var tickets := 0                # tower tickets from bosses and lords, one per tower entry
 var phit := false               # true while the hero's own attack or skill lands (nights.js PHIT)
 var codex := {}                 # kills per monster
+var stats := RunStats.new()     # damage and kills by source, for the results screen
+var dmg_src := ""               # who is hitting right now (RunStats): set around each part of the frame
 var codex_r := {}               # bestiary rank per monster (each +5 % damage)
 var fast := false
 var _cam_pos := Vector2.INF
@@ -144,6 +146,7 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+var _lose_at := 0                # --lose-at=N: the campfire goes out on night N (bots)
 var _title_shot := false         # --title-shot (with --shotdir): the title after 2 s, a screenshot, quit
 var _risky_arg := false
 var _event_test := false
@@ -190,7 +193,7 @@ func _ready() -> void:
 	# Continue / a lost life: the scene was reloaded with Meta.pending set, and the map comes from the saved seed
 	var pend: Dictionary = Meta.pending
 	Meta.pending = {}
-	var rs := RunSave.read() if not pend.is_empty() else {}
+	var rs := RunSave.read() if not pend.is_empty() and pend.get("mode", "") != "again" else {}
 	if pend.get("test", 0):
 		_meta_test = true
 	if pend.get("mode", "") == "daily":
@@ -310,6 +313,9 @@ func _ready() -> void:
 		_class_arg = "warrior"
 	if Meta.daily_run != "":
 		_start(Daily.cls_for(Meta.daily_run))
+	elif pend.get("mode", "") == "again":
+		# "Play again" on the results screen: a new run at once, same class and difficulty
+		_start(String(pend["cls"]))
 	elif _class_arg != "":
 		_start(_class_arg)
 	elif not rs.is_empty():
@@ -675,6 +681,8 @@ func _parse_args() -> void:
 			_risky_arg = true
 		elif a == "--daily-panel":
 			_daily_panel = true
+		elif a.begins_with("--lose-at="):
+			_lose_at = int(a.trim_prefix("--lose-at="))
 		elif a == "--title-shot":
 			_title_shot = true
 		elif a == "--daily":
@@ -773,30 +781,42 @@ func _process(dt: float) -> void:
 	if director.phase != "over" and not paused and cls.cls != "" and not stopped:
 		# update.js: time outside stands still while the hero climbs the tower (solo)
 		if not tower.active() and not cl:
+			dmg_src = "fire"
 			director.tick(dt)
 			core.step(dt, director.phase, director.day)
+		dmg_src = "atk"
 		player.step(dt, director.phase)
+		dmg_src = "pas"
 		cls.tick(dt)
 		if not tower.active() and not cl:
+			dmg_src = "build"
 			nights.tick(dt)
+			dmg_src = "other"
 			lords.tick(dt)
 			boss_ai.tick(dt)
+			dmg_src = "mate"
 			days.tick(dt)
+			dmg_src = "other"
 			events.tick(dt)
 		if not cl:
 			tower.tick(dt)
 		if not tower.active() and not cl:
+			dmg_src = "build"
 			build.tick(dt)
+		dmg_src = "other"
 		shops.tick(dt)
 		gear.step(dt)
+		dmg_src = "summon"
 		allies.step(dt)
 		shots.step(dt)
+		dmg_src = "dot"
 		if not cl:
 			for e in enemies.get_children():
 				# outside the arena everything stands still while the hero is in the tower
 				if e is Enemy and not e.dead and (e.arena or not tower.active()):
 					e.step(dt)
 			_separate()
+	dmg_src = ""
 	if net.active():
 		net.tick(dt)
 		if net.is_client():
@@ -1121,7 +1141,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				toggle_fast()
 			KEY_R:
 				if director.phase == "over":
-					restart()
+					play_again()
 				else:
 					cls.cast(0)
 			KEY_T:
@@ -1623,13 +1643,8 @@ func end_victory() -> void:
 	if _save_runs and not net.is_client():
 		RunSave.clear()
 	ember_give(director.day - 1)
-	hud.show_over(Data.L3("승리!
-라운드 %d까지 지켜 냈어요 · 처치 %d · 레벨 %d",
-		"VICTORY!
-Held until round %d · %d kills · level %d",
-		"胜利！
-守到了第%d回合 · 击杀 %d · 等级 %d") % [director.day - 1, kills, player.lvl] + "
-" + Meta.run_line())
+	hud.over.visible = false
+	hud.show_result(run_summary(true))
 
 
 ## Every 10th round past 100.
@@ -1671,6 +1686,47 @@ func note_best(r: int) -> void:
 
 
 func _show_over() -> void:
+	hud.show_result(run_summary(false))
+	if _shotdir != "":
+		await get_tree().create_timer(0.3).timeout
+		await _snap("result")
+		print("[result] ", over_text_line())
+
+
+## The run in numbers for the results screen; finished runs (not bots, not a friend's camp) go into Meta.hist.
+func run_summary(win: bool) -> Dictionary:
+	var held := director.day - 1 if win else director.day
+	var rl := []
+	for id in relics.own:
+		rl.append([id, int(relics.lv.get(id, 0))])
+	var al := []
+	for a in nights.augs():
+		if nights.aug_n(a["id"]) > 0:
+			al.append([str(a.get("n", a["id"])), nights.aug_n(a["id"])])
+	var ml := []
+	for i in days.mates.size():
+		var st: Dictionary = stats.mates.get(i, {"d": 0.0, "k": 0})
+		var n: Array = Days.MATE_NAMES[int(days.mates[i].get("nm", 0)) % Days.MATE_NAMES.size()]
+		ml.append([Data.L3(n[0], n[1], n[2]), Days.role_name(days.mates[i]["r"]), float(st["d"]), int(st["k"])])
+	var d := {"win": win, "cls_name": cls.cname(), "diff": Meta.diff_name(Meta.diff), "day": held, "kills": kills, "lvl": player.lvl,
+		"em": Meta.run, "draws": Meta.draws_left(), "bars": stats.bars(cls), "relics": rl, "augs": al, "mates": ml, "daily": Daily.active()}
+	if _rounds <= 0 and not net.is_client() and _shot == "":
+		Meta.add_hist({"date": Time.get_date_string_from_system(), "c": cls.cls, "tr": cls.tier, "r": held, "k": kills, "l": player.lvl,
+			"em": Meta.run, "w": win, "d": Meta.diff, "sk": stats.top_skill(), "daily": Daily.active()})
+	return d
+
+
+## The results screen's "Play again" (and R): a new run at once with the same class and difficulty.
+## Today's Challenge is one try a day: back to the title instead.
+func play_again() -> void:
+	if Daily.active() or cls.cls == "" or net.active():
+		restart()
+		return
+	Meta.pending = {"mode": "again", "cls": cls.cls}
+	restart()
+
+
+func _show_over_old() -> void:
 	hud.show_over(Data.L3("화톳불이 꺼졌다\n라운드 %d까지 버텼어요 · 처치 %d · 레벨 %d",
 		"The bonfire went out\nYou held until round %d · %d kills · level %d",
 		"篝火熄灭了\n坚持到第%d回合 · 击杀 %d · 等级 %d") % [director.day, kills, player.lvl] + "\n" + Meta.run_line())
@@ -1831,6 +1887,9 @@ func _autopilot(dt: float) -> void:
 			_fight_t += dt
 			if _fight_t > 0.25:
 				_snap("r%d_fight" % d.day)
+	# --lose-at=N: the campfire goes out on night N (results screen tests)
+	if _lose_at > 0 and d.day == _lose_at and d.phase == "night" and core.hp > 0.0:
+		core.hurt(1e9)
 	if _econ_test and d.day == 2 and d.phase == "day" and not _shots_taken.has("econ"):
 		_shots_taken["econ"] = true
 		_econ()
@@ -2318,6 +2377,9 @@ func _meta_check(step: int) -> void:
 
 
 func over_text_line() -> String:
+	if hud.result.visible:
+		var d: Dictionary = hud.result.data
+		return "result win=%s day=%d kills=%d em=%d bars=%d" % [d.get("win"), d.get("day", 0), d.get("kills", 0), d.get("em", 0), d.get("bars", []).size()]
 	return hud.over_text.text.replace("\n", " | ")
 
 
