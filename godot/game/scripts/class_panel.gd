@@ -175,7 +175,7 @@ func render() -> void:
 	var p: Player = game.player
 	var L := Data.L3
 	_head.text = L.call("직업", "Class", "职业")
-	_close.text = L.call("닫기 (K)", "Close (K)", "关闭 (K)")
+	_close.text = L.call("닫기", "Close", "关闭") + " (" + Controls.key_name("class") + ")"
 	for c in _v.get_children():
 		c.queue_free()
 	if cs.cls == "":
@@ -210,7 +210,7 @@ func render() -> void:
 	for i in 4:
 		var o := cs.skill_open(i)
 		var w := cs.skill(cs.skill_id(i))
-		_label("[%s] %s — %s" % [ClassSys.KEYS[i], w["name"], w["desc"] if o else unlock[i]], 13, INK if o else Color(DIM, 0.7))
+		_label("[%s] %s — %s" % [Controls.key_name("skill%d" % (i + 1)), w["name"], w["desc"] if o else unlock[i]], 13, INK if o else Color(DIM, 0.7))
 	_label(L.call("액티브 스킬은 전직할 때마다 피해 +30%, 재사용 대기 -10%, 소환 수 +1로 강해져요",
 		"Active skills get +30% damage, −10% cooldown and +1 summon at each promotion",
 		"每次转职，主动技能伤害+30%、冷却-10%、召唤数+1"), 11, DIM)

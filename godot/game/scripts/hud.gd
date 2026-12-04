@@ -32,7 +32,9 @@ var relic_pick: Control           # endless mode: pick 1 of 2 relics (main.gd ad
 var asking := false               # the victory screen is asking: keep going or end here
 var cls_btn: Button
 var bag_btn: Button
-var mate_btn: Button            # companion orders: follow · hold · guard the fire (G, pad RB)
+var mate_btn: Button
+var keys_panel: KeysPanel
+var _opt_grid: GridContainer            # companion orders: follow · hold · guard the fire (G, pad RB)
 var bomb_btn: Button
 var talk_btn: Button
 var build_btn: Button
@@ -281,15 +283,27 @@ func _build_opts() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	opt_box.add_child(v)
-	for k in ["sound", "music", "fxvol", "gfx", "shake", "keys", "guide", "lang", "full"]:
+	# two columns on a wide screen (hud _fit_opts)
+	_opt_grid = GridContainer.new()
+	_opt_grid.add_theme_constant_override("h_separation", 6)
+	_opt_grid.add_theme_constant_override("v_separation", 6)
+	v.add_child(_opt_grid)
+	for k in ["sound", "music", "fxvol", "gfx", "shake", "dmgnum", "text", "cb", "rebind", "keys", "guide", "lang", "full"]:
 		var b := _button()
 		remove_child(b)
-		v.add_child(b)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_opt_grid.add_child(b)
 		match k:
 			"lang": b.pressed.connect(func(): game.next_lang())
 			"full": b.pressed.connect(func(): game.set_full(not game.full))
+			"rebind": b.pressed.connect(func(): keys_panel.open())
 			_: b.pressed.connect(func(): game.toggle_opt(k))
 		_opt[k] = b
+	keys_panel = KeysPanel.new()
+	keys_panel.game = game
+	add_child(keys_panel)
+	keys_panel.closed.connect(func(): (_opt["rebind"] as Button).grab_focus.call_deferred())
 	var cb := _button()
 	remove_child(cb)
 	v.add_child(cb)
@@ -494,7 +508,7 @@ func banner(title: String, sub: String, big: bool) -> void:
 func show_over(text: String, ask := false) -> void:
 	over_text.text = text
 	asking = ask
-	restart_btn.text = Data.L3("여기서 끝내기", "End here", "到此结束") if ask else Data.L3("다시 시작 (R)", "Try again (R)", "再试一次 (R)")
+	restart_btn.text = Data.L3("여기서 끝내기", "End here", "到此结束") if ask else Data.L3("다시 시작", "Try again", "再试一次") + " (" + Controls.key_name("skill1") + ")"
 	endless_btn.text = Data.L3("계속하기 · 무한 모드", "Keep going · Endless", "继续 · 无尽模式")
 	endless_btn.visible = ask
 	over.visible = true
@@ -522,7 +536,7 @@ func show_result(d: Dictionary) -> void:
 
 ## Keep the game-over screen, class panel and pick screen above the touch controls added later by main.gd.
 func raise_menus() -> void:
-	for n in [over, result, aug, panel, shop, title, pick, diff, altar, codex, net_panel, opt_box, story]:
+	for n in [over, result, aug, panel, shop, title, pick, diff, altar, codex, net_panel, opt_box, keys_panel, story]:
 		move_child(n, get_child_count() - 1)
 
 
@@ -559,7 +573,7 @@ func pick_open() -> bool:
 
 ## While the pick screen or the class panel is up the game stands still (web S.menu).
 func menu_open() -> bool:
-	return (relic_pick != null and relic_pick.visible) or (over.visible and asking) or result.visible or story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
+	return (keys_panel != null and keys_panel.visible) or (relic_pick != null and relic_pick.visible) or (over.visible and asking) or result.visible or story.visible or pick.visible or codex.visible or title.visible or altar.visible or diff.visible or panel.visible or aug.visible or shop.visible or net_panel.visible
 
 
 func toggle_net() -> void:
@@ -679,16 +693,17 @@ func refresh() -> void:
 	var s := get_viewport().get_visible_rect().size
 	var right := s.x - 16.0
 	night_btn.visible = d.phase == "day" and game.cls.cls != ""
-	night_btn.text = Data.L3("밤 부르기 (N)", "Call night (N)", "呼唤夜晚 (N)")
+	var K := func(a: String) -> String: return " (" + Controls.key_name(a) + ")"
+	night_btn.text = Data.L3("밤 부르기", "Call night", "呼唤夜晚") + K.call("night")
 	risk_btn.visible = night_btn.visible and not game.net.is_client()
 	risk_btn.text = (Data.L3("위험한 밤: 켬", "Risky night: on", "危险之夜：开") if d.risky else Data.L3("위험한 밤: 끔", "Risky night: off", "危险之夜：关")) + " ×%d" % d.risk_mul()
 	risk_btn.modulate = Color(1.0, 0.6, 0.5) if d.risky else Color.WHITE
 	fast_btn.text = ">> 2×" if game.fast else "> 1×"
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
-	cls_btn.text = Data.L3("직업 (K)", "Class (K)", "职业 (K)")
+	cls_btn.text = Data.L3("직업", "Class", "职业") + K.call("class")
 	bag_btn.visible = cls_btn.visible
 	mate_btn.visible = cls_btn.visible and not game.days.mates.is_empty() and not game.tower.active()
-	mate_btn.text = game.days.order_line() + " (G)"
+	mate_btn.text = game.days.order_line() + K.call("orders")
 	if Controls.touch_mode:
 		# on a phone the Class and Bag buttons live in the touch row by the skill buttons
 		cls_btn.visible = false
@@ -700,11 +715,11 @@ func refresh() -> void:
 		_tray_sig = sig
 		refresh_build()
 	build_btn.text = Data.L3("건설 (B)", "Build (B)", "建造 (B)") if not game.build.open else Data.L3("건설 닫기 (B)", "Close build (B)", "关闭建造 (B)")
-	bag_btn.text = Data.L3("가방 (I)", "Bag (I)", "背包 (I)")
+	bag_btn.text = Data.L3("가방", "Bag", "背包") + K.call("bag")
 	bomb_btn.visible = cls_btn.visible and game.shops.bombs > 0
-	bomb_btn.text = Data.L3("폭탄 (X) ×%d", "Bomb (X) ×%d", "炸弹 (X) ×%d") % game.shops.bombs
+	bomb_btn.text = Data.L3("폭탄", "Bomb", "炸弹") + K.call("bomb") + " ×%d" % game.shops.bombs
 	talk_btn.visible = cls_btn.visible and game.shops.talk != ""
-	talk_btn.text = "F · " + Shops.shop_name(game.shops.talk)[0] if talk_btn.visible else ""
+	talk_btn.text = Controls.key_name("shop") + " · " + Shops.shop_name(game.shops.talk)[0] if talk_btn.visible else ""
 	if game.tower.active():
 		night_btn.visible = false
 		risk_btn.visible = false
@@ -734,6 +749,12 @@ func refresh() -> void:
 	(_opt["music"] as Button).text = Data.L3("음악 음량", "Music volume", "音乐音量") + ": %d%%" % roundi(game.music.vol * 100.0)
 	(_opt["fxvol"] as Button).text = Data.L3("효과음 음량", "Effects volume", "音效音量") + ": %d%%" % roundi(game.sfx.level * 100.0)
 	(_opt["guide"] as Button).text = Data.L3("처음 안내 다시 보기", "Show the guide again", "重新查看新手引导")
+	(_opt["text"] as Button).text = Data.L3("글자 크기", "Text size", "文字大小") + ": " + {"small": Data.L3("작게", "small", "小"), "normal": Data.L3("보통", "normal", "中"), "large": Data.L3("크게", "large", "大")}[game.text_size]
+	(_opt["dmgnum"] as Button).text = Data.L3("데미지 숫자", "Damage numbers", "伤害数字") + ": " + on_off.call(game.dmg_nums)
+	(_opt["cb"] as Button).text = Data.L3("색약 모드 (모양으로 구분)", "Colour-blind mode (shapes)", "色弱模式（用形状区分）") + ": " + on_off.call(game.cb_on)
+	(_opt["rebind"] as Button).text = Data.L3("키 바꾸기", "Change keys", "按键设置") + " ›"
+	(_opt["rebind"] as Button).visible = not Controls.touch_mode and not Controls.is_mobile()
+	_opt_grid.columns = 2 if s.x >= 860.0 else 1
 	if _legal.get_child_count() == 0 or str(_legal.get_meta("lang", "")) != Data.lang:
 		_legal.set_meta("lang", Data.lang)
 		for c in _legal.get_children():
@@ -785,17 +806,17 @@ func refresh() -> void:
 		for b in [talk_btn, night_btn, risk_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, mate_btn, bomb_btn, opt_btn, net_btn]:
 			# no keyboard letters on a phone: "직업 (K)" → "직업"
 			if Controls.touch_mode:
-				var rx := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
+				var rx := RegEx.create_from_string(" [(][^()]{1,12}[)]$")
 				b.text = rx.sub(b.text, "", true)
-				if b.text.begins_with("F · "):
-					b.text = b.text.substr(4)
+				if b == talk_btn and b.text.begins_with(Controls.key_name("shop") + " · "):
+					b.text = b.text.substr(Controls.key_name("shop").length() + 3)
 			# a pad in use: the pad button's picture instead of the keyboard letter
 			var pa: String = _pad_action(b)
 			if Controls.pad_mode and not Controls.touch_mode and pa != "":
-				var rx2 := RegEx.create_from_string(" [(](?:[A-Z]|F[0-9]+)[)]")
+				var rx2 := RegEx.create_from_string(" [(][^()]{1,12}[)]$")
 				b.text = rx2.sub(b.text, "", true)
-				if b.text.begins_with("F · "):
-					b.text = b.text.substr(4)
+				if b == talk_btn and b.text.begins_with(Controls.key_name("shop") + " · "):
+					b.text = b.text.substr(Controls.key_name("shop").length() + 3)
 				b.icon = Controls.action_glyph(pa)
 				b.add_theme_constant_override("icon_max_width", 22)
 			elif b != risk_btn:
@@ -828,9 +849,13 @@ func refresh() -> void:
 			"Hold the left side and drag to move · Attacks on its own",
 			"按住左侧拖动来移动 · 自动攻击")
 	else:
-		hint.text = Data.L3("WASD·방향키·패드로 이동 · 가까운 적은 자동 공격 · R T C V 스킬 · F 상점 · X 폭탄 · I 가방 · K 직업 · G 동료 명령 · N 밤 부르기 · = 밤 2배속 · F2 언어",
-			"WASD, arrows or a pad to move · Auto-attacks nearby foes · R T C V skills · F shop · X bomb · I bag · K class · G companion orders · N call night · = night 2× · F2 language",
-			"WASD、方向键或手柄移动 · 自动攻击附近敌人 · R T C V 技能 · F 商店 · X 炸弹 · I 背包 · K 职业 · G 同伴指令 · N 呼唤夜晚 · = 夜晚2倍速 · F2 语言")
+		var KN := func(a: String) -> String: return Controls.key_name(a)
+		var mv: String = KN.call("move_up") + KN.call("move_left") + KN.call("move_down") + KN.call("move_right")
+		var sk: String = " ".join([KN.call("skill1"), KN.call("skill2"), KN.call("skill3"), KN.call("skill4")])
+		hint.text = Data.L3("%s·방향키·패드로 이동 · 가까운 적은 자동 공격 · %s 스킬 · %s 상점 · %s 폭탄 · %s 가방 · %s 직업 · %s 동료 명령 · %s 밤 부르기 · %s 밤 2배속 · F2 언어",
+			"%s, arrows or a pad to move · Auto-attacks nearby foes · %s skills · %s shop · %s bomb · %s bag · %s class · %s companion orders · %s call night · %s night 2× · F2 language",
+			"%s、方向键或手柄移动 · 自动攻击附近敌人 · %s 技能 · %s 商店 · %s 炸弹 · %s 背包 · %s 职业 · %s 同伴指令 · %s 呼唤夜晚 · %s 夜晚2倍速 · F2 语言") % [
+			mv, sk, KN.call("shop"), KN.call("bomb"), KN.call("bag"), KN.call("class"), KN.call("orders"), KN.call("night"), KN.call("fast")]
 		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
 	# the controls line only while learning (rounds 1–3), unless Settings keeps it; it shows with the options box
 	hint.visible = (game.director.day <= 3 and game.director.phase != "over") or game.keys_on or opt_box.visible
@@ -888,7 +913,7 @@ func _draw_skills() -> void:
 			var gw := 22.0 * gt.get_width() / gt.get_height()
 			skillbar.draw_texture_rect(gt, Rect2(r.position + Vector2(3, 9), Vector2(gw, 22)), false, Color.WHITE if o else Color(1, 1, 1, 0.45))
 		else:
-			skillbar.draw_string(f, r.position + Vector2(8, 26), ClassSys.KEYS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#ffd27a") if o else Color(DIM, 0.5))
+			skillbar.draw_string(f, r.position + Vector2(8, 26), Controls.key_name("skill%d" % (i + 1)), HORIZONTAL_ALIGNMENT_LEFT, 20, 18, Color("#ffd27a") if o else Color(DIM, 0.5))
 		var nm: String = cs.skill(cs.skill_id(i))["name"] if o else ["", "Lv 3", Data.L3("2차", "T2", "二转"), Data.L3("3차", "T3", "三转")][i]
 		var nx := 28.0 if gt == null or gt.get_width() <= gt.get_height() else 40.0
 		skillbar.draw_string(f, r.position + Vector2(nx, 25), nm, HORIZONTAL_ALIGNMENT_LEFT, 120.0 - nx, 12, INK if o else Color(DIM, 0.5))
@@ -928,9 +953,9 @@ func _draw_card_small() -> void:
 	card.draw_string(f, Vector2(14 + tw, 20), ph, HORIZONTAL_ALIGNMENT_LEFT, w - 30 - tw, 12, Color("#ffb27a") if d.phase == "day" else DIM)
 	_bar(Vector2(8, 26), w - 16, frac, bar)
 	var bw := (w - 24.0) / 3.0
-	_bar(Vector2(8, 35), bw, p.hp / p.pmax(), Color("#e0573f"))
-	_bar(Vector2(12 + bw, 35), bw, p.xp / Rules.xp_need(p.lvl), Color("#7fb4e0"))
-	_bar(Vector2(16 + bw * 2, 35), bw, c.hp / c.max_hp, Color("#ffa047"))
+	_bar(Vector2(8, 35), bw, p.hp / p.pmax(), Color("#e0573f"), "hp")
+	_bar(Vector2(12 + bw, 35), bw, p.xp / Rules.xp_need(p.lvl), Color("#7fb4e0"), "xp")
+	_bar(Vector2(16 + bw * 2, 35), bw, c.hp / c.max_hp, Color("#ffa047"), "fire")
 	var goal := _goal_line()
 	if goal != "":
 		card.draw_string(f, Vector2(8, 54), goal, HORIZONTAL_ALIGNMENT_LEFT, w - 30, 11, DIM)
@@ -1194,9 +1219,20 @@ func _day_arrows() -> void:
 		card.draw_colored_polygon(PackedVector2Array([tip, at + Vector2.from_angle(ang + 2.5) * 9.0, at + Vector2.from_angle(ang - 2.5) * 9.0]), Color(col, pu))
 
 
-func _bar(at: Vector2, w: float, frac: float, col: Color) -> void:
+func _bar(at: Vector2, w: float, frac: float, col: Color, kind := "") -> void:
 	card.draw_rect(Rect2(at, Vector2(w, 6)), Color(1, 1, 1, 0.1))
 	card.draw_rect(Rect2(at, Vector2(w * clampf(frac, 0.0, 1.0), 6)), col)
+	# colour-blind mode: a mark on each bar (HP a cross, XP a dot, campfire a flame) so they read without colour
+	if game.cb_on and kind != "":
+		var m := at + Vector2(w - 4.0, 3.0)
+		match kind:
+			"hp":
+				card.draw_rect(Rect2(m - Vector2(3, 1), Vector2(6, 2)), Color.WHITE)
+				card.draw_rect(Rect2(m - Vector2(1, 3), Vector2(2, 6)), Color.WHITE)
+			"xp":
+				card.draw_circle(m, 2.2, Color.WHITE)
+			"fire":
+				card.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -3.5), m + Vector2(2.5, 2.5), m + Vector2(-2.5, 2.5)]), Color.WHITE)
 
 
 ## By day, an arrow at the screen edge points to where tonight's wave will come from (rounds.js planEdges).

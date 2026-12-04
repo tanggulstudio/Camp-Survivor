@@ -115,7 +115,14 @@ func _draw() -> void:
 		if not inside.call(q):
 			continue
 		var big: bool = e.t == "chief"
-		draw_circle(q, (3.5 if big else 1.6) * s, Color("#ff2a2a") if big else Color("#e08a6a") if e.wild else Color("#ff5a4a"))
+		var ec := Color("#ff2a2a") if big else Color("#e08a6a") if e.wild else Color("#ff5a4a")
+		if game.cb_on:
+			# colour-blind mode: monsters are small crosses (orbs stay round, the hero a triangle)
+			var rr := (3.5 if big else 2.2) * s
+			draw_line(q - Vector2(rr, rr), q + Vector2(rr, rr), ec, 1.5 * s)
+			draw_line(q - Vector2(rr, -rr), q + Vector2(rr, -rr), ec, 1.5 * s)
+		else:
+			draw_circle(q, (3.5 if big else 1.6) * s, ec)
 	for o in game.nights.orbs:
 		var q: Vector2 = P.call(o["p"])
 		if inside.call(q):

@@ -943,7 +943,7 @@ func tick(dt: float) -> void:
 		if was < 3 and p.lvl >= 3:
 			game.toast(L("새 스킬 해금: ", "New skill: ", "新技能：") + skill(skill_id(1))["name"] + " (T)", 3.6)
 		if (was < 10 and p.lvl >= 10) or (was < 20 and p.lvl >= 20):
-			game.toast_later(L("전직할 수 있는 레벨이에요! 직업 창(K)을 열어 보세요", "You can promote! Open the class panel (K)", "可以转职了！打开职业面板 (K)"), 1.6, 4.2)
+			game.toast_later(L("전직할 수 있는 레벨이에요! 직업 창(%s)을 열어 보세요", "You can promote! Open the class panel (%s)", "可以转职了！打开职业面板 (%s)") % Controls.key_name("class"), 1.6, 4.2)
 	queue_redraw()
 
 
@@ -1282,7 +1282,7 @@ func promote(to := "") -> void:
 	p.hp = p.pmax()
 	game.banner(L("전직!", "Promotion!", "转职！"), cname() + " " + tier_tag(), true)
 	var si := 2 if tier == 2 else 3
-	game.toast(L("새 스킬 해금: ", "New skill: ", "新技能：") + skill(skill_id(si))["name"] + " (" + KEYS[si] + ")", 4.2)
+	game.toast(L("새 스킬 해금: ", "New skill: ", "新技能：") + skill(skill_id(si))["name"] + " (" + Controls.key_name("skill%d" % (si + 1)) + ")", 4.2)
 
 
 # ---------- class weapon ----------

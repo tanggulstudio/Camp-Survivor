@@ -180,9 +180,9 @@ func _armory(stone: String) -> void:
 		_line(_iname(id) + " — " + _stat(id), "MAX" if lv >= 10 else "%dG · %s %d" % [c["g"], stone, c["es"]], gr.can_enhance(id), func(): gr.enhance(id), lv >= 10)
 	if not any:
 		_label(L.call("착용한 장비가 없어요", "No gear worn yet", "还没有装备"), 12, DIM)
-	_label(L.call("직업 무기 강화와 합성은 직업 창(K)에서 해요. 강화석은 잡화점에서도 살 수 있어요",
-		"Upgrade and fuse your class weapon in the class panel (K). Stones are also sold at the general store",
-		"职业武器的强化与合成在职业面板 (K)。强化石也可在杂货店购买"), 11, DIM)
+	_label(L.call("직업 무기 강화와 합성은 직업 창(%s)에서 해요. 강화석은 잡화점에서도 살 수 있어요",
+		"Upgrade and fuse your class weapon in the class panel (%s). Stones are also sold at the general store",
+		"职业武器的强化与合成在职业面板 (%s)。强化石也可在杂货店购买") % Controls.key_name("class"), 11, DIM)
 
 
 func _bag(stone: String) -> void:

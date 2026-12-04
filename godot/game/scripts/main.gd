@@ -115,6 +115,9 @@ var stats := RunStats.new()     # damage and kills by source, for the results sc
 var hazards: Hazards            # puddles, warning rings and cones the monsters leave (EnemyTraits)
 var seen_traits := {}           # elite traits / region moves already explained this run (one hint each)
 var dmg_nums := true            # damage numbers on (Settings)
+## Settings → text size: the window's content scale × this (main.gd _fit_zoom)
+const TEXT_SCALE := {"small": 0.88, "normal": 1.0, "large": 1.2}
+var text_size := "large" if Controls.is_deck() else "normal"
 var cb_on := false              # colour-blind shapes (Settings)
 var dmg_src := ""               # who is hitting right now (RunStats): set around each part of the frame
 var codex_r := {}               # bestiary rank per monster (each +5 % damage)
@@ -150,6 +153,7 @@ var _relic_test := false
 var _boss_test := false
 var _daily_arg := false
 var _daily_panel := false
+var _settings_test := false    # --settings-test: text size, damage numbers, colour-blind mode, key change
 var _pad_test := false         # --pad-test: the menus and shops driven by pad presses only
 var _traits_test := false      # --traits-test: elites with each trait and the region movers, screenshots, checks
 var _lose_at := 0                # --lose-at=N: the campfire goes out on night N (bots)
@@ -457,6 +461,8 @@ func _start(c: String) -> void:
 		_tidy_check()
 	if _traits_test:
 		_traits_check()
+	if _settings_test:
+		_settings_check()
 	if _strike_test:
 		_strike_check()
 	if _blue_test:
@@ -673,6 +679,10 @@ func _parse_args() -> void:
 			_strike_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
+		elif a == "--settings-test":
+			_settings_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--pad-test":
 			_pad_test = true
 		elif a == "--traits-test":
@@ -755,9 +765,9 @@ func _parse_args() -> void:
 ## Runs again on every size change, so folding / unfolding a phone re-fits the view.
 func _fit_zoom() -> void:
 	var f := _ui_scale if _ui_scale > 0.0 else clampf(DisplayServer.screen_get_scale(), 1.0, 4.0)
-	# Steam Deck (1280 × 800 on a 7" screen): everything 15 % bigger so the small text stays readable
-	if _ui_scale <= 0.0 and Controls.is_deck():
-		f *= 1.15
+	# Settings → text size; a Steam Deck (1280 × 800 on a 7" screen) starts on "large"
+	if _ui_scale <= 0.0:
+		f *= TEXT_SCALE.get(text_size, 1.0)
 	var root := get_tree().root
 	if not is_equal_approx(root.content_scale_factor, f):
 		root.content_scale_factor = f
@@ -974,6 +984,11 @@ func _load_settings() -> void:
 	var l := str(c.get_value("ui", "lang", ""))
 	if l != "" and not _lang_arg:
 		Data.set_lang(l)
+	Controls.load_keys(c.get_value("keys", "map", {}))
+	text_size = str(c.get_value("ui", "text", text_size))
+	dmg_nums = bool(c.get_value("ui", "dmgnum", true))
+	cb_on = bool(c.get_value("ui", "cb", false))
+	_fit_zoom()
 	if bool(c.get_value("ui", "full", false)) and _shot == "" and _rounds == 0:
 		set_full(true, false)
 	_title()
@@ -989,6 +1004,15 @@ func _save_settings() -> void:
 	c.set_value("ui", "keys", keys_on)
 	c.set_value("fx", "music", music.vol)
 	c.set_value("fx", "fxvol", sfx.level)
+	c.set_value("ui", "text", text_size)
+	c.set_value("ui", "dmgnum", dmg_nums)
+	c.set_value("ui", "cb", cb_on)
+	# only the keys that differ from the defaults
+	var km := {}
+	for a in Controls.keys:
+		if Controls.keys[a] != Controls.DEF_KEYS[a]:
+			km[a] = Controls.keys[a]
+	c.set_value("keys", "map", km)
 	Store.save_cfg(Store.SETTINGS, c)
 
 
@@ -1078,6 +1102,14 @@ func toggle_opt(k: String) -> void:
 			toast(Data.L3("화면 흔들림 켬", "Screen shake on", "屏幕震动 开") if shake_on else Data.L3("화면 흔들림 끔", "Screen shake off", "屏幕震动 关"), 1.2)
 		"keys":
 			keys_on = not keys_on
+		"text":
+			# small → normal → large: the whole screen's scale (text, buttons, panels), at once
+			text_size = {"small": "normal", "normal": "large", "large": "small"}[text_size]
+			_fit_zoom()
+		"dmgnum":
+			dmg_nums = not dmg_nums
+		"cb":
+			cb_on = not cb_on
 		"music":
 			# 0 → 20 → … → 100 % → 0
 			music.vol = 0.0 if music.vol >= 0.99 else snappedf(music.vol + 0.2, 0.2)
@@ -1092,6 +1124,12 @@ func toggle_opt(k: String) -> void:
 				Meta.guide = false
 				Meta.save_meta()
 	sfx.play("tab")
+	_save_settings()
+	hud.refresh()
+
+
+## Settings → Keys changed something: keep it and redraw the hints.
+func keys_changed() -> void:
 	_save_settings()
 	hud.refresh()
 
@@ -1146,10 +1184,18 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if ev.keycode >= KEY_1 and ev.keycode <= KEY_3:
 				hud.pick_aug_slot(ev.keycode - KEY_1)
 			return
+		# the game's actions on the keys chosen in Settings → Keys (Controls.keys)
+		var act := Controls.action_of_key(ev.keycode)
+		if act == "class":
+			hud.toggle_panel()
+			return
+		if act == "bag":
+			if hud.shop_open() and hud.shop.mode in ["bag", "relic"]:
+				hud.close_shop()
+			elif not menu_open():
+				hud.open_shop("bag")
+			return
 		match ev.keycode:
-			KEY_K:
-				hud.toggle_panel()
-				return
 			KEY_ESCAPE:
 				if hud.opts_open():
 					hud.toggle_opts()
@@ -1162,42 +1208,36 @@ func _unhandled_input(ev: InputEvent) -> void:
 					return
 				hud.close_any()
 				return
-			KEY_I:
-				if hud.shop_open() and hud.shop.mode in ["bag", "relic"]:
-					hud.close_shop()
-				elif not menu_open():
-					hud.open_shop("bag")
-				return
 		if menu_open():
 			return
+		if act != "":
+			match act:
+				"night": director.start_night()
+				"fast": toggle_fast()
+				"skill1":
+					if director.phase == "over":
+						play_again()
+					else:
+						cls.cast(0)
+				"skill2": cls.cast(1)
+				"skill3": cls.cast(2)
+				"skill4": cls.cast(3)
+				"orders":
+					if not days.mates.is_empty():
+						days.next_order()
+				"shop": shops.open_any()
+				"bomb": shops.throw_bomb()
+			return
 		match ev.keycode:
-			KEY_N:
-				director.start_night()
-			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+			KEY_PLUS, KEY_KP_ADD:
 				toggle_fast()
-			KEY_R:
-				if director.phase == "over":
-					play_again()
-				else:
-					cls.cast(0)
-			KEY_T:
-				cls.cast(1)
-			KEY_G:
-				if not days.mates.is_empty():
-					days.next_order()
-			KEY_C:
-				cls.cast(2)
-			KEY_V:
-				cls.cast(3)
 			# days.js: building is gone (no B key, no build tray)
 			KEY_ENTER, KEY_KP_ENTER:
 				if build.open and build.tool != "":
 					build.mouse_aim = false
 					build.place_at(build.front_cell())
-			KEY_F, KEY_SPACE:
+			KEY_SPACE:
 				shops.open_any()
-			KEY_X:
-				shops.throw_bomb()
 			KEY_F1:
 				_spawn_test(5)
 			KEY_M:
@@ -1631,6 +1671,69 @@ func _pad_check() -> void:
 	await foc.call("settings in game")
 	await press.call(JOY_BUTTON_START)
 	print("[pad] end menu_open=%s errors=%d" % [menu_open(), Data.errors.size()])
+	get_tree().quit()
+
+
+## --settings-test: Settings (screenshot), text size small/normal/large (the window scale), damage numbers off,
+## colour-blind mode (screenshot), Keys: skill 1 moved to Q by pressing the row and then Q, Q casts and R no longer
+## does; then every setting is put back the way it was.
+func _settings_check() -> void:
+	var keep := [text_size, dmg_nums, cb_on, Controls.keys.duplicate()]
+	var key := func(k: Key) -> void:
+		for pr in [true, false]:
+			var ev := InputEventKey.new()
+			ev.keycode = k
+			ev.physical_keycode = k
+			ev.pressed = pr
+			Input.parse_input_event(ev)
+			await get_tree().process_frame
+	await get_tree().create_timer(1.0).timeout
+	_save_runs = false
+	hud.toggle_opts()
+	await get_tree().create_timer(0.3).timeout
+	await _snap("settings")
+	for t in 3:
+		toggle_opt("text")
+		await get_tree().process_frame
+		print("[settings] text=%s scale=%.2f" % [text_size, get_tree().root.content_scale_factor])
+		if text_size == "large":
+			await get_tree().create_timer(0.2).timeout
+			await _snap("settings_large")
+	if text_size != "normal":
+		text_size = "normal"
+		_fit_zoom()
+	toggle_opt("dmgnum")
+	toggle_opt("cb")
+	print("[settings] dmg_nums=%s cb=%s" % [dmg_nums, cb_on])
+	hud.toggle_opts()
+	_spawn_test(4)
+	await get_tree().create_timer(1.5).timeout
+	await _snap("settings_cb")
+	hud.toggle_opts()
+	(hud._opt["rebind"] as Button).pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	await _snap("settings_keys")
+	(hud.keys_panel._rows["skill1"] as Button).pressed.emit()
+	await key.call(KEY_Q)
+	print("[settings] skill1 key=%s (want Q) orders=%s" % [Controls.key_name("skill1"), Controls.key_name("orders")])
+	hud.keys_panel.close()
+	hud.toggle_opts()
+	await get_tree().create_timer(0.2).timeout
+	var n0: int = cls.stt["skill"]
+	cls.acd.clear()
+	await key.call(KEY_R)
+	var n1: int = cls.stt["skill"]
+	cls.acd.clear()
+	await key.call(KEY_Q)
+	print("[settings] R casts=%d Q casts=%d hint=%s" % [n1 - n0, cls.stt["skill"] - n1, hud.hint.text.left(60)])
+	text_size = keep[0]
+	dmg_nums = keep[1]
+	cb_on = keep[2]
+	Controls.keys = keep[3]
+	Controls.load_keys({})
+	_fit_zoom()
+	_save_settings()
+	print("[settings] restored errors=%d" % Data.errors.size())
 	get_tree().quit()
 
 

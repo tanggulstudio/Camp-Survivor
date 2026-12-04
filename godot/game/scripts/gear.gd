@@ -312,7 +312,7 @@ func collect(id: String, at: Vector2) -> void:
 	game.sfx.play("rare" if e.get("rare", "") == "set" else "pickup")
 	game.fx.float_text(at + Vector2(0, -16), e.get("n", id), Color("#ffd27a"))
 	var head := Data.L3("세트 장비 획득! ", "Set gear! ", "获得套装！") if e.get("rare", "") == "set" else Data.L3("장비 획득: ", "Gear: ", "获得装备：")
-	game.toast(head + "[" + slot_name(e.get("slot", "")) + "] " + e.get("n", id) + Data.L3(" — 가방(I)에서 장착하세요", " — equip it from the bag (I)", " — 在背包 (I) 中装备"), 3.4)
+	game.toast(head + "[" + slot_name(e.get("slot", "")) + "] " + e.get("n", id) + (Data.L3(" — 가방(%s)에서 장착하세요", " — equip it from the bag (%s)", " — 在背包 (%s) 中装备") % Controls.key_name("bag")), 3.4)
 
 
 func _draw() -> void:

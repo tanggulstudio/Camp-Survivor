@@ -689,6 +689,10 @@ func _draw_sprite(im: Texture2D) -> void:
 		var bw := 52.0 if (SpriteArt.BOSS_SCALE.has(t) or fb != "") else 22.0
 		draw_rect(Rect2(-bw / 2 - 1, top - 5, bw + 2, 5), Color(0, 0, 0, 0.55))
 		draw_rect(Rect2(-bw / 2, top - 4, bw * maxf(0.0, hp / max_hp), 3), Color("#e0573f"))
+		if game.cb_on:
+			# colour-blind mode: a foe's bar is notched (a companion's stays plain)
+			for k in range(1, 4):
+				draw_rect(Rect2(-bw / 2 + bw * k / 4.0, top - 5, 1, 5), Color(0, 0, 0, 0.8))
 
 
 ## Elites: a small "Elite" tag with an icon per trait next to it (shape and colour, EnemyTraits.draw_icon), and a

@@ -67,7 +67,7 @@ func items(id: String) -> Array:
 		"shop":
 			L.append({"k": "potion", "n": Data.L3("회복 물약", "Healing Potion", "治疗药水"), "d": Data.L3("지금 체력 60% 회복", "Heal 60% HP now", "立即回复60%生命"), "g": 15 + d * 2})
 			L.append({"k": "kit", "n": Data.L3("화톳불 수리 키트", "Campfire Repair Kit", "篝火修理包"), "d": Data.L3("화톳불 30% 회복", "Heal the campfire 30%", "篝火回复30%"), "g": 40 + d * 4, "off": core.hp >= core.max_hp})
-			L.append({"k": "bomb", "n": Data.L3("폭탄 3개", "3 Bombs", "3个炸弹"), "d": Data.L3("X키로 던져요", "Throw with X", "按X投掷"), "g": 30 + d})
+			L.append({"k": "bomb", "n": Data.L3("폭탄 3개", "3 Bombs", "3个炸弹"), "d": Data.L3("%s키로 던져요", "Throw with %s", "按%s投掷") % Controls.key_name("bomb"), "g": 30 + d})
 			L.append({"k": "stone", "n": Data.L3("강화석", "Upgrade Stone", "强化石") + " ×2", "d": Data.L3("무기 강화 재료. 살 때마다 조금씩 비싸져요", "Weapon upgrade material. Price rises each time", "武器强化材料。每次购买略微涨价"), "g": price("stone", 30, 1.08)})
 		"gem":
 			var G: Dictionary = Data.get_table("gems")
@@ -240,7 +240,7 @@ func _draw() -> void:
 		if not big and c.distance_to(game.player.position) > 4.0 * T:
 			continue
 		var nm: String = shop_name(id)[0]
-		var txt := ((Data.L3("상점 버튼 · ", "Shop button · ", "商店按钮 · ") if Controls.touch_mode else "F · ") + nm) if big else nm
+		var txt := ((Data.L3("상점 버튼 · ", "Shop button · ", "商店按钮 · ") if Controls.touch_mode else Controls.key_name("shop") + " · ") + nm) if big else nm
 		var fs := 13 if big else 10
 		var y := top - 8.0 if big else top
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

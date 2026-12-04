@@ -39,6 +39,18 @@ const GLYPH := {
 	JOY_BUTTON_DPAD_DOWN: "dpad_down", JOY_BUTTON_DPAD_LEFT: "dpad_left", JOY_BUTTON_DPAD_RIGHT: "dpad_right",
 	JOY_BUTTON_START: "start", JOY_BUTTON_BACK: "select",
 }
+## PC keys of the game's actions, changeable in Settings → Keys (kept in settings.cfg [keys]). Movement also keeps
+## the arrow keys; Esc, Enter, F1, F2, F11 stay fixed. main.gd asks action_of_key() for every key press.
+const ACTIONS := ["move_up", "move_left", "move_down", "move_right", "skill1", "skill2", "skill3", "skill4", "shop", "bomb",
+	"bag", "class", "night", "orders", "fast"]
+const DEF_KEYS := {
+	"move_up": KEY_W, "move_left": KEY_A, "move_down": KEY_S, "move_right": KEY_D,
+	"skill1": KEY_R, "skill2": KEY_T, "skill3": KEY_C, "skill4": KEY_V, "shop": KEY_F, "bomb": KEY_X,
+	"bag": KEY_I, "class": KEY_K, "night": KEY_N, "orders": KEY_G, "fast": KEY_EQUAL,
+}
+const FIXED := [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_F1, KEY_F2, KEY_F11, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
+var keys := DEF_KEYS.duplicate()
+
 ## True while the pad was the last thing used: hints show pad pictures instead of keyboard letters.
 var pad_mode := false
 static var _glyphs := {}
@@ -77,6 +89,90 @@ func _ready() -> void:
 			var b := InputEventJoypadButton.new()
 			b.button_index = PAD_DPAD[a]
 			InputMap.action_add_event(a, b)
+
+
+static func action_name(a: String) -> String:
+	match a:
+		"move_up": return Data.L3("위로 이동", "Move up", "向上移动")
+		"move_left": return Data.L3("왼쪽으로 이동", "Move left", "向左移动")
+		"move_down": return Data.L3("아래로 이동", "Move down", "向下移动")
+		"move_right": return Data.L3("오른쪽으로 이동", "Move right", "向右移动")
+		"skill1": return Data.L3("스킬 1", "Skill 1", "技能1")
+		"skill2": return Data.L3("스킬 2", "Skill 2", "技能2")
+		"skill3": return Data.L3("스킬 3", "Skill 3", "技能3")
+		"skill4": return Data.L3("스킬 4", "Skill 4", "技能4")
+		"shop": return Data.L3("상점·말 걸기", "Shop · talk", "商店·交谈")
+		"bomb": return Data.L3("폭탄", "Bomb", "炸弹")
+		"bag": return Data.L3("가방", "Bag", "背包")
+		"class": return Data.L3("직업 창", "Class panel", "职业面板")
+		"night": return Data.L3("밤 부르기", "Call night", "呼唤夜晚")
+		"orders": return Data.L3("동료 명령", "Companion orders", "同伴指令")
+		"fast": return Data.L3("밤 2배속", "Night 2×", "夜晚2倍速")
+	return a
+
+
+## The key of an action as shown in hints ("K", "Equal" → "=").
+func key_name(a: String) -> String:
+	var k: int = keys.get(a, 0)
+	match k:
+		KEY_EQUAL: return "="
+		KEY_MINUS: return "-"
+		KEY_SPACE: return Data.L3("스페이스", "Space", "空格")
+		KEY_TAB: return "Tab"
+		KEY_SHIFT: return "Shift"
+		KEY_CTRL: return "Ctrl"
+	return OS.get_keycode_string(k) if k != 0 else "?"
+
+
+## Which action a pressed key stands for ("" for none).
+func action_of_key(k: int) -> String:
+	for a in keys:
+		if keys[a] == k:
+			return a
+	return ""
+
+
+## Binds a key to an action. A key another action had swaps over to it. False for a fixed key.
+func set_key(a: String, k: int) -> bool:
+	if k in FIXED or not keys.has(a):
+		return false
+	var other := action_of_key(k)
+	if other != "" and other != a:
+		keys[other] = keys[a]
+	keys[a] = k
+	_apply_move_keys()
+	return true
+
+
+func reset_keys() -> void:
+	keys = DEF_KEYS.duplicate()
+	_apply_move_keys()
+
+
+func load_keys(d: Dictionary) -> void:
+	for a in d:
+		if keys.has(a) and int(d[a]) > 0 and not int(d[a]) in FIXED:
+			keys[a] = int(d[a])
+	_apply_move_keys()
+
+
+## The move actions: the chosen key plus the arrow key (the pad's stick and D-pad stay).
+func _apply_move_keys() -> void:
+	var arrow := {"move_up": KEY_UP, "move_down": KEY_DOWN, "move_left": KEY_LEFT, "move_right": KEY_RIGHT}
+	for a in arrow:
+		if not InputMap.has_action(a):
+			continue
+		for e in InputMap.action_get_events(a):
+			if e is InputEventKey:
+				InputMap.action_erase_event(a, e)
+		for k in [keys[a], arrow[a]]:
+			var e := InputEventKey.new()
+			# the default WASD by position (AZERTY keyboards get ZQSD); a chosen key by its letter
+			if k == DEF_KEYS[a] or k == arrow[a]:
+				e.physical_keycode = k
+			else:
+				e.keycode = k
+			InputMap.action_add_event(a, e)
 
 
 ## A Steam Deck (Steam sets SteamDeck=1 there): the pad is the main input and the screen is small (1280 × 800, 7").
