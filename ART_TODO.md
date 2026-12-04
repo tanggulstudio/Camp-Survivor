@@ -1,7 +1,7 @@
 # 필요한 그림 목록 (ART_TODO)
 
 > 2026-12-04: 유물 20개, 떠돌이 상인, 유성 돌 그림을 넣었어요(Gemini). 모두 게임에 연결했어요(유물은 메뉴와 땅에 떨어진 구슬, 상인은 걸을 때 수레가 흔들림, 유성 돌은 푸른빛이 깜빡임).
-> 2026-12-04: 공격 효과 16개(`assets/fx/attack/`)를 직업별로 연결했어요. 근접 베기는 slash_white(광전사는 slash_red), 세 번째 근접 공격은 ground_crack, 짐승은 claw, 음유시인은 notes, 마법 손끝은 spark, 치명타는 crit_burst예요. 투사체는 궁수 arrow, 암살자 dagger, 그림자 추적자 shadow_dagger, 상인·금화 수집가 coin, 빙결사 ice_shard, 불씨 fireball, 성직자 holy_orb를 쓰고, 광전사 회오리 때는 axe가 날아가요. slash_blue는 아직 쓰는 곳이 없어요.
+> 2026-12-04: 공격 효과 16개(`assets/fx/attack/`)를 직업별로 연결했어요. 근접 베기는 slash_white(광전사는 slash_red), 세 번째 근접 공격은 ground_crack, 짐승은 claw, 음유시인은 notes, 마법 손끝은 spark, 치명타는 crit_burst예요. 투사체는 궁수 arrow, 암살자 dagger, 그림자 추적자 shadow_dagger, 상인·금화 수집가 coin, 빙결사 ice_shard, 불씨 fireball, 성직자 holy_orb를 쓰고, 광전사 회오리 때는 axe가 날아가요. slash_blue는 빙결사 서리 폭발·뇌술사 과부하(주위를 쓸어 내는 파란 베기)와 전사 3차 궁극기 심판(1.8배로 앞으로 뻗는 검기)에만 써요.
 
 지금은 임시 그림(색 동그라미 + 글자, 또는 도형)으로 대신하고 있어요. 그림을 만들면 아래 경로에 넣으면 게임이 자동으로 씁니다.
 새 그림은 출처(만든 도구)를 `terms.html`·`STEAM.md`에 적어 주세요.

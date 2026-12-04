@@ -106,6 +106,11 @@ func arc(at: Vector2, a: float, r: float, look: String, life := 0.18) -> void:
 	_add({"k": "arc", "p": at, "a": a, "r": r, "look": look, "life": life})
 
 
+## A sword wave: the slash picture flies forward len px along a, big (sz = width), fading at the end.
+func wave(at: Vector2, a: float, len: float, look: String, sz: float, life := 0.45) -> void:
+	_add({"k": "wave", "p": at, "a": a, "len": len, "look": look, "sz": sz, "life": life})
+
+
 ## A picture that pops on a spot, grows a little and fades (spark, crit_burst, ground_crack, claw, notes …).
 func pop(at: Vector2, look: String, sz: float, life: float, a := 0.0) -> void:
 	if _count("pop") > 40:
@@ -308,6 +313,25 @@ func _draw() -> void:
 					var c := Color("#ff5a4a") if f["look"] == "slash_red" else Color("#9fe8ff") if f["look"] == "slash_blue" else Color(1, 1, 0.9)
 					var a0: float = a - 1.6
 					draw_arc(f["p"], f["r"], a0, a0 + 3.2 * e, 16, Color(c, 0.9 * al), 6.0 * (1.0 - k) + 2.0)
+			"wave":
+				var a: float = f["a"]
+				var left := cos(a) < 0.0
+				var t := atk_tex(f["look"])
+				var e := 1.0 - pow(1.0 - k, 2.0)
+				var al := 1.0 - maxf(0.0, (k - 0.6) / 0.4)
+				var at: Vector2 = f["p"] + Vector2.from_angle(a) * f["len"] * e
+				if t != null:
+					var w: float = f["sz"]
+					var h := w * t.get_height() / t.get_width()
+					# the bright head leads: turned to the flight, mirrored when it flies left
+					if left:
+						draw_set_transform(at, a - PI, Vector2(-1.0, 1.0))
+					else:
+						draw_set_transform(at, a, Vector2.ONE)
+					draw_texture_rect(t, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1.4, 1.4, 1.4, al))
+					draw_set_transform(Vector2.ZERO)
+				else:
+					draw_arc(at, f["sz"] * 0.4, a - 1.2, a + 1.2, 16, Color(0.6, 0.85, 1.0, al), 6.0)
 			"pop":
 				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.4), 3.0)
 				var al := 1.0 - maxf(0.0, (k - 0.35) / 0.65)

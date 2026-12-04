@@ -634,6 +634,9 @@ func _cast(sk: String, p: Player):
 			zones.append({"k": "storm", "x": c, "r": 2.6 * T, "t": 0.0, "life": 2.0, "tick": 0.0, "dm": pa * 1.6})
 			game.fx.ring(c, 2.6 * T, Color("#9fd8ff"), 2.0, true)
 		"overload":
+			# blue sweeps clear the ground round the caster
+			for k in 3:
+				game.fx.arc(pos + Vector2(0, -8), p.face + k * TAU / 3.0, 1.6 * T, "slash_blue", 0.3)
 			zones.append({"k": "zap", "follow": true, "x": pos, "r": 3.5 * T, "t": 0.0, "life": 6.0, "tick": 0.0, "dm": pa * 1.1})
 		"inferno":
 			zones.append({"k": "fire", "follow": true, "x": pos, "r": 2.8 * T, "t": 0.0, "life": 5.0, "tick": 0.0, "dm": pa * 0.9})
@@ -663,6 +666,8 @@ func _cast(sk: String, p: Player):
 			bf["guard"] = 6.0
 		"judgment":
 			aoe(pos, 5.0 * T, pa * 6.0, {"stun": 2.0, "col": "#fff2a0"})
+			# a big blue sword wave (1.8× a slash) runs forward from the blade
+			game.fx.wave(pos + Vector2(0, -12), p.face, 5.0 * T, "slash_blue", 30.0 * 2.0 * 1.8, 0.5)
 			for k in 6:
 				var q := pos + Vector2.from_angle(k / 6.0 * TAU) * 3.0 * T
 				game.fx.line(PackedVector2Array([q + Vector2(0, -240), q]), 0.4, true)
@@ -815,6 +820,9 @@ func _cast(sk: String, p: Player):
 			bf["guard"] = 6.0
 		"frostnova":
 			aoe(pos, 3.5 * T, pa * 2.0, {"stun": 1.0, "slow": 4.0, "col": "#bfe8ff"})
+			# four blue sweeps all round, sweeping the close foes away
+			for k in 4:
+				game.fx.arc(pos + Vector2(0, -8), p.face + k * PI / 2.0, 1.6 * T, "slash_blue", 0.3)
 		"chainbolt":
 			var at := pos + Vector2(0, -10)
 			var dm := pa * 2.5

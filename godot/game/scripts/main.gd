@@ -148,6 +148,7 @@ var _mates_test := false
 var _story_test := false
 var _tidy_test := false
 var _strike_test := false
+var _blue_test := false
 var _dir_test := false
 var daily_t0 := 0               # Today's Challenge: when the try started (ticks)
 var _zoo := false
@@ -392,6 +393,8 @@ func _start(c: String) -> void:
 		_tidy_check()
 	if _strike_test:
 		_strike_check()
+	if _blue_test:
+		_blue_check()
 	if _dir_test:
 		_dir_check()
 	if _panel_test:
@@ -565,6 +568,10 @@ func _parse_args() -> void:
 			_dir_test = true
 			if _class_arg == "":
 				_class_arg = "berserker"
+		elif a == "--blue-test":
+			_blue_test = true
+			if _class_arg == "":
+				_class_arg = "warrior"
 		elif a == "--strike-test":
 			_strike_test = true
 			if _class_arg == "":
@@ -2310,6 +2317,29 @@ func _strike_check() -> void:
 	days.mate_add("war")
 	await get_tree().create_timer(1.5).timeout
 	print("[strike] errors=%d" % Data.errors.size())
+	get_tree().quit()
+
+
+## --blue-test: the class's blue-slash skill (frost nova, overload, judgment) cast to the right and to the left,
+## screenshots just after the cast and a moment later.
+func _blue_check() -> void:
+	await get_tree().create_timer(0.6).timeout
+	player.max_hp = 99999.0
+	player.hp = 99999.0
+	player.lvl = 10
+	cls.tier = 3
+	for side in [0.0, PI]:
+		for n in 4:
+			if cls.skill_id(n) in ["frostnova", "overload", "judgment"]:
+				player.face = side
+				cls.acd.clear()
+				cls.cast(n)
+				await get_tree().create_timer(0.1).timeout
+				await _snap("blue_%s_%s_a" % [cls.skill_id(n), "R" if side == 0.0 else "L"])
+				await get_tree().create_timer(0.18).timeout
+				await _snap("blue_%s_%s_b" % [cls.skill_id(n), "R" if side == 0.0 else "L"])
+				await get_tree().create_timer(0.6).timeout
+	print("[blue] errors=%d" % Data.errors.size())
 	get_tree().quit()
 
 
