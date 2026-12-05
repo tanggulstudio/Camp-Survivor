@@ -218,10 +218,10 @@ func render() -> void:
 	_h3(L.call("패시브", "Passives", "被动") + " · Lv %d" % cs.tier)
 	var punlock := [L.call("Lv 1", "Lv 1", "Lv 1"), L.call("Lv 3에 해금", "Unlocks at Lv 3", "Lv 3 解锁"),
 		L.call("2차 전직 때 해금", "Unlocks at 2nd promotion", "第二次转职解锁"), L.call("3차 전직 때 해금", "Unlocks at 3rd promotion", "第三次转职解锁")]
-	for i in 4:
+	for i in (Data.get_table("passives").get(cs.cls, []) as Array).size():
 		var o := cs.pas_open(i)
 		_label("P%d  %s%s — %s" % [i + 1, cs.pas_text(i), cs.pas_next(i) if o else "",
-			L.call("전직하면 더 강해져요", "Grows with each promotion", "转职后更强") if o else punlock[i]], 13, INK if o else Color(DIM, 0.7))
+			(L.call("처음부터", "From the start", "初始拥有") if i >= 4 else L.call("전직하면 더 강해져요", "Grows with each promotion", "转职后更强")) if o else punlock[i]], 13, INK if o else Color(DIM, 0.7))
 	# promotion
 	_h3(L.call("전직", "Promotion", "转职"))
 	var pn = cs.promo_need()

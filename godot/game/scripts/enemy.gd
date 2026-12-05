@@ -243,7 +243,7 @@ func step(dt: float) -> void:
 	var dmg := float(st.get("dmg", 5))
 	var bdmg := float(st.get("bdmg", 5))
 	var ecd := float(st.get("cd", 1))
-	var dp := 1e9 if p.dead > 0.0 else position.distance_to(p.position)
+	var dp := 1e9 if p.unseen() else position.distance_to(p.position)
 	var kp := core.position
 
 	if t == "bat":
@@ -356,7 +356,7 @@ func step(dt: float) -> void:
 func _wild_ai(dt: float, slow_f: float) -> void:
 	var p: Player = game.net.target_for(position)
 	var T := WorldMap.T
-	var dp := 1e9 if p.dead > 0.0 else position.distance_to(p.position)
+	var dp := 1e9 if p.unseen() else position.distance_to(p.position)
 	var ag := 40.0 if arena else float(st.get("aggro", 0))
 	var ls := 99.0 if arena else 1.0
 	# imps and wisps keep their distance and shoot

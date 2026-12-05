@@ -829,6 +829,8 @@ func refresh() -> void:
 					b.text = b.text.substr(Controls.key_name("shop").length() + 3)
 				b.icon = Controls.action_glyph(pa)
 				b.add_theme_constant_override("icon_max_width", 22)
+				if b == night_btn:
+					b.text += Data.L3(" (꾹)", " (hold)", "（长按）")
 			elif b != risk_btn:
 				b.icon = null
 			b.custom_minimum_size = Vector2(64, 44) if Controls.touch_mode else Vector2.ZERO
@@ -879,7 +881,7 @@ func refresh() -> void:
 			G.call("shop") + " " + Data.L3("상점", "Shop", "商店"),
 			G.call("skill1") + G.call("skill2") + G.call("skill3") + G.call("skill4") + " " + Data.L3("스킬", "Skills", "技能"),
 			G.call("bomb") + " " + Data.L3("폭탄", "Bomb", "炸弹"),
-			G.call("night") + " " + Data.L3("밤 부르기", "Call night", "呼唤夜晚"),
+			G.call("night") + " " + Data.L3("꾹 눌러 밤 부르기", "hold: call night", "长按：呼唤夜晚"),
 			G.call("bag") + " " + Data.L3("가방", "Bag", "背包"),
 			G.call("class") + " " + Data.L3("직업", "Class", "职业"),
 			G.call("orders") + " " + Data.L3("동료 명령", "Orders", "同伴指令"),

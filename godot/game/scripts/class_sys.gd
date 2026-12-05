@@ -49,6 +49,7 @@ var tier := 1
 var wt := 0                   # index in the weapon line
 var wid := ""                 # current class weapon id
 var enh := {}                 # weapon id -> upgrade level
+var sure_crit := false        # assassin shroud: the next hit crits
 var bf := {}                  # buff -> seconds left
 var form := {}                # {k, t} while transformed
 var zones: Array[Dictionary] = []
@@ -142,8 +143,9 @@ func pick(c: String) -> void:
 
 # ---------- passives ----------
 
+## P1–P4 open with level and promotions; extra ones (P5+, BALANCE.md 2026-12-05 early help) are open from the start.
 func pas_open(i: int) -> bool:
-	return i == 0 or (i == 1 and game.player.lvl >= 3) or (i == 2 and tier >= 2) or (i == 3 and tier >= 3)
+	return i >= 4 or i == 0 or (i == 1 and game.player.lvl >= 3) or (i == 2 and tier >= 2) or (i == 3 and tier >= 3)
 
 
 func pv(k: String) -> float:
@@ -172,6 +174,8 @@ func pv(k: String) -> float:
 func pas_text(i: int) -> String:
 	var P: Array = Data.get_table("passives")[cls][i]
 	var t := maxi(tier, 2 if i == 2 else 3 if i == 3 else 1)
+	if i >= 4:
+		t = tier
 	return pk_text(P[0], P[1][t - 1])
 
 
@@ -213,6 +217,9 @@ static func pk_text(k: String, v: float) -> String:
 		"summ": return L("소환수 피해 +%s%%" % p, "Summon damage +%s%%" % p, "召唤物伤害+%s%%" % p)
 		"fam": return L("따라다니는 정령 +%s" % n, "Familiars +%s" % n, "随身灵体+%s" % n)
 		"cdr": return L("재사용 대기 -%s%%" % p, "Cooldowns −%s%%" % p, "冷却-%s%%" % p)
+		"dodge": return L("회피: %s%% 확률로 공격을 피해요" % n, "Dodge %s%% of blows" % n, "闪避：%s%%概率躲开攻击" % n)
+		"shroud": return L("처치하면 %s초 은신(적이 노리지 않음), 다음 공격 치명타" % n, "A kill hides you %ss (foes ignore you); the next hit crits" % n, "击杀后隐身%s秒（敌人不攻击），下一击必定暴击" % n)
+		"song": return L("연주: 공격 범위 안의 나와 동료가 초당 최대 체력 %s%% 회복" % p1, "Song: you and companions in your attack range heal %s%% max HP/s" % p1, "演奏：攻击范围内的自己和同伴每秒回复%s%%最大生命" % p1)
 		"gold": return L("처치 금화 +%s%%" % p, "Kill gold +%s%%" % p, "击杀金币+%s%%" % p)
 		"interest": return L("이자 한도 ×%s" % n, "Interest cap ×%s" % n, "利息上限×%s" % n)
 		"greed": return L("금화 400G마다 공격력 +100%% (최대 +%s%%)" % p, "+100%% ATK per 400G held (max +%s%%)" % p, "每持有400G攻击+100%%（最多+%s%%）" % p)
@@ -313,7 +320,10 @@ func on_hit(e: Enemy, dm: float) -> void:
 	var p: Player = game.player
 	var h := 0.0
 	var cr := pv("crit")
-	if cr > 0.0 and not e.dead and randf() * 100.0 < cr:
+	# assassin: the first blow out of the shroud is always a crit
+	var sure := sure_crit
+	sure_crit = false
+	if (sure or cr > 0.0) and not e.dead and (sure or randf() * 100.0 < cr):
 		stt["crit"] += 1
 		e.hit(dm)
 		# a crit freezes the action for a blink (2–3 frames)
@@ -912,6 +922,11 @@ func tick(dt: float) -> void:
 	var rg := pv("regen")
 	if rg > 0.0 and p.dead <= 0.0:
 		p.hp = minf(p.pmax(), p.hp + p.pmax() * rg * dt)
+	# bard: everyone inside the song (the hero's attack range) heals a share of their max HP each second
+	var sg := pv("song")
+	if sg > 0.0 and p.dead <= 0.0:
+		p.hp = minf(p.pmax(), p.hp + p.pmax() * sg * dt)
+		game.days.heal_near(p.position, song_range(), sg * dt)
 	if in_form():
 		form["t"] -= dt
 		if p.dead <= 0.0:
@@ -1035,10 +1050,22 @@ func clear_zones() -> void:
 
 ## classes.js killEnemy wrapper: stats, the kill-gold passive / Open the Vault, souls, stones, the beast piece.
 ## gained = gold the base kill already paid (kill gold + drops).
+## The bard's song reaches as far as the hero's attacks.
+func song_range() -> float:
+	return Rules.attack_range_tiles(weapon_cls()) * WorldMap.T
+
+
 func on_kill(e: Enemy, gained: int) -> void:
 	if cls == "":
 		return
 	stt["k"][e.t] = stt["k"].get(e.t, 0) + 1
+	# assassin: a kill hides the hero for a moment; the next blow is a sure crit
+	var sh := pv("shroud")
+	if sh > 0.0 and game.player.dead <= 0.0:
+		if game.player.hide_t <= 0.0:
+			game.fx.smoke(game.player.position, 3)
+		game.player.hide_t = maxf(game.player.hide_t, sh)
+		sure_crit = true
 	if e.night_boss:
 		stt["boss"] += 1
 	var gm := (1.0 + pv("gold")) * (3.0 if buf("gold") else 1.0)

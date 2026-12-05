@@ -162,6 +162,12 @@ var _photo_tip: Label
 var _photo_tip_t := 0.0
 var _photo_drag := false
 var _photo_test := false        # --photo-test
+## Pad: holding Y calls the night (so it is not pressed by mistake); RT is skill 2.
+const NIGHT_HOLD := 0.5
+var _y_hold := -1.0             # seconds Y has been held (-1: not held)
+var _y_dev := 0
+var _rt_down := false
+var _perks_test := false        # --perks-test --class=assassin|bard: the early-help passives work
 var _netwarn_test := false      # --net-warn-test (with --host or --join): warnings on a friend's screen
 var _l10n_test := false        # --l10n-test: every menu in en / zh / ko, text that runs out of its button
 var _settings_test := false    # --settings-test: text size, damage numbers, colour-blind mode, key change
@@ -480,6 +486,8 @@ func _start(c: String) -> void:
 		_photo_check()
 	if _netwarn_test:
 		_netwarn_check()
+	if _perks_test:
+		_perks_check()
 	if _strike_test:
 		_strike_check()
 	if _blue_test:
@@ -696,6 +704,8 @@ func _parse_args() -> void:
 			_strike_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
+		elif a == "--perks-test":
+			_perks_test = true
 		elif a == "--net-warn-test":
 			_netwarn_test = true
 		elif a == "--photo-test":
@@ -834,6 +844,7 @@ func _process(dt: float) -> void:
 	if photo:
 		_photo_step(dt)
 		return
+	_pad_night_step(dt)
 	# rounds.js hitStop: a heavy kill freezes the action for a blink
 	var real_dt := dt / maxf(0.01, Engine.time_scale)
 	_hstop -= real_dt
@@ -1319,6 +1330,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_touch0.erase(ev.index)
 			if build.open and build.tool != "" and not menu_open() and ev.position.distance_to(t0[0]) < 14.0 					and Time.get_ticks_msec() - int(t0[1]) < 400:
 				build.tap(world.cell_of(get_canvas_transform().affine_inverse() * ev.position))
+	elif ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_TRIGGER_RIGHT:
+		# RT: skill 2 (a trigger is an axis: once each time it is pulled past half way)
+		if ev.axis_value > 0.6 and not _rt_down:
+			_rt_down = true
+			if not (hud.pick_open() or menu_open() or hud.opts_open() or hud.title.visible):
+				cls.cast(1)
+		elif ev.axis_value < 0.3:
+			_rt_down = false
 	elif ev is InputEventJoypadButton and ev.pressed:
 		var b: int = ev.button_index
 		var in_menu := hud.pick_open() or menu_open() or hud.opts_open() or hud.title.visible
@@ -1342,11 +1361,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 				hud.toggle_panel()
 			JOY_BUTTON_DPAD_DOWN:
 				hud.open_shop("bag")
-			# 2026-12-05: night speed on D-pad up, call night on L3 (swapped)
+			# 2026-12-05: night speed on D-pad up; call night is a 0.5 s hold of Y (_pad_night_step)
 			JOY_BUTTON_DPAD_UP:
 				toggle_fast()
-			JOY_BUTTON_LEFT_STICK:
-				director.start_night()
+			JOY_BUTTON_Y:
+				_y_hold = 0.0
+				_y_dev = ev.device
 			JOY_BUTTON_A:
 				if build.open and build.tool != "":
 					build.mouse_aim = false
@@ -1357,8 +1377,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 				shops.throw_bomb()
 			JOY_BUTTON_X:
 				cls.cast(0)
-			JOY_BUTTON_Y:
-				cls.cast(1)
 			JOY_BUTTON_LEFT_SHOULDER:
 				cls.cast(2)
 			JOY_BUTTON_RIGHT_STICK:
@@ -1733,6 +1751,42 @@ func _pad_check() -> void:
 	get_tree().quit()
 
 
+## --perks-test: assassin — dodges out of 400 blows, a kill hides the hero and makes the next hit a crit, a
+## goblin next to the hidden hero does not go for it; bard — ricochet count, the song heals the hero.
+func _perks_check() -> void:
+	_save_runs = false
+	await get_tree().create_timer(0.8).timeout
+	var T := WorldMap.T
+	if cls.cls == "assassin":
+		var miss := 0
+		for k in 400:
+			var h0 := player.hp
+			player.hp = player.pmax()
+			h0 = player.hp
+			player.hurt(1.0)
+			if player.hp == h0:
+				miss += 1
+		player.hp = player.pmax()
+		var a := make_enemy("goblin", player.position + Vector2(T * 3, 0))
+		a.hit(1e9)
+		cls.on_kill(a, 0)
+		var hid := player.hide_t
+		var sure := cls.sure_crit
+		var g := make_enemy("goblin", player.position + Vector2(T * 1.2, 0))
+		var hp0 := player.hp
+		var c0: int = cls.stt["crit"]
+		await get_tree().create_timer(0.6).timeout
+		print("[perks] assassin dodge=%d/400 hide=%.1f sure=%s hurt_while_hidden=%.0f crit_after=%d" % [miss, hid, sure, hp0 - player.hp, cls.stt["crit"] - c0])
+		g.queue_free()
+	else:
+		player.hp = player.pmax() * 0.5
+		var h0 := player.hp
+		await get_tree().create_timer(1.0).timeout
+		print("[perks] bard bounce=%d song=%.3f healed=%.1f%% in ~1s range=%.0f" % [int(cls.pv("bounce")), cls.pv("song"), (player.hp - h0) / player.pmax() * 100.0, cls.song_range()])
+	print("[perks] errors=%d" % Data.errors.size())
+	get_tree().quit()
+
+
 ## --net-warn-test: the host waits for a friend, then puts next to the friend an elite with a shield and two
 ## traits, a Goblin Chief that warns a slam and a cone at the friend, a curse circle and a poison puddle. The friend
 ## counts what shows up on its own screen (trait icons, boss warnings, ground warnings) and the damage it takes.
@@ -1785,6 +1839,27 @@ func _netwarn_check() -> void:
 		print("[netwarn] friend boss_warnings=%d ground_warnings=%d traits=%s shield=%.0f hp %.0f -> %.0f chill=%.1f errors=%d" % [
 			tel_max, hz_max, traits, shield, hp0, player.hp, chill_max, Data.errors.size()])
 		get_tree().quit()
+
+
+## Y held for NIGHT_HOLD seconds calls the night; let go sooner and a short note says to hold it.
+func _pad_night_step(dt: float) -> void:
+	if _y_hold < 0.0:
+		return
+	if not Input.is_joy_button_pressed(_y_dev, JOY_BUTTON_Y):
+		if _y_hold < NIGHT_HOLD and director.phase == "day":
+			toast(Data.L3("밤을 부르려면 Y를 꾹 누르세요", "Hold Y to call the night", "按住 Y 呼唤夜晚"), 1.4)
+		_y_hold = -1.0
+		return
+	_y_hold += dt / maxf(0.01, Engine.time_scale)
+	if _y_hold >= NIGHT_HOLD:
+		_y_hold = -1.0
+		if not menu_open():
+			director.start_night()
+
+
+## How far the Y hold is (0..1) for the HUD's call-night button, -1 when not held.
+func night_hold_frac() -> float:
+	return -1.0 if _y_hold < 0.0 else clampf(_y_hold / NIGHT_HOLD, 0.0, 1.0)
 
 
 # ---------- photo mode ----------

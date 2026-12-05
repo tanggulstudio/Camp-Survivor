@@ -28,16 +28,19 @@ const PAD_DPAD := {
 ## The pad buttons of the game's actions (main.gd _unhandled_input), and the picture shown for each in the hints
 ## (assets/ui/pad/<name>.png, tools/make_pad_glyphs.py). In menus: A chooses, B goes back, the D-pad / left stick
 ## moves the focus, Menu opens or closes Settings.
+## Triggers are axes, not buttons: they get numbers of their own here (main.gd reads JOY_AXIS_TRIGGER_*).
+const PAD_RT := 100
+## 2026-12-05: call night is on Y and only after holding it 0.5 s (main.gd NIGHT_HOLD); skill 2 moved to RT.
 const PAD := {
-	"skill1": JOY_BUTTON_X, "skill2": JOY_BUTTON_Y, "skill3": JOY_BUTTON_LEFT_SHOULDER, "skill4": JOY_BUTTON_RIGHT_STICK,
-	"shop": JOY_BUTTON_A, "bomb": JOY_BUTTON_B, "night": JOY_BUTTON_LEFT_STICK, "bag": JOY_BUTTON_DPAD_DOWN,
+	"skill1": JOY_BUTTON_X, "skill2": PAD_RT, "skill3": JOY_BUTTON_LEFT_SHOULDER, "skill4": JOY_BUTTON_RIGHT_STICK,
+	"shop": JOY_BUTTON_A, "bomb": JOY_BUTTON_B, "night": JOY_BUTTON_Y, "bag": JOY_BUTTON_DPAD_DOWN,
 	"class": JOY_BUTTON_BACK, "orders": JOY_BUTTON_RIGHT_SHOULDER, "settings": JOY_BUTTON_START, "fast": JOY_BUTTON_DPAD_UP,
 }
 const GLYPH := {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y", JOY_BUTTON_LEFT_SHOULDER: "lb",
 	JOY_BUTTON_RIGHT_SHOULDER: "rb", JOY_BUTTON_LEFT_STICK: "ls", JOY_BUTTON_RIGHT_STICK: "rs", JOY_BUTTON_DPAD_UP: "dpad_up",
 	JOY_BUTTON_DPAD_DOWN: "dpad_down", JOY_BUTTON_DPAD_LEFT: "dpad_left", JOY_BUTTON_DPAD_RIGHT: "dpad_right",
-	JOY_BUTTON_START: "start", JOY_BUTTON_BACK: "select",
+	JOY_BUTTON_START: "start", JOY_BUTTON_BACK: "select", PAD_RT: "rt",
 }
 ## PC keys of the game's actions, changeable in Settings → Keys (kept in settings.cfg [keys]). Movement also keeps
 ## the arrow keys; Esc, Enter, F1, F2, F11 stay fixed. main.gd asks action_of_key() for every key press.

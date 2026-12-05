@@ -33,6 +33,7 @@ var cls := "warrior"          # class id (classes.json); stage 3 sets it from th
 var tier := 1                 # promotion tier 1–3 → which picture
 var dir := 1                  # 1 faces right, -1 faces left
 var hurt_t := 0.0             # white flash after a hit
+var hide_t := 0.0             # assassin "shroud": monsters don't go for this hero while > 0 (class_sys on_kill)
 var chill := 0.0              # frozen by a snowfield yeti or a curse: 40 % slower while > 0
 var wind_day := -1            # Ember Altar "Second Wind": the round it was used
 var _now := 0.0               # ms clock for the walk bob, like the web's performance.now()
@@ -46,7 +47,14 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
+## Monsters leave this hero alone: down, or hidden by the assassin's shroud.
+func unseen() -> bool:
+	return dead > 0.0 or hide_t > 0.0
+
+
 func step(dt: float, phase: String) -> void:
+	hide_t = maxf(0.0, hide_t - dt)
+	modulate.a = 0.45 if hide_t > 0.0 else 1.0
 	if dead > 0.0:
 		dead -= dt
 		_dead_t += dt
@@ -287,6 +295,11 @@ func attack_power() -> float:
 ## net.js hurtPlayer. Defense has no wood or stone to lose, so falling only costs time.
 func hurt(d: float) -> void:
 	if dead > 0.0:
+		return
+	# assassin: a chance to dodge the blow entirely
+	var dg: float = game.cls.pv("dodge")
+	if dg > 0.0 and randf() * 100.0 < dg:
+		game.fx.float_text(position + Vector2(0, -18), Data.L3("회피", "Dodge", "闪避"), Color("#c8d0ff"))
 		return
 	hurt_t = 0.14
 	d *= game.cls.hurt_mul() * game.days.hurt_mul()

@@ -63,7 +63,7 @@ func tick(dt: float) -> void:
 		if s["cd"] > 0.0:
 			continue
 		var p: Node2D = game.net.target_for(e.position)
-		if p.dead > 0.0 or p.position.distance_to(e.position) > (7.0 if raid else 6.0) * T:
+		if p.unseen() or p.position.distance_to(e.position) > (7.0 if raid else 6.0) * T:
 			continue
 		var pats: Array = PAT[k].duplicate()
 		if s["ph2"]:

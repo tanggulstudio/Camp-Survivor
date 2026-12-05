@@ -78,7 +78,7 @@ static func step(e: Enemy, dt: float) -> bool:
 	var g: Node = e.game
 	var p: Player = g.net.target_for(e.position)
 	var T := WorldMap.T
-	var dp := 1e9 if p.dead > 0.0 else e.position.distance_to(p.position)
+	var dp := 1e9 if p.unseen() else e.position.distance_to(p.position)
 	var hz: Hazards = g.hazards
 	var dmg := float(e.st.get("dmg", 5)) * e.m
 	if e.traits.has("shield") and e.shield <= 0.0 and e.shield_max > 0.0 and not e.shield_back:

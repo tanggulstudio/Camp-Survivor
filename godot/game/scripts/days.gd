@@ -464,7 +464,8 @@ func _mates_tick(dt: float) -> void:
 		var leash: float
 		if order == "fire":
 			home = _post(m)
-			leash = 6.5 * T
+			# BALANCE.md 2026-12-05: 6.5 tiles left the bot losing more often than "follow"; they go out as far now
+			leash = 9.0 * T
 		elif order == "hold" and hold_at != Vector2.INF:
 			home = hold_at + Vector2.from_angle(float(m["i"]) * TAU / maxf(1.0, M.size())) * 30.0
 			leash = 5.0 * T
@@ -1132,6 +1133,13 @@ func _set_order(o: String) -> void:
 	hold_at = Vector2.INF
 	if not M.is_empty():
 		game.toast_later(order_line(), 0.6, 1.8)
+
+
+## The bard's song: companions standing within r of `at` heal a share (frac) of their max HP.
+func heal_near(at: Vector2, r: float, frac: float) -> void:
+	for m in M:
+		if m["down"] <= 0.0 and m["hp"] < m["max"] and (m["pos"] as Vector2).distance_to(at) < r:
+			m["hp"] = minf(m["max"], m["hp"] + m["max"] * frac)
 
 
 static func order_name(o: String) -> String:
