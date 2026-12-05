@@ -29,6 +29,7 @@
 - 동료 명령 자동: 낮에는 "따라오기", 밤이 되면 "화톳불 지키기"로 저절로 바뀜. 직접 바꾼 명령은 다음 아침까지 유지(`days.gd` `order_manual`)
 - 함께하기 경고 맞추기: 정예 특성 아이콘·보호막 막대(스냅샷), 보스·영주의 공격 경고(원·부채꼴·돌진 줄·폭발 고리, `Net.tel`), 바닥 경고(독 웅덩이·저주 원·죽을 때 폭발·불 뿜기·돌진 조준, `Net.hazard`)가 친구 화면에도 같은 시간 동안 보임. 맞았는지는 호스트가 정하고, 친구도 피해와 느려짐을 받음. 시험: 호스트 `-- --host --class=warrior --net-warn-test`, 친구 `-- --join=127.0.0.1 --slot=A --class=priest --net-warn-test`
 - 직업 추가 패시브(P5~, 처음부터 열림): 암살자 회피 15%·처치 후 1초 은신(`Player.hide_t`, 적은 `unseen()`으로 무시)과 다음 공격 치명타 확정, 음유시인 음표 2번 튕김·연주(공격 범위 안의 나와 동료 초당 최대 체력 1% 회복). 시험: `-- --perks-test --class=assassin` / `--class=bard`
+- 3D 시험 장면(본 게임과 따로): `-- --3d-test`, 웹은 `godot-web/?3dtest`. `scenes/test3d/test3d.tscn`·`scripts/test3d/`·`shaders/toon.gdshader`·`outline.gdshader`. 숲 바닥, 나무·돌은 2D 그림을 세움(빌보드), 55° 직교 카메라, 툰 셰이딩+외곽선. 전사는 WASD 이동·가까운 고블린 자동 공격(휘두름 45% 지점에 피해, slash_white 효과), 고블린 5마리(맞기·쓰러지기, 쓰러지면 다시 나옴). `assets/3d_test/warrior.glb`·`goblin.glb`가 있으면 그 모델과 동작(이름에 idle·run·attack·hit·die가 든 것)을 쓰고, 없으면 임시 모형. Esc/B로 게임으로. 시험: `-- --3d-test --3d-auto --frames=300 --shot=out.png [--bench]`
 - 시험 키: F1 시험용 고블린 5마리
 - 설정 시험: `-- --class=warrior --opts-test` (F2 세 번·F11·Alt+Enter를 진짜 키로 누르고 창 제목·창 모드·저장 내용을 출력), `-- --class=warrior --wipe-test --shotdir=<폴더>` (내 데이터 삭제를 두 번 눌러 남은 파일 수를 출력), `-- --class=warrior --steam-test` (Steam 로그인 상태에서 클라우드·업적·로비 확인)
 - 내보내기 (`export_presets.cfg`):

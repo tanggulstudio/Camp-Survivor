@@ -216,6 +216,13 @@ var view_rect := Rect2()        # the world area on screen this frame (drawing s
 
 
 func _ready() -> void:
+	if Test3D.wanted():   # the separate 3D test scene (--3d-test, web ?3dtest)
+		process_mode = Node.PROCESS_MODE_DISABLED
+		for c in get_children():
+			remove_child(c)
+			c.queue_free()
+		get_tree().change_scene_to_file.call_deferred(Test3D.SCENE)
+		return
 	_parse_args()
 	# Continue / a lost life: the scene was reloaded with Meta.pending set, and the map comes from the saved seed
 	var pend: Dictionary = Meta.pending
