@@ -12,20 +12,34 @@ var game: Node
 var list: Array = []     # {k, p, r, t, life, dmg, ...}
 
 
+## With friends: the host sends every new one (Net.hazard) and they are drawn on the friends' screens for the
+## same time; the host decides who is hit, friends included (their own game takes the damage and the chill).
+func _add(h: Dictionary) -> void:
+	list.append(h)
+	if game and game.net.active():
+		game.net.hazard(h)
+
+
 func add_pool(at: Vector2, r: float, dps: float, life := 5.0) -> void:
-	list.append({"k": "pool", "p": at, "r": r, "t": 0.0, "life": life, "dmg": dps, "tick": 0.0})
+	_add({"k": "pool", "p": at, "r": r, "t": 0.0, "life": life, "dmg": dps, "tick": 0.0, "ticks": {}})
 
 
 func add_mark(at: Vector2, r: float, delay: float, dmg: float, kind: String) -> void:
-	list.append({"k": "mark", "p": at, "r": r, "t": 0.0, "life": delay, "dmg": dmg, "kind": kind})
+	_add({"k": "mark", "p": at, "r": r, "t": 0.0, "life": delay, "dmg": dmg, "kind": kind})
 
 
 func add_cone(at: Vector2, ang: float, reach: float, half: float, delay: float, dmg: float) -> void:
-	list.append({"k": "cone", "p": at, "a": ang, "r": reach, "half": half, "t": 0.0, "life": delay, "dmg": dmg})
+	_add({"k": "cone", "p": at, "a": ang, "r": reach, "half": half, "t": 0.0, "life": delay, "dmg": dmg})
 
 
 func add_line(at: Vector2, to: Vector2, life: float) -> void:
-	list.append({"k": "line", "p": at, "to": to, "t": 0.0, "life": life})
+	_add({"k": "line", "p": at, "to": to, "t": 0.0, "life": life})
+
+
+## A friend's game: one the host sent ([k, x, y, r, life, a, half, to.x, to.y, kind]); drawn only.
+func show_remote(a: Array) -> void:
+	list.append({"k": str(a[0]), "p": Vector2(a[1], a[2]), "r": float(a[3]), "life": float(a[4]), "a": float(a[5]),
+		"half": float(a[6]), "to": Vector2(a[7], a[8]), "kind": str(a[9]), "t": 0.0, "dmg": 0.0, "remote": true})
 
 
 func clear() -> void:
@@ -36,16 +50,28 @@ func clear() -> void:
 func step(dt: float) -> void:
 	if list.is_empty():
 		return
-	var p: Player = game.player
 	var keep := []
 	for h in list:
 		h["t"] += dt
+		if h.get("remote", false):
+			# a friend's copy: only the warning (the host does the hitting); a blast / breath still flashes
+			if h["t"] >= h["life"]:
+				if h["k"] == "mark":
+					_land_fx(h)
+				elif h["k"] == "cone":
+					_cone_fx(h)
+				continue
+			keep.append(h)
+			continue
 		match h["k"]:
 			"pool":
-				h["tick"] -= dt
-				if h["tick"] <= 0.0 and p.dead <= 0.0 and p.position.distance_to(h["p"]) < h["r"]:
-					h["tick"] = 0.5
-					p.hurt(h["dmg"] * 0.5)
+				var tk: Dictionary = h["ticks"]
+				for p in game.net.heroes():
+					var key: int = p.get_instance_id()
+					tk[key] = float(tk.get(key, 0.0)) - dt
+					if tk[key] <= 0.0 and p.dead <= 0.0 and p.position.distance_to(h["p"]) < h["r"]:
+						tk[key] = 0.5
+						p.hurt(h["dmg"] * 0.5)
 			"mark":
 				if h["t"] >= h["life"]:
 					_land_mark(h)
@@ -61,16 +87,29 @@ func step(dt: float) -> void:
 
 
 func _land_mark(h: Dictionary) -> void:
-	var p: Player = game.player
 	var blast: bool = h["kind"] == "blast"
-	if p.dead <= 0.0 and p.position.distance_to(h["p"]) < h["r"]:
-		p.hurt(h["dmg"])
-		if not blast:
-			p.chill = maxf(p.chill, 1.5)
+	for p in game.net.heroes():
+		if p.dead <= 0.0 and p.position.distance_to(h["p"]) < h["r"]:
+			p.hurt(h["dmg"])
+			if not blast:
+				chill(p, 1.5)
 	if blast:
 		var c: Campfire = game.core
 		if c.position.distance_to(h["p"]) < h["r"] + WorldMap.T * 0.5:
 			c.hurt(h["dmg"] * 0.5)
+	_land_fx(h)
+
+
+## Slows a hero; a friend's hero is slowed in their own game.
+func chill(p: Player, secs: float) -> void:
+	if p is GhostBody:
+		game.net.send_chill((p as GhostBody).peer, secs)
+	else:
+		p.chill = maxf(p.chill, secs)
+
+
+func _land_fx(h: Dictionary) -> void:
+	if h["kind"] == "blast":
 		game.fx.burst(h["p"], Color("#ffa047"), 18)
 		game.fx.ring(h["p"], h["r"], Color("#ffb04a"), 0.35)
 		game.sfx.play("explode", h["p"])
@@ -81,11 +120,15 @@ func _land_mark(h: Dictionary) -> void:
 
 
 func _land_cone(h: Dictionary) -> void:
-	var p: Player = game.player
-	if p.dead <= 0.0:
-		var dv: Vector2 = p.position - h["p"]
-		if dv.length() < h["r"] and absf(angle_difference(h["a"], dv.angle())) < h["half"]:
-			p.hurt(h["dmg"])
+	for p in game.net.heroes():
+		if p.dead <= 0.0:
+			var dv: Vector2 = p.position - h["p"]
+			if dv.length() < h["r"] and absf(angle_difference(h["a"], dv.angle())) < h["half"]:
+				p.hurt(h["dmg"])
+	_cone_fx(h)
+
+
+func _cone_fx(h: Dictionary) -> void:
 	for k in 6:
 		var a: float = h["a"] + randf_range(-h["half"], h["half"])
 		game.fx.burst(h["p"] + Vector2.from_angle(a) * h["r"] * randf_range(0.3, 0.9), Color("#ff7a2a"), 4)

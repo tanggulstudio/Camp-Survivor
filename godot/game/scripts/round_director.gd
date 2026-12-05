@@ -111,9 +111,20 @@ func sync_sides() -> void:
 	game.net.send_all({"sides": sides})
 
 
+## BALANCE.md (2026-12-05): the first Goblin Chief night (round 5) was where most runs ended, so for everyone
+## the chief has 20 % less HP and the pack is 15 % smaller that night.
+const FIRST_CHIEF_HP := 0.8
+const FIRST_CHIEF_PACK := 0.85
+
+
+func _night_n(d: int) -> int:
+	var n := Rules.night_count(d, blood, Meta.dif()["cnt"], game.nights.mods_enemy)
+	return roundi(n * FIRST_CHIEF_PACK) if d == 5 else n
+
+
 func _plan_night() -> void:
 	var howl := day % 7 == 0
-	var n := Rules.night_count(day, blood, Meta.dif()["cnt"], game.nights.mods_enemy)
+	var n := _night_n(day)
 	var q: Array[String] = []
 	for k in n:
 		q.append(game.region.roll(day, howl))
@@ -192,7 +203,7 @@ func start_night() -> void:
 	night_t = 0.0
 	var d := day
 	var howl := d % 7 == 0
-	var n := Rules.night_count(d, blood, Meta.dif()["cnt"], game.nights.mods_enemy)
+	var n := _night_n(d)
 	risky_on = risky
 	if risky_on:
 		n = roundi(n * RISK)
@@ -422,7 +433,7 @@ func _spawn(q: Dictionary) -> void:
 		e.m = 1.15 + 0.15 * k
 		e.sz = 1.12
 	if q.get("boss", false):
-		e.set_max(e.hp * (1.0 + (day / 10) * 0.6))
+		e.set_max(e.hp * (1.0 + (day / 10) * 0.6) * (FIRST_CHIEF_HP if day == 5 else 1.0))
 		e.night_boss = true
 	elif q.get("el", false):
 		e.elite = true

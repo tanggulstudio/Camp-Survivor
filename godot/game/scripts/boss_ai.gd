@@ -131,6 +131,9 @@ func start(e: Enemy, pat: String, at: Vector2) -> void:
 				game.fx.smoke(m.position, 4)
 			game.fx.ring(e.position, 2.0 * T, Color("#b8ff7a"), 0.5)
 			game.sfx.play("level", e.position)
+	# friends see the same warning
+	if pat in ["slam", "cone", "charge", "nova"]:
+		game.net.tel(tel[-1])
 
 
 func _inside(x: Dictionary, q: Vector2) -> bool:
@@ -211,6 +214,43 @@ func _draw() -> void:
 				draw_polyline(PackedVector2Array([at + n, end + n, end - n, at - n, at + n]), edge, 2.0)
 				var mid: Vector2 = at + dir * x["len"] * f
 				draw_colored_polygon(PackedVector2Array([at + n, mid + n, mid - n, at - n]), Color(1.0, 0.3, 0.2, 0.22))
+
+
+## A friend's game: a warning the host sent ([k, x, y, a, r, len, secs, monster id]); only drawn, the host
+## decides who is hit. A nova follows its boss (the puppet) like on the host.
+func show_remote(a: Array, e: Enemy) -> void:
+	var x := {"k": str(a[0]), "at": Vector2(a[1], a[2]), "a": float(a[3]), "r": float(a[4]), "len": float(a[5]), "t": float(a[6]),
+		"w": float(a[6]), "remote": true, "e": e}
+	tel.append(x)
+	set_process(true)
+
+
+func _process(dt: float) -> void:
+	if not game or not game.net.is_client():
+		set_process(false)
+		return
+	for x in tel.duplicate():
+		x["t"] -= dt
+		if x["k"] == "nova" and is_instance_valid(x["e"]):
+			x["at"] = (x["e"] as Enemy).position
+		if x["t"] <= 0.0:
+			tel.erase(x)
+			_land_fx(x)
+	queue_redraw()
+
+
+## The flash when an attack lands (no damage: that is the host's).
+func _land_fx(x: Dictionary) -> void:
+	var at: Vector2 = x["at"]
+	match x["k"]:
+		"cone":
+			for k in 7:
+				game.fx.thrust(at, x["a"] + deg_to_rad(-30 + k * 10), x["r"], 0.25)
+		"charge":
+			game.fx.thrust(at, x["a"], x["len"], 0.3)
+		"nova":
+			game.fx.ring(at, x["r"], Color("#ff5a4a"), 0.4)
+			game.fx.burst(at, Color("#ff5a4a"), 24)
 
 
 func clear() -> void:

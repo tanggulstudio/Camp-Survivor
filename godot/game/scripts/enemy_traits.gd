@@ -156,7 +156,7 @@ static func on_blow(e: Enemy, d: float, hero: Player) -> void:
 		e.hp = minf(e.max_hp, e.hp + d * 0.5)
 		e.game.fx.float_text(e.position + Vector2(0, -26), "+" + str(roundi(d * 0.5)), Color("#ff7a8a"))
 	if e.beh == "freeze" and hero != null:
-		hero.chill = maxf(hero.chill, 2.0)
+		e.game.hazards.chill(hero, 2.0)
 
 
 ## Damage reaching an elite with a shield: what is left after the shield.

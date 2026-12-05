@@ -162,6 +162,7 @@ var _photo_tip: Label
 var _photo_tip_t := 0.0
 var _photo_drag := false
 var _photo_test := false        # --photo-test
+var _netwarn_test := false      # --net-warn-test (with --host or --join): warnings on a friend's screen
 var _l10n_test := false        # --l10n-test: every menu in en / zh / ko, text that runs out of its button
 var _settings_test := false    # --settings-test: text size, damage numbers, colour-blind mode, key change
 var _pad_test := false         # --pad-test: the menus and shops driven by pad presses only
@@ -477,6 +478,8 @@ func _start(c: String) -> void:
 		_l10n_check()
 	if _photo_test:
 		_photo_check()
+	if _netwarn_test:
+		_netwarn_check()
 	if _strike_test:
 		_strike_check()
 	if _blue_test:
@@ -693,6 +696,8 @@ func _parse_args() -> void:
 			_strike_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
+		elif a == "--net-warn-test":
+			_netwarn_test = true
 		elif a == "--photo-test":
 			_photo_test = true
 			if _class_arg == "":
@@ -869,8 +874,8 @@ func _process(dt: float) -> void:
 		dmg_src = "summon"
 		allies.step(dt)
 		shots.step(dt)
-		if not cl:
-			hazards.step(dt)
+		# a friend's game only counts down the warnings the host sent
+		hazards.step(dt)
 		dmg_src = "dot"
 		if not cl:
 			for e in enemies.get_children():
@@ -1337,9 +1342,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 				hud.toggle_panel()
 			JOY_BUTTON_DPAD_DOWN:
 				hud.open_shop("bag")
-			JOY_BUTTON_LEFT_STICK:
-				toggle_fast()
+			# 2026-12-05: night speed on D-pad up, call night on L3 (swapped)
 			JOY_BUTTON_DPAD_UP:
+				toggle_fast()
+			JOY_BUTTON_LEFT_STICK:
 				director.start_night()
 			JOY_BUTTON_A:
 				if build.open and build.tool != "":
@@ -1725,6 +1731,60 @@ func _pad_check() -> void:
 	await press.call(JOY_BUTTON_START)
 	print("[pad] end menu_open=%s errors=%d" % [menu_open(), Data.errors.size()])
 	get_tree().quit()
+
+
+## --net-warn-test: the host waits for a friend, then puts next to the friend an elite with a shield and two
+## traits, a Goblin Chief that warns a slam and a cone at the friend, a curse circle and a poison puddle. The friend
+## counts what shows up on its own screen (trait icons, boss warnings, ground warnings) and the damage it takes.
+func _netwarn_check() -> void:
+	_save_runs = false
+	var T := WorldMap.T
+	if _host_arg:
+		while net.ghosts.is_empty():
+			await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(2.0).timeout
+		var id: int = net.ghosts.keys()[0]
+		var fp: Vector2 = net.ghosts[id]["p"]
+		var el := make_enemy("goblin", fp + Vector2(4 * T, 0))
+		el.elite = true
+		EnemyTraits.give(el, "shield")
+		EnemyTraits.give(el, "blast")
+		el.stun = 30.0
+		var boss := make_enemy("chief", fp + Vector2(-3 * T, 0))
+		boss.night_boss = true
+		boss.stun = 30.0
+		await get_tree().create_timer(0.5).timeout
+		boss_ai.start(boss, "slam", fp)
+		boss_ai.start(boss, "cone", fp)
+		hazards.add_mark(fp, 1.1 * T, 1.0, 5.0, "curse")
+		hazards.add_pool(fp, 0.9 * T, 4.0, 3.0)
+		await get_tree().create_timer(12.0).timeout
+		print("[netwarn] host fired=%d hits=%d errors=%d" % [boss_ai.fired, boss_ai.hits, Data.errors.size()])
+		get_tree().quit()
+	else:
+		while not net.is_client():
+			await get_tree().create_timer(0.3).timeout
+		var hp0 := player.hp
+		var tel_max := 0
+		var hz_max := 0
+		var traits := ""
+		var shield := 0.0
+		var chill_max := 0.0
+		for k in 140:
+			await get_tree().create_timer(0.05).timeout
+			Controls.touch_vec = Vector2.ZERO
+			tel_max = maxi(tel_max, boss_ai.tel.size())
+			hz_max = maxi(hz_max, hazards.list.size())
+			chill_max = maxf(chill_max, player.chill)
+			for e in live_enemies():
+				if not e.traits.is_empty():
+					traits = ",".join(e.traits)
+					shield = e.shield
+			if k == 50 and _shotdir != "":
+				await _snap("netwarn_friend")
+		print("[netwarn] friend boss_warnings=%d ground_warnings=%d traits=%s shield=%.0f hp %.0f -> %.0f chill=%.1f errors=%d" % [
+			tel_max, hz_max, traits, shield, hp0, player.hp, chill_max, Data.errors.size()])
+		get_tree().quit()
 
 
 # ---------- photo mode ----------
@@ -3595,6 +3655,19 @@ func _mates_check() -> void:
 	days.order = "follow"
 	await get_tree().create_timer(2.5).timeout
 	print("[mates] orders hold_dist=%.0f fire_dist=%.0f follow_dist=%.0f btn=%s" % [dh, df, days.M[0]["pos"].distance_to(player.position), hud.mate_btn.text])
+	# automatic: guard the fire at night, follow by day; an order by hand lasts until the next morning
+	days.order_manual = false
+	days.order = "follow"
+	days.on_night()
+	var auto_n := days.order
+	days.new_day()
+	var auto_d := days.order
+	days.next_order()
+	var man := days.order
+	days.on_night()
+	var man_n := days.order
+	days.new_day()
+	print("[mates] auto night=%s day=%s | by hand=%s night=%s next morning=%s" % [auto_n, auto_d, man, man_n, days.order])
 	days.order = "fire"
 	director.start_night()
 	await get_tree().create_timer(0.5).timeout

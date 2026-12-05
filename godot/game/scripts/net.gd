@@ -405,6 +405,31 @@ func send_hurt(id: int, dmg: float) -> void:
 	_send(id, {"hurt": dmg})
 
 
+## A friend is slowed (a curse circle, a yeti's blow): their own game slows their hero.
+func send_chill(id: int, secs: float) -> void:
+	_send(id, {"chill": snappedf(secs, 0.1)})
+
+
+## A boss attack warning (BossAI.start), drawn on the friends' screens for the same time.
+func tel(x: Dictionary) -> void:
+	if not is_host():
+		return
+	var at: Vector2 = x["at"]
+	var e: Enemy = x["e"]
+	send_all({"tel": [x["k"], roundi(at.x), roundi(at.y), snappedf(x.get("a", 0.0), 0.01), roundi(x["r"]), roundi(x.get("len", 0.0)),
+		snappedf(x["t"], 0.01), e.nid if is_instance_valid(e) else 0]})
+
+
+## Something on the ground (Hazards: poison puddle, curse circle, death blast, fire breath, charge line).
+func hazard(h: Dictionary) -> void:
+	if not is_host():
+		return
+	var p: Vector2 = h["p"]
+	var to: Vector2 = h.get("to", p)
+	send_all({"hz": [h["k"], roundi(p.x), roundi(p.y), roundi(h.get("r", 0.0)), snappedf(h["life"], 0.01), snappedf(h.get("a", 0.0), 0.01),
+		snappedf(h.get("half", 0.0), 0.01), roundi(to.x), roundi(to.y), str(h.get("kind", ""))]})
+
+
 ## Every hero in the camp as the host sees them: its own and a body for each friend (forest lord slams).
 func heroes() -> Array[Player]:
 	var a: Array[Player] = [game.player]
@@ -486,7 +511,8 @@ func _host_tick(dt: float) -> void:
 				e.nid = _eid
 			en.append([e.nid, e.t, roundi(e.position.x), roundi(e.position.y), roundi(e.hp), roundi(e.max_hp), snappedf(e.face, 0.01),
 				1 if e.dig else 0, e.fb, e.fb_lv, snappedf(e.sz, 0.01), 1 if e.hurt_t > 0.0 else 0, 1 if e.elite else 0,
-				1 if e.night_boss else 0, 1 if e.awak else 0, 1 if e.thief else 0, 1 if e.totem else 0, 1 if e.wild else 0])
+				1 if e.night_boss else 0, 1 if e.awak else 0, 1 if e.thief else 0, 1 if e.totem else 0, 1 if e.wild else 0,
+				",".join(e.traits), roundi(e.shield), roundi(e.shield_max)])
 		var p: Player = game.player
 		var pl := [[1, my_name, roundi(p.position.x), roundi(p.position.y), snappedf(p.face, 0.01), 1 if p.dead > 0.0 else 0,
 			roundi(p.hp), roundi(p.pmax()), game.cls.cls, game.cls.tier, 1 if p.moving else 0]]
@@ -553,6 +579,13 @@ func _client_msg(d: Dictionary) -> void:
 			game.toast(Data.L3("오늘 밤: ", "Tonight: ", "今晚：") + game.nights.aff_name() + " — " + game.nights.aff_desc(), 4.6)
 	elif d.has("hurt"):
 		game.player.hurt(float(d["hurt"]))
+	elif d.has("chill"):
+		game.player.chill = maxf(game.player.chill, float(d["chill"]))
+	elif d.has("tel"):
+		var a: Array = d["tel"]
+		game.boss_ai.show_remote(a, _puppets.get(int(a[7])))
+	elif d.has("hz"):
+		game.hazards.show_remote(d["hz"])
 	elif d.has("sides"):
 		game.director.sides.assign(d["sides"])
 	elif d.has("slam"):
@@ -671,6 +704,13 @@ func _apply_snap(d: Dictionary) -> void:
 		e.thief = a[15] == 1
 		e.totem = a[16] == 1
 		e.wild = a[17] == 1
+		# elite traits (icons next to the Elite tag) and the shield bar, as the host has them
+		if a.size() > 20:
+			var tr := str(a[18])
+			if tr != ",".join(e.traits):
+				e.traits.assign(tr.split(",", false))
+			e.shield = float(a[19])
+			e.shield_max = float(a[20])
 	for id in _puppets.keys():
 		if not seen.has(id):
 			var e: Enemy = _puppets[id]

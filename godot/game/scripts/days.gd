@@ -15,7 +15,8 @@
 ##    is a veteran (★, +15 % attack and HP). Three of one role: warriors' shield wall (hero and companions take
 ##    −20 %), archers' volley (an arrow rain every 5 s at night), healers' sanctuary (their healing ×2).
 ##  + Orders (one button, G / pad RB / the touch row): follow the hero · hold this spot · guard the campfire, day and
-##    night; a small icon over each companion shows the order (arrow, flag, flame).
+##    night; a small icon over each companion shows the order (arrow, flag, flame). By itself the order is "follow"
+##    by day and "guard the fire" at night; an order given by hand stays until the next morning.
 ## Saved with the hero: mates (r, nm, rd), mlv, town, pq, morder (HeroSave).
 class_name Days
 extends Node2D
@@ -56,6 +57,7 @@ const GEAR_MAX := 5
 var mates: Array = []              # saved: [{r, nm, rd}]
 const ORDERS := ["follow", "hold", "fire"]
 var order := "follow"              # saved (morder): what the companions do
+var order_manual := false          # an order given by hand today: kept until the next morning
 var hold_at := Vector2.INF         # "hold": the spot they were told to keep (around it, one place each)
 var _say_cd := 0.0
 var _volley_t := 5.0
@@ -553,6 +555,9 @@ func _mates_tick(dt: float) -> void:
 
 # ---------- contract and wanted monster ----------
 func new_day() -> void:
+	# every morning the companions follow the hero again (an order given by hand lasts until now)
+	order_manual = false
+	_set_order("follow")
 	dq = {}
 	if not on() or day() < 2:
 		return
@@ -681,6 +686,8 @@ func _dq_tick(dt: float) -> void:
 
 
 func on_night() -> void:
+	if not order_manual:
+		_set_order("fire")
 	if not dq.is_empty():
 		if not dq["done"]:
 			game.toast_later(L("의뢰 실패", "Contract failed", "委托失败"), 0.3, 2.0)
@@ -1106,6 +1113,7 @@ func state() -> Dictionary:
 
 ## The next order (follow → hold → guard the fire → follow). "Hold" keeps the spot where the hero stands now.
 func next_order() -> void:
+	order_manual = true
 	order = ORDERS[(ORDERS.find(order) + 1) % ORDERS.size()]
 	hold_at = game.player.position if order == "hold" else Vector2.INF
 	if order == "hold":
@@ -1114,6 +1122,16 @@ func next_order() -> void:
 	game.toast(order_line(), 2.0)
 	if not M.is_empty():
 		say(M[randi() % M.size()], "order", true)
+
+
+## The automatic change at dawn / nightfall (no speech, a short note only when there are companions).
+func _set_order(o: String) -> void:
+	if order == o:
+		return
+	order = o
+	hold_at = Vector2.INF
+	if not M.is_empty():
+		game.toast_later(order_line(), 0.6, 1.8)
 
 
 static func order_name(o: String) -> String:

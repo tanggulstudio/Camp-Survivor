@@ -30,8 +30,8 @@ const PAD_DPAD := {
 ## moves the focus, Menu opens or closes Settings.
 const PAD := {
 	"skill1": JOY_BUTTON_X, "skill2": JOY_BUTTON_Y, "skill3": JOY_BUTTON_LEFT_SHOULDER, "skill4": JOY_BUTTON_RIGHT_STICK,
-	"shop": JOY_BUTTON_A, "bomb": JOY_BUTTON_B, "night": JOY_BUTTON_DPAD_UP, "bag": JOY_BUTTON_DPAD_DOWN,
-	"class": JOY_BUTTON_BACK, "orders": JOY_BUTTON_RIGHT_SHOULDER, "settings": JOY_BUTTON_START, "fast": JOY_BUTTON_LEFT_STICK,
+	"shop": JOY_BUTTON_A, "bomb": JOY_BUTTON_B, "night": JOY_BUTTON_LEFT_STICK, "bag": JOY_BUTTON_DPAD_DOWN,
+	"class": JOY_BUTTON_BACK, "orders": JOY_BUTTON_RIGHT_SHOULDER, "settings": JOY_BUTTON_START, "fast": JOY_BUTTON_DPAD_UP,
 }
 const GLYPH := {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y", JOY_BUTTON_LEFT_SHOULDER: "lb",
