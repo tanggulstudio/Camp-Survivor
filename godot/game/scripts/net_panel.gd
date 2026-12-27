@@ -25,8 +25,10 @@ var _key := ""
 func _ready() -> void:
 	visible = false
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.07, 0.96)
-	sb.border_color = Color(1, 1, 1, 0.16)
+	sb.bg_color = Color(0.101, 0.075, 0.056, 0.96)
+	sb.border_color = Color(UiKit.BRASS, 0.85)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 12
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(14)

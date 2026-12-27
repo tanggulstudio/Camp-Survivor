@@ -506,8 +506,8 @@ func _mates_tick(dt: float) -> void:
 					# turn to the target at once
 					if m.get("mo") is Motion:
 						var mo2: Motion = m["mo"]
-						mo2.want = 1.0 if cos(m["face"]) < 0.0 else -1.0
-						mo2.flip = mo2.want
+						mo2.want = -1.0 if cos(m["face"]) < 0.0 else 1.0
+						mo2.hurry = 0.3
 					if melee:
 						m["cd"] = 0.8
 						stk.start("melee", 0.8)
@@ -967,6 +967,12 @@ func arrows() -> Array:
 
 
 func _draw() -> void:
+	game.stage.begin("mates")
+	_draw_all()
+	game.stage.end("mates")
+
+
+func _draw_all() -> void:
 	if not on():
 		return
 	var now := Time.get_ticks_msec()
@@ -981,8 +987,8 @@ func _draw() -> void:
 					draw_circle(cp, 26.0 - k * 6.0, Color(1.0, 0.82, 0.47, 0.1))
 				var b := sin(now / 300.0 + cp.x) * 2.0
 				if im != null:
-					var h := 28.0 * im.get_height() / im.get_width()
-					draw_texture_rect(im, Rect2(cp + Vector2(-14, -18 + b), Vector2(28, h)), false)
+					game.stage.prop("mates", str(cp), im, cp + Vector2(0, 9), 28.0, 28.0 * im.get_height() / im.get_width())
+					Fx.lit(self, "flare", cp + Vector2(6, -10 + b), 9.0, Color(1.0, 0.9, 0.6, 0.5 + 0.5 * sin(now / 260.0)))
 				else:
 					draw_rect(Rect2(cp + Vector2(-10, -10 + b), Vector2(20, 14)), Color("#a8743a"))
 		if dq.has("npc"):
@@ -1001,7 +1007,7 @@ func _motion(m: Dictionary, dt: float) -> void:
 		m["mo"] = Motion.new()
 	var mo: Motion = m["mo"]
 	var dir := -1.0 if cos(m["face"]) < 0.0 else 1.0
-	mo.step(m["pos"], dt, -dir, 170.0, game.fx if int(m.get("i", 0)) < 2 else null, float(m.get("i", 0)) * 1.7)
+	mo.step(m["pos"], dt, dir, 170.0, game.fx if int(m.get("i", 0)) < 2 else null, float(m.get("i", 0)) * 1.7)
 
 
 func _volley(live: Array) -> void:
@@ -1032,42 +1038,45 @@ func _volley(live: Array) -> void:
 
 
 func _draw_mate(m: Dictionary, now: int) -> void:
-	var tr := 1 if m.get("npc", false) else mate_tier()
-	var im := SpriteArt.tex("mate/%s_%d" % [m["r"], tr])
-	var h := 44.0 + tr * 3.0
+	var npc: bool = m.get("npc", false)
+	var tr := 1 if npc else mate_tier()
+	var key := "mate/%s_%d" % [m["r"], tr]
 	var mp: Vector2 = m["pos"]
-	if m["down"] > 0.0:
-		if im != null:
-			var w := h * im.get_width() / im.get_height()
-			draw_set_transform(mp + Vector2(0, 8), PI / 2.0 * 0.9, Vector2.ONE)
-			draw_texture_rect(im, Rect2(-w / 2.0, -h * 0.6, w * 0.9, h * 0.9), false, Color(1, 1, 1, 0.55))
-			draw_set_transform(Vector2.ZERO)
-		var f := ThemeDB.fallback_font
-		draw_string(f, mp + Vector2(-10, -14), "%ds" % ceili(m["down"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e8e0d0"))
-		_draw_say(m, mp, 20.0)
+	var st: Stage = game.stage
+	var p := st.put("mates", "npc" if npc else m["i"], key)
+	if p == null:
 		return
 	if not m.has("mo"):
 		m["mo"] = Motion.new()
 	var mo: Motion = m["mo"]
-	_ell(mp + Vector2(mo.off.x, 12), 10 * mo.shadow, 3.5 * mo.shadow, Color(0, 0, 0, 0.28))
-	if im != null:
-		var w := h * im.get_width() / im.get_height()
-		var dir := -1.0 if cos(m["face"]) < 0.0 else 1.0
-		var hk := clampf(float(m["hurt"]) / 0.15, 0.0, 1.0)
-		var so = m.get("stk")
-		var pz: Dictionary = so.pose() if so is Strike else {"f": 0.0, "up": 0.0, "rot": 0.0, "sx": 1.0, "sy": 1.0}
-		var fw := Vector2.from_angle(m["face"]) * float(pz["f"])
-		var lx := fw.x - dir * hk * 2.0
-		draw_set_transform(mp + Vector2(lx, 13.0 + fw.y * 0.5 - float(pz["up"])) + mo.off, mo.rot + dir * float(pz["rot"]) - dir * hk * 0.15, Vector2(mo.sx * float(pz["sx"]), mo.sy * float(pz["sy"])))
-		draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, Color(2, 2, 2) if m["hurt"] > 0.0 else Color.WHITE)
-		draw_set_transform(Vector2.ZERO)
+	p.pos = mp + Vector2(0, 13)
+	p.size = ClassArt.size(p.rig, 28.5 + tr * 1.8)
+	var h := p.rig.body * p.size
+	if m["down"] > 0.0:
+		# out cold: lying on the ground, faint
+		p.reset()
+		p.rot = PI / 2.0 * 0.92
+		p.lift = Vector2(-h * 0.35, -4.0)
+		p.face = 1.0
+		p.tint = Color(0.75, 0.78, 0.85, 0.75)
+		p.shade = 0.0
+		st.pose(p, 12.0)
+		var f := ThemeDB.fallback_font
+		draw_string(f, mp + Vector2(-10, -14), "%ds" % ceili(m["down"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e8e0d0"))
+		_draw_say(m, mp, 20.0)
+		return
+	var hk := clampf(float(m["hurt"]) / 0.15, 0.0, 1.0)
+	mo.apply(p, m.get("stk") as Strike, m["face"], hk)
+	p.flash = hk * 0.8
+	p.tint = Color.WHITE
+	st.pose(p)
 	var f2 := ThemeDB.fallback_font
-	if not m.get("npc", false) and vet(m):
+	if not npc and vet(m):
 		draw_string(f2, mp + Vector2(-4, -h + 6.0), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffd27a"))
-	if not m.get("npc", false):
+	if not npc:
 		order_icon(self, order, mp + Vector2(10, -h + 2.0), 10.0)
 	_draw_say(m, mp, h)
-	if not m.get("npc", false) and m["max"] > 0.0 and m["hp"] < m["max"]:
+	if not npc and m["max"] > 0.0 and m["hp"] < m["max"]:
 		var y := mp.y - h + 10.0
 		draw_rect(Rect2(mp.x - 12, y, 24, 4), Color(0, 0, 0, 0.55))
 		draw_rect(Rect2(mp.x - 11, y + 1, 22.0 * clampf(m["hp"] / m["max"], 0.0, 1.0), 2), Color("#5ad06a"))

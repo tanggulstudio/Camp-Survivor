@@ -25,6 +25,8 @@
 ##   --altar-test  Ember Altar new-game items (stones, tickets, level, reroll) and the name tag / aura colours, in memory
 ##   --scroll-test  phone check on the pick screen: a finger drag over the class buttons scrolls without picking,
 ##                  a flick keeps gliding, a plain tap still picks; with --shotdir, screenshots (use --resolution 412x915)
+##   --film=<dir> [--film-day=N --film-night --film-foes=goblin,wolf,… --film-n=6 --film-gap=0.08 --film-at=x,y --film-mates
+##                --film-lv=N --film-wait=S]  staged pictures of a fight at a chosen round and hour (run with --fixed-fps 60)
 ##   --zoo  with --shot: one of every monster picture (plus a thief, a totem and the four lords) around the hero
 ##   --fx-test  in --rounds: print the stage-6 effect counters (sounds, shakes, hit-stops, darkness) each phase
 ## Effects (stage 6): M sound on / off · O enhanced graphics (glow, colour, vignette) · U screen shake on / off.
@@ -57,6 +59,7 @@ var _touch0 := {}               # touch index -> [start position, start time] (t
 var sfx: Sfx
 var net: Net
 var lights: NightLights
+var stage: Stage              # everything that stands on the ground, sorted by its feet (stage.gd)
 var post: ColorRect             # fx.js post-processing (bloom, grading, vignette)
 var gfx_on := true
 var shake_on := true            # web SET.shake: screen shake and hit-stop
@@ -186,6 +189,8 @@ var _strike_test := false
 var _blue_test := false
 var _guide_test := false
 var _region_test := false
+var _film := ""                 # --film=<dir>: staged pictures (see _film_run)
+var _film_o := {}
 var _music_test := false
 var _endless_test := false
 var _layout_test := false
@@ -253,6 +258,21 @@ func _ready() -> void:
 	shops.game = self
 	tower.game = self
 	build.game = self
+	# the stage: contact and cast shadows over the land, then the figures; warnings and puddles lie between the two
+	var gl := Node2D.new()
+	gl.name = "Ground"
+	add_child(gl)
+	move_child(gl, world.get_index() + 1)
+	stage = Stage.new()
+	stage.name = "Stage"
+	stage.game = self
+	stage.ground = gl
+	add_child(stage)
+	move_child(stage, enemies.get_index())
+	fx.ground_on(gl)
+	# the fire sorts with the figures; shop signs float over them
+	core.reparent(stage, false)
+	move_child(shops, enemies.get_index() + 1)
 	build.place_town_torches()
 	# days.js: contracts, wanted monsters, companions and the promotion trials, drawn with the allies
 	days = Days.new()
@@ -265,19 +285,19 @@ func _ready() -> void:
 	boss_ai.name = "BossAI"
 	boss_ai.game = self
 	add_child(boss_ai)
-	move_child(boss_ai, enemies.get_index())
+	move_child(boss_ai, stage.get_index())
 	# monsters' puddles, warning rings and cones (EnemyTraits), on the ground under the monsters
 	hazards = Hazards.new()
 	hazards.name = "Hazards"
 	hazards.game = self
 	add_child(hazards)
-	move_child(hazards, enemies.get_index())
+	move_child(hazards, stage.get_index())
 	# day events (merchant, meteors, duel, chests), drawn on the ground under the monsters
 	events = Events.new()
 	events.name = "Events"
 	events.game = self
 	add_child(events)
-	move_child(events, enemies.get_index())
+	move_child(events, stage.get_index())
 	relics = Relics.new()
 	relics.name = "Relics"
 	relics.game = self
@@ -332,7 +352,8 @@ func _ready() -> void:
 	touch_ui.skill_pressed.connect(func(slot): cls.cast(slot))
 	touch_ui.cooldown = func(slot): return cls.cd_frac(slot)
 	touch_ui.cd_left = func(slot): return float(cls.acd.get(cls.skill_id(slot), 0.0))
-	touch_ui.cls_tex = func(): return ClassArt.tex(cls.cls, cls.tier) if cls.cls != "" else null
+	touch_ui.face_tex = func(): return UiKit.face(cls.cls, cls.tier) if cls.cls != "" else null
+	touch_ui.skill_of = func(i: int): return cls.skill_id(i)
 	touch_ui.locked = func(slot): return not cls.skill_open(slot)
 	touch_ui.blocked = func(): return menu_open() or hud.minimap.big
 	touch_ui.bombs = func(): return shops.bombs
@@ -501,6 +522,8 @@ func _start(c: String) -> void:
 		_blue_check()
 	if _guide_test:
 		_guide_check()
+	if _film != "":
+		_film_run()
 	if _region_test:
 		_region_check()
 	if _music_test:
@@ -695,6 +718,14 @@ func _parse_args() -> void:
 			_music_test = true
 			if _class_arg == "":
 				_class_arg = "warrior"
+		elif a == "--nodraw":
+			# tests on a machine without a graphics card: play on without drawing (run with --fixed-fps 60, no --shotdir)
+			RenderingServer.render_loop_enabled = false
+		elif a.begins_with("--film="):
+			_film = a.trim_prefix("--film=")
+		elif a.begins_with("--film-"):
+			var kv := a.trim_prefix("--film-").split("=")
+			_film_o[kv[0]] = kv[1] if kv.size() > 1 else "1"
 		elif a == "--region-test":
 			_region_test = true
 			if _class_arg == "":
@@ -817,6 +848,8 @@ func _fit_zoom() -> void:
 		root.content_scale_factor = f
 	var z := Rules.view_zoom(get_viewport().get_visible_rect().size)
 	cam.zoom = Vector2(z, z)
+	# words in the world are drawn at the size they end up on the screen, so they stay sharp under the zoom
+	root.oversampling_override = clampf(f * z, 1.0, 4.0)
 
 
 func _process(dt: float) -> void:
@@ -944,6 +977,11 @@ func _separate() -> void:
 			var d := dv.length()
 			if d > 0.0 and d < r:
 				var push := (r - d) / 2.0
+				e1.position -= dv / d * push
+				e2.position += dv / d * push
+			elif d > 0.0 and d < r * 1.75:
+				# bodies are drawn wider than their hit circles: drift apart gently, so a crowd reads as single foes
+				var push := (r * 1.75 - d) * 0.035
 				e1.position -= dv / d * push
 				e2.position += dv / d * push
 
@@ -1611,11 +1649,7 @@ func _on_enemy_died(e: Enemy) -> void:
 		tickets += n
 		fx.float_text(e.position + Vector2(0, -50), "+%d " % n + Data.L3("탑 입장권", "Tower Ticket", "塔入场券"), Color("#e8c070"))
 	# the killing blow throws the body away (big ones melt where they stand)
-	if not e._pose.is_empty():
-		if e.night_boss or e.awak or e.fb != "" or e.gatekeeper:
-			fx.melt(e.position, e._pose)
-		else:
-			fx.fly(e.position, e._pose, e.kdir)
+	stage.die("e", e.get_instance_id(), e.night_boss or e.awak or e.fb != "" or e.gatekeeper, e.kdir)
 	e.queue_free()
 
 
@@ -1664,8 +1698,8 @@ func _scroll_check() -> void:
 	await _snap("scroll_1")
 	# 2) flick down: keeps gliding after the finger lifts
 	_tch(true, a - Vector2(0, 200))
-	await _touch_drag(a - Vector2(0, 200), a - Vector2(0, 60), 5, 0.016)
-	_tch(false, a - Vector2(0, 60))
+	await _touch_drag(a - Vector2(0, 200), a - Vector2(0, 140), 4, 0.016)
+	_tch(false, a - Vector2(0, 140))
 	var s2 := sc.scroll_vertical
 	await get_tree().create_timer(0.5).timeout
 	var s3 := sc.scroll_vertical
@@ -1684,9 +1718,16 @@ func _scroll_check() -> void:
 		await get_tree().create_timer(0.08).timeout
 		_tch(false, c)
 		await get_tree().create_timer(0.3).timeout
+		# the first tap shows the class, the second takes it
+		if picked[0] == "":
+			_tch(true, c)
+			await get_tree().create_timer(0.08).timeout
+			_tch(false, c)
+			await get_tree().create_timer(0.3).timeout
 		tapped = picked[0]
 	print("[scroll] tap: btn=%s picked='%s'" % [b != null, tapped])
-	var ok := s1 > s0 + 150 and s3 < s2 - 5 and tapped != ""
+	var room := int(sc.get_v_scroll_bar().max_value - sc.get_v_scroll_bar().page)   # the list may be only a little longer than its window
+	var ok := s1 > s0 + mini(150, room - 5) and s3 < s2 - 5 and tapped != ""
 	print("[scroll] RESULT ", "OK" if ok else "FAIL")
 	get_tree().quit()
 
@@ -1917,7 +1958,7 @@ func _build_photo_ui() -> void:
 	_photo_ui.add_child(row)
 	for k in ["-", "+", "x"]:
 		var b := Button.new()
-		b.text = {"-": "−", "+": "+", "x": "✕"}[k]
+		b.text = {"-": "−", "+": "+", "x": "×"}[k]
 		b.custom_minimum_size = Vector2(52, 52)
 		b.add_theme_font_size_override("font_size", 22)
 		b.focus_mode = Control.FOCUS_NONE
@@ -1938,9 +1979,9 @@ func _photo_button(k: String) -> void:
 func _photo_help() -> void:
 	var save := OS.get_name() != "Web"
 	if Controls.touch_mode:
-		_photo_tip.text = Data.L3("사진 모드 · 끌어서 이동 · − + 로 확대 · ✕ 끝내기 · 화면을 누르면 버튼이 다시 보여요",
-			"Photo mode · drag to move · − + to zoom · ✕ to end · tap to show the buttons again",
-			"拍照模式 · 拖动移动 · − + 缩放 · ✕ 结束 · 点击屏幕重新显示按钮")
+		_photo_tip.text = Data.L3("사진 모드 · 끌어서 이동 · − + 로 확대 · × 끝내기 · 화면을 누르면 버튼이 다시 보여요",
+			"Photo mode · drag to move · − + to zoom · × to end · tap to show the buttons again",
+			"拍照模式 · 拖动移动 · − + 缩放 · × 结束 · 点击屏幕重新显示按钮")
 	elif Controls.pad_mode:
 		_photo_tip.text = Data.L3("사진 모드 · 왼쪽 스틱 이동 · LT RT 확대 · %sB 끝내기", "Photo mode · left stick to move · LT RT to zoom · %sB to end",
 			"拍照模式 · 左摇杆移动 · LT RT 缩放 · %sB 结束") % (Data.L3("A 저장 · ", "A to save · ", "A 保存 · ") if save else "")
@@ -2293,6 +2334,78 @@ func _traits_check() -> void:
 	await get_tree().create_timer(2.0).timeout
 	print("[traits] chill=%.2f pools=%d hint_keys=%s" % [player.chill, hazards.list.filter(func(h): return h["k"] == "pool").size(), seen_traits.keys()])
 	print("[traits] errors=%d" % Data.errors.size())
+	get_tree().quit()
+
+
+func _film_offer() -> Array:
+	var out := []
+	for a in Data.get_table("augments"):
+		if a is Dictionary and str(a.get("id", "")) in ["storm", "phoenix", "crit"]:
+			out.append(a)
+	return out
+
+
+## --film: sets the round, the hour and a ring of foes, plays on without drawing, then saves a run of frames.
+func _film_run() -> void:
+	RenderingServer.render_loop_enabled = false     # needs --fixed-fps; only drawn for the frames that are saved
+	var o := _film_o
+	if o.has("touch"):
+		Controls.set_touch_mode(true)
+	await get_tree().create_timer(0.3).timeout
+	director.day = int(o.get("day", "1"))
+	if o.has("mates"):
+		for r in ["war", "arc", "heal"]:
+			days.mates.append({"r": r})
+	days.town = int(o.get("town", "1"))
+	if o.has("at"):
+		var q: PackedStringArray = str(o["at"]).split(",")
+		player.position = core.position + Vector2(float(q[0]), float(q[1])) * WorldMap.T
+	if o.has("night"):
+		director.start_night()
+		lights.dark = NightLights.NIGHT
+	elif o.has("t"):
+		director.t = float(o["t"])
+	await get_tree().create_timer(float(o.get("wait", "1.0"))).timeout
+	var L: PackedStringArray = str(o.get("foes", "")).split(",", false)
+	for k in L.size():
+		var e := Enemy.new()
+		e.setup(L[k], maxi(1, director.day), self)
+		e.dig = false
+		var a := -0.5 + k * TAU / maxf(1.0, L.size())
+		e.position = player.position + Vector2(cos(a) * 1.2, sin(a) * 0.8) * float(o.get("r", "2.6")) * WorldMap.T
+		if o.has("tough"):
+			e.set_max(1e6)
+		e.elite = o.has("elite") and k % 3 == 0
+		e.died.connect(_on_enemy_died)
+		enemies.add_child(e)
+	match str(o.get("screen", "")):
+		"title": hud.open_title()
+		"pick":
+			hud.pick._sel = str(o.get("sel", "warrior"))
+			hud.pick.open()
+			hud.pick._select(hud.pick._sel)
+		"aug": nights.open_aug_test() if nights.has_method("open_aug_test") else hud.open_aug(_film_offer(), "증강 고르기")
+		"panel": hud.open_panel()
+		"shop", "smith", "gem", "inn", "bag", "tower": hud.open_shop(str(o["screen"]))
+		"codex":
+			hud.codex.game = self
+			hud.codex.open()
+		"altar": hud.altar.open()
+		"diff": hud.diff.open()
+		"opts": hud.toggle_opts()
+		"over": hud.show_result(run_summary(false))
+	if o.has("walk"):
+		Input.action_press("move_" + str(o["walk"]))
+	player.hp = player.pmax()
+	await get_tree().create_timer(float(o.get("lead", "0.5"))).timeout
+	RenderingServer.render_loop_enabled = true
+	for k in 4:
+		await get_tree().process_frame
+	for k in int(o.get("n", "1")):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(_film.path_join("%s%02d.png" % [o.get("name", "f"), k]))
+		await get_tree().create_timer(float(o.get("gap", "0.08"))).timeout
+	print("[film] fps=%d errors=%d stage=%d" % [Engine.get_frames_per_second(), Data.errors.size(), stage.count()])
 	get_tree().quit()
 
 
@@ -3447,7 +3560,7 @@ func _region_check() -> void:
 			if own.has(region.roll(d, false)):
 				n += 1
 		print("[region] day %d -> %s (ch %d) weather=%s own foes %d%% elite %.2f art=%s" % [d, region.id, region.ch, region.weather(), n / 4,
-			region.elite_chance(), Region.art(region.id).values().map(func(t): return t != null)])
+			region.elite_chance(), [Region.art(region.id)["tree"] != null, Region.art(region.id)["rock"] != null, Region.art(region.id)["flora"].size()]])
 	# away from the town: ground tiles, trees and rocks
 	var home := player.position
 	player.position = home + Vector2(15, 11) * WorldMap.T

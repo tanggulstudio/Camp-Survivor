@@ -208,6 +208,7 @@ const HUT := {"shop": "#c98a4a", "smith": "#8a8f99", "gem": "#7a5ac9", "inn": "#
 func _draw() -> void:
 	var T := float(WorldMap.T)
 	var font := ThemeDB.fallback_font
+	game.stage.begin("town")
 	for k in NPCS.size():
 		var id: String = NPCS[k][0]
 		var c := npc_pos(k)
@@ -219,10 +220,7 @@ func _draw() -> void:
 			var h: float = SpriteArt.TOWN_H[id]
 			var w := h * im.get_width() / im.get_height()
 			var by := c.y + 16.0
-			draw_set_transform(Vector2(c.x, by - 2.0), 0.0, Vector2(w * 0.42, 7.0))
-			draw_circle(Vector2.ZERO, 1.0, Color(0, 0, 0, 0.28))
-			draw_set_transform(Vector2.ZERO)
-			draw_texture_rect(im, Rect2(c.x - w / 2.0, by - h, w, h), false)
+			game.stage.prop("town", id, im, Vector2(c.x, by), w, h)
 			if id == "altar" or id == "tower":
 				var pu := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 400.0)
 				draw_set_transform(Vector2(c.x, by - h * 0.35), 0.0, Vector2(w * 0.45, h * 0.4))
@@ -253,3 +251,4 @@ func _draw() -> void:
 			draw_rect(Rect2(c + Vector2(-w / 2 - 6, y - fs - 3), Vector2(w + 12, fs + 9)), Color(0, 0, 0, 0.65))
 		draw_string_outline(font, c + Vector2(-w / 2, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.8))
 		draw_string(font, c + Vector2(-w / 2, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#ffd27a") if big else Color("#f0eedf"))
+	game.stage.end("town")

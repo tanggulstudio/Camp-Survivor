@@ -202,16 +202,63 @@ func _fire_blast(at: Vector2) -> void:
 	game.fx.ring(at, R, Color("#ff8a3a"), 0.4)
 
 
+var _glow: Node2D
+
+
+func _enter_tree() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if _glow == null:
+		_glow = Node2D.new()
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_glow.material = m
+		_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_glow.show_behind_parent = true
+		_glow.draw.connect(_draw_glow)
+		add_child(_glow)
+
+
+func _dir(a: Dictionary) -> Vector2:
+	var e = a["e"]
+	return (e.position - a["p"]).normalized() if is_instance_valid(e) else Vector2.RIGHT
+
+
+## Tails and halos behind everything that flies.
+func _draw_glow() -> void:
+	for a in _bolts:
+		Fx.streak(_glow, a["p"], _dir(a).angle(), 40.0, 15.0, Color(1.0, 0.55, 0.18))
+		Fx.lit(_glow, "soft", a["p"], 17.0, Color(1.0, 0.62, 0.25, 0.9))
+	for a in _earrows:
+		Fx.streak(_glow, a["p"], ((a["to"] - a["p"]) as Vector2).angle(), 24.0, 5.0, Color(1.0, 0.75, 0.5, 0.5))
+	for a in _pa:
+		var c := Strike.col_of(game.cls.cls)
+		var k: String = a["kind"]
+		var soft := k == "parrow"
+		Fx.streak(_glow, a["p"], _dir(a).angle(), 40.0 if soft else 34.0, 7.0 if soft else 13.0, Color(c, 0.75))
+		if not soft:
+			Fx.lit(_glow, "soft", a["p"], 17.0, Color(c, 0.65))
+	for b in _bombs:
+		var k: float = b["t"] / b["dur"]
+		Fx.lit(_glow, "soft", (b["s"] as Vector2).lerp(b["to"], k) + Vector2(0, -sin(k * PI) * 40.0), 15.0, Color(1.0, 0.6, 0.25, 0.8))
+
+
 func _draw() -> void:
 	var now := Time.get_ticks_msec()
+	_glow.queue_redraw()
 	for a in _bolts:
 		var e = a["e"]
 		var dir: Vector2 = (e.position - a["p"]).normalized() if is_instance_valid(e) else Vector2.RIGHT
-		draw_line(a["p"] - dir * 10.0, a["p"], Color(1.0, 0.6, 0.2, 0.6), 4.0)
-		draw_circle(a["p"], 3.5, Color("#ffd27a"))
+		var ft := Fx.atk_tex("fireball")
+		draw_set_transform(a["p"], dir.angle() - float(Fx.ATK_DIR["fireball"]), Vector2.ONE)
+		draw_texture_rect(ft, Rect2(-10, -9.4, 20, 18.8), false)
+		draw_set_transform(Vector2.ZERO)
 	for a in _earrows:
 		var dir: Vector2 = (a["to"] - a["p"]).normalized()
-		draw_line(a["p"] - dir * 9.0, a["p"], Color("#d8c8a0"), 2.0)
+		var at := Fx.atk_tex("arrow")
+		draw_set_transform(a["p"], dir.angle() - float(Fx.ATK_DIR["arrow"]), Vector2.ONE)
+		draw_texture_rect(at, Rect2(-11, -8.6, 22, 17.2), false, Color(1.0, 0.82, 0.66))
+		draw_set_transform(Vector2.ZERO)
 	for a in _pa:
 		var e = a["e"]
 		var dir: Vector2 = (e.position - a["p"]).normalized() if is_instance_valid(e) else Vector2.RIGHT
@@ -225,10 +272,6 @@ func _draw() -> void:
 				var spin := nm in ["dagger", "shadow_dagger", "coin", "axe"]
 				var ang := now / 1000.0 * 22.0 if spin else dir.angle() - float(Fx.ATK_DIR.get(nm, 0.0))
 				var sz := 30.0 if nm in ["fireball", "holy_orb", "notes", "arrow"] else 22.0
-				if not spin:
-					# a glowing tail behind it
-					draw_line(p - dir * 26.0, p - dir * 4.0, Color(Strike.col_of(game.cls.cls), 0.25), 6.0)
-					draw_line(p - dir * 18.0, p - dir * 4.0, Color(1, 1, 1, 0.5), 2.0)
 				var h := sz * t.get_height() / t.get_width()
 				draw_set_transform(p, ang, Vector2.ONE)
 				draw_texture_rect(t, Rect2(-sz / 2.0, -h / 2.0, sz, h), false)
@@ -253,5 +296,6 @@ func _draw() -> void:
 	for b in _bombs:
 		var k: float = b["t"] / b["dur"]
 		var p: Vector2 = (b["s"] as Vector2).lerp(b["to"], k) + Vector2(0, -sin(k * PI) * 40.0)
-		draw_circle(p, 6.0, Color("#ff8a3a"))
-		draw_circle(p, 3.2, Color("#ffe08a"))
+		draw_circle(p, 6.5, Color("#1c1a22"))
+		draw_circle(p + Vector2(-2, -2), 2.2, Color("#6a6a7a"))
+		draw_circle(p + Vector2(3, -6), 2.4, Color("#ffd27a"))

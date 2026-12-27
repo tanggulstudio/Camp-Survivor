@@ -6,8 +6,8 @@ extends Control
 
 signal closed
 
-const INK := Color("#f0eedf")
-const DIM := Color("#aab59d")
+const INK := Color("#f6eedc")
+const DIM := Color("#b9ad94")
 const GOLD := Color("#ffd27a")
 
 var game: Node
@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_child(bg)
 	_panel = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.07, 0.97)
+	sb.bg_color = Color(0.101, 0.075, 0.056, 0.97)
 	sb.border_color = Color(GOLD, 0.4)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(12)
@@ -50,7 +50,7 @@ func _btn(t: String, px := 14) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for k in ["normal", "hover", "pressed", "focus"]:
 		var s := StyleBoxFlat.new()
-		s.bg_color = Color(0.12, 0.16, 0.13) if k == "normal" else Color(0.2, 0.26, 0.2)
+		s.bg_color = Color(0.179, 0.133, 0.099) if k == "normal" else Color(0.291, 0.216, 0.161)
 		s.border_color = GOLD if k != "normal" else Color(1, 1, 1, 0.1)
 		s.set_border_width_all(1 if k == "normal" else 2)
 		s.set_corner_radius_all(8)

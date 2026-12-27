@@ -9,13 +9,21 @@ extends CanvasLayer
 
 const INK := Color("#f0eedf")
 const DIM := Color("#aab59d")
-const PANEL := Color(14 / 255.0, 22 / 255.0, 16 / 255.0, 0.84)
+const PANEL := UiKit.LEATHER
 const LINE := Color(240 / 255.0, 238 / 255.0, 223 / 255.0, 0.14)
 const GOLD := Color("#ffd23a")
+const CARD_W := 264.0           # the hero plate, closed
+const MED := 44.0               # a side medallion on PC
+const SK := 31.0                # radius of a skill medallion on PC
 
 var game: Node
 var card: Control
 var card_hit: Control
+var dial: Control                # top middle: the round, day or night, and what is left of it
+var _tips: Array[Control] = []   # invisible fields over the skill medallions that carry their tooltips
+var _ghost := 1.0               # HP a moment ago: the pale end of the bar runs after the real one
+var _ready_t := [9.0, 9.0, 9.0, 9.0]   # seconds since each skill came off its cooldown (a flash)
+var _was_cd := [false, false, false, false]
 var hint: Label
 var pad_hint: RichTextLabel     # the controls line with pad pictures (while the pad is in use)
 var night_btn: Button
@@ -76,10 +84,16 @@ var _banner_t := 0.0
 
 func _ready() -> void:
 	card = Control.new()
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.draw.connect(_draw_card)
 	add_child(card)
 	# the round card is small by default: a tap (or the mouse over it) opens the details
+	dial = Control.new()
+	dial.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dial.draw.connect(_draw_dial)
+	add_child(dial)
 	card_hit = Control.new()
 	card_hit.mouse_filter = Control.MOUSE_FILTER_STOP
 	card_hit.gui_input.connect(func(ev: InputEvent):
@@ -114,14 +128,14 @@ func _ready() -> void:
 	toast_lbl = _label(14, INK)
 	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var tsb := StyleBoxFlat.new()
-	tsb.bg_color = Color(0, 0, 0, 0.55)
-	tsb.set_corner_radius_all(12)
-	tsb.content_margin_left = 12
-	tsb.content_margin_right = 12
+	var tsb := UiKit.box(Color(0.06, 0.045, 0.035, 0.80), UiKit.BRASS, 15, 16.0, 1.0, 4)
+	tsb.content_margin_top = 2
+	tsb.content_margin_bottom = 2
 	toast_lbl.add_theme_stylebox_override("normal", tsb)
-	banner_title = _label(24, Color("#ffd27a"))
+	banner_title = _label(30, Color("#ffd27a"))
 	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_title.add_theme_font_override("font", UiKit.head())
+	banner_title.add_theme_constant_override("outline_size", 9)
 	banner_sub = _label(13, INK)
 	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -159,9 +173,15 @@ func _ready() -> void:
 	tray = BuildTray.new()
 	add_child(tray)
 	skillbar = Control.new()
+	skillbar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	skillbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skillbar.draw.connect(_draw_skills)
 	add_child(skillbar)
+	for i in 4:
+		var tp := Control.new()
+		tp.mouse_filter = Control.MOUSE_FILTER_PASS
+		skillbar.add_child(tp)
+		_tips.append(tp)
 	_build_over()
 	panel = ClassPanel.new()
 	add_child(panel)
@@ -252,34 +272,49 @@ func _button() -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", 13)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL
-	sb.border_color = LINE
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	var hv := sb.duplicate()
-	hv.border_color = Color("#ffa047")
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", hv)
-	b.add_theme_stylebox_override("pressed", hv)
-	b.add_theme_stylebox_override("focus", hv)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	UiKit.style_button(b, false, 10, 12.0, 6.0)
 	add_child(b)
 	return b
 
 
+## Turns a button into a round picture with its key in a little cap; the words move to its tooltip.
+func _medal(b: Button, ic: String, key: String, px: float) -> void:
+	if b.text != "":
+		b.tooltip_text = b.text
+		b.text = ""
+	if not b.has_meta("medal"):
+		b.set_meta("medal", true)
+		var e := StyleBoxEmpty.new()
+		for k in ["normal", "hover", "pressed", "focus", "disabled"]:
+			b.add_theme_stylebox_override(k, e)
+		b.draw.connect(func():
+			var c := b.size / 2.0
+			var hot := b.is_hovered() or b.has_focus() and not Controls.touch_mode
+			var r: float = b.size.x / 2.0 * (0.97 if b.is_pressed() else 1.05 if hot else 1.0)
+			if hot:
+				b.draw_circle(c, r + 2.5, Color(1.0, 0.82, 0.45, 0.35))
+			UiKit.medal(b, c, r, UiKit.tex("ic/" + str(b.get_meta("ic"))))
+			var kt: String = b.get_meta("key", "")
+			if b.has_meta("pad"):
+				var g: Texture2D = b.get_meta("pad")
+				b.draw_texture_rect(g, Rect2(b.size - Vector2(18, 18), Vector2(20, 20 * g.get_height() / float(g.get_width()))), false)
+			elif kt != "":
+				UiKit.key(b, Vector2(b.size.x - 7.0, b.size.y - 6.0), kt, 10)
+			var n: String = b.get_meta("n", "")
+			if n != "":
+				UiKit.text(b, Vector2(b.size.x - 3.0, 11.0), n, 12, UiKit.GOLD, 1.0, 4))
+	b.icon = null
+	b.set_meta("ic", ic)
+	b.set_meta("key", key)
+	b.custom_minimum_size = Vector2(px, px)
+	b.size = Vector2(px, px)
+	b.queue_redraw()
+
+
 func _build_opts() -> void:
 	opt_box = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.07, 0.94)
-	sb.border_color = Color(1, 1, 1, 0.14)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(8)
-	opt_box.add_theme_stylebox_override("panel", sb)
+	opt_box.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.054, 0.042, 0.97), UiKit.BRASS, 14, 14.0))
 	opt_box.visible = false
 	add_child(opt_box)
 	var v := VBoxContainer.new()
@@ -378,22 +413,22 @@ func _fit() -> void:
 	if is_card_open():
 		card.size = Vector2(minf(330.0, s.x - 20.0), 194.0 + _detail_lines().size() * 17.0 + 8.0)
 	else:
-		card.size = Vector2(minf(220.0, s.x * 0.5), 76)
+		card.size = Vector2(minf(CARD_W, s.x * 0.54), 96)
 	card_hit.position = card.position
 	card_hit.size = card.size
 	hint.position = Vector2(0, s.y - 58)
 	hint.size = Vector2(s.x, 24)
 	# one short message at a time, low in the middle, above the skill buttons: the centre of the field stays clear
-	var ty := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 72.0 if Controls.touch_mode else 150.0)
+	var ty := _toast_y(s)
 	toast_lbl.size = Vector2.ZERO
 	var tw := toast_lbl.get_combined_minimum_size().x
 	toast_lbl.position = Vector2((s.x - tw) / 2.0, ty)
 	toast_lbl.size = Vector2(tw, 30)
 	# round titles: small, at the top middle, gone after 3 s
-	var by := 96.0 if s.x < 600.0 else 46.0
+	var by := 176.0 if s.x < 760.0 else 124.0
 	banner_title.position = Vector2(0, by)
-	banner_title.size = Vector2(s.x, 30)
-	banner_sub.position = Vector2(16, by + 30)
+	banner_title.size = Vector2(s.x, 38)
+	banner_sub.position = Vector2(16, by + 38)
 	banner_sub.size = Vector2(s.x - 32, 20)
 	over.position = Vector2.ZERO
 	over.size = s
@@ -419,7 +454,7 @@ func _process(dt: float) -> void:
 		var s := get_viewport().get_visible_rect().size
 		toast_lbl.size = Vector2.ZERO
 		var tw := toast_lbl.get_combined_minimum_size().x
-		toast_lbl.position = Vector2((s.x - tw) / 2.0, s.y - (TouchUI.BOTTOM + TouchUI.STACK + 72.0 if Controls.touch_mode else 150.0))
+		toast_lbl.position = Vector2((s.x - tw) / 2.0, _toast_y(s))
 	# the card's height follows its details while open
 	if is_card_open() and absf(card.size.y - (194.0 + _detail_lines().size() * 17.0 + 8.0)) > 1.0:
 		_fit()
@@ -428,7 +463,21 @@ func _process(dt: float) -> void:
 		var a := clampf(_banner_t / 0.5, 0.0, 1.0)
 		banner_title.modulate.a = a
 		banner_sub.modulate.a = a
+	if game != null and game.player != null and game.cls.cls != "":
+		var fr: float = game.player.hp / maxf(1.0, game.player.pmax())
+		_ghost = fr if fr >= _ghost else move_toward(_ghost, fr, dt * maxf(0.25, (_ghost - fr) * 1.6))
+		for i in 4:
+			var on: bool = game.cls.cd_frac(i) > 0.0
+			_ready_t[i] = 0.0 if _was_cd[i] and not on else float(_ready_t[i]) + dt
+			_was_cd[i] = on
 	refresh()
+
+
+## Where a message stands: over the skills; on a phone held sideways at the bottom, beside them.
+func _toast_y(s: Vector2) -> float:
+	if not Controls.touch_mode:
+		return s.y - (192.0 if talk_btn != null and talk_btn.visible else 150.0)
+	return s.y - 46.0 if s.y < 600.0 else s.y - (TouchUI.BOTTOM + TouchUI.STACK + 72.0)
 
 
 ## A short message: one at a time, about 15 characters, 2 s. The full text goes to the log (open the round card).
@@ -705,7 +754,6 @@ func refresh() -> void:
 	night_btn.text = Data.L3("밤 부르기", "Call night", "呼唤夜晚") + K.call("night")
 	risk_btn.visible = night_btn.visible and not game.net.is_client()
 	risk_btn.text = (Data.L3("위험한 밤: 켬", "Risky night: on", "危险之夜：开") if d.risky else Data.L3("위험한 밤: 끔", "Risky night: off", "危险之夜：关")) + " ×%d" % d.risk_mul()
-	risk_btn.modulate = Color(1.0, 0.6, 0.5) if d.risky else Color.WHITE
 	fast_btn.text = ">> 2×" if game.fast else "> 1×"
 	cls_btn.visible = game.cls.cls != "" and d.phase != "over"
 	cls_btn.text = Data.L3("직업", "Class", "职业") + K.call("class")
@@ -733,11 +781,6 @@ func refresh() -> void:
 		risk_btn.visible = false
 	minimap.game = game
 	minimap.visible = game.cls.cls != ""
-	var mm := 120.0 if s.x >= 700.0 else 96.0
-	if not minimap.big:
-		minimap.size = Vector2(mm, mm)
-		minimap.position = Vector2(right - mm, 44)
-	var y := 44.0 + mm + 10.0
 	opt_btn.text = Data.L3("설정", "Settings", "设置")
 	net_btn.visible = d.phase != "over" and not Controls.is_mobile()
 	net_btn.text = Data.L3("함께하기 (J)", "Together (J)", "一起玩 (J)") + (" · %d" % (game.net.names().size()) if game.net.active() else "")
@@ -788,67 +831,7 @@ func refresh() -> void:
 	if Controls.touch_mode and not title.visible:
 		colw = _layout_touch(s)
 	else:
-		# the column stops at the screen edge and goes on in a second column to its left
-		risk_btn.icon = null
-		risk_btn.custom_minimum_size = Vector2.ZERO
-		opt_btn.clip_text = false
-		fast_btn.clip_text = false
-		var top := y
-		var x_right := right
-		var y_max := s.y - (TouchUI.BOTTOM + TouchUI.STACK + 8.0 if Controls.touch_mode else 8.0)
-		# not enough room for one column (a phone on its side): fold the rarely used buttons behind "Menu"
-		var fold := false
-		more_btn.visible = fold
-		more_btn.text = Data.L3("메뉴", "Menu", "菜单") + (" ▴" if more_open else " ▾")
-		if fold and not more_open:
-			for b in [fast_btn, cls_btn, bag_btn, opt_btn, net_btn]:
-				b.visible = false
-		if fold:
-			mm = 72.0
-			minimap.size = Vector2(mm, mm)
-			minimap.position = Vector2(right - mm, 40)
-			y = 40.0 + mm + 8.0
-			top = y
-		var col_w := 0.0
-		# on a phone the buttons are finger-sized (44 px high) and the bomb lives with the skill buttons
-		if Controls.touch_mode:
-			bomb_btn.visible = false
-		for b in [talk_btn, night_btn, risk_btn, more_btn, fast_btn, build_btn, cls_btn, bag_btn, mate_btn, bomb_btn, opt_btn, net_btn]:
-			# no keyboard letters on a phone: "직업 (K)" → "직업"
-			if Controls.touch_mode:
-				var rx := RegEx.create_from_string(" [(][^()]{1,12}[)]$")
-				b.text = rx.sub(b.text, "", true)
-				if b == talk_btn and b.text.begins_with(Controls.key_name("shop") + " · "):
-					b.text = b.text.substr(Controls.key_name("shop").length() + 3)
-			# a pad in use: the pad button's picture instead of the keyboard letter
-			var pa: String = _pad_action(b)
-			if Controls.pad_mode and not Controls.touch_mode and pa != "":
-				var rx2 := RegEx.create_from_string(" [(][^()]{1,12}[)]$")
-				b.text = rx2.sub(b.text, "", true)
-				if b == talk_btn and b.text.begins_with(Controls.key_name("shop") + " · "):
-					b.text = b.text.substr(Controls.key_name("shop").length() + 3)
-				b.icon = Controls.action_glyph(pa)
-				b.add_theme_constant_override("icon_max_width", 22)
-				if b == night_btn:
-					b.text += Data.L3(" (꾹)", " (hold)", "（长按）")
-			elif b != risk_btn:
-				b.icon = null
-			b.custom_minimum_size = Vector2(64, 44) if Controls.touch_mode else Vector2.ZERO
-			b.add_theme_font_size_override("font_size", 15 if Controls.touch_mode else 13)
-			if not b.visible:
-				continue
-			b.size = Vector2.ZERO
-			var w: float = b.get_combined_minimum_size().x
-			if y + b.get_combined_minimum_size().y > y_max and y > top:
-				x_right -= col_w + 8.0
-				y = top
-				col_w = 0.0
-			b.position = Vector2(x_right - w, y)
-			col_w = maxf(col_w, w)
-			colw = maxf(colw, right - x_right + w)
-			y += 50.0 if Controls.touch_mode else 40.0
-		# where the right-hand buttons are, so the wave markers keep clear of them
-		_rcol = Rect2(right - colw - 6.0, 0.0, colw + 12.0, minf(y_max, y))
+		colw = _layout_pc(s)
 	if opt_box.visible:
 		# left of the button column, its bottom level with the Settings button
 		var vm := _opt_v.get_combined_minimum_size()
@@ -866,13 +849,9 @@ func refresh() -> void:
 		var KN := func(a: String) -> String: return Controls.key_name(a)
 		var mv: String = KN.call("move_up") + KN.call("move_left") + KN.call("move_down") + KN.call("move_right")
 		var sk: String = " ".join([KN.call("skill1"), KN.call("skill2"), KN.call("skill3"), KN.call("skill4")])
-		hint.text = Data.L3("%s·방향키·패드로 이동 · 가까운 적은 자동 공격 · %s 스킬 · %s 상점 · %s 폭탄 · %s 가방 · %s 직업 · %s 동료 명령 · %s 밤 부르기 · %s 밤 2배속 · F2 언어",
-			"%s, arrows or a pad to move · Auto-attacks nearby foes · %s skills · %s shop · %s bomb · %s bag · %s class · %s companion orders · %s call night · %s night 2× · F2 language",
-			"%s、方向键或手柄移动 · 自动攻击附近敌人 · %s 技能 · %s 商店 · %s 炸弹 · %s 背包 · %s 职业 · %s 同伴指令 · %s 呼唤夜晚 · %s 夜晚2倍速 · F2 语言") % [
-			mv, sk, KN.call("shop"), KN.call("bomb"), KN.call("bag"), KN.call("class"), KN.call("orders"), KN.call("night"), KN.call("fast")]
-		hint.text += Data.L3(" · M 소리 · O 그래픽 · U 흔들림 · J 함께하기", " · M sound · O graphics · U shake · J together", " · M 声音 · O 画质 · U 震动 · J 一起玩")
-	# the controls line only while learning (rounds 1–3), unless Settings keeps it; it shows with the options box
-	hint.visible = (game.director.day <= 3 and game.director.phase != "over") or game.keys_on or opt_box.visible
+		hint.text = Data.L3("%s 이동 · 공격은 자동 · %s 스킬 · %s 상점 · %s 밤 부르기", "%s move · Attacks on its own · %s skills · %s shop · %s call night", "%s 移动 · 自动攻击 · %s 技能 · %s 商店 · %s 呼唤夜晚") % [mv, sk, KN.call("shop"), KN.call("night")]
+	# the controls line only in the very first round, unless Settings keeps it; it shows with the options box
+	hint.visible = (game.director.day <= 1 and game.director.phase != "over") or game.keys_on or opt_box.visible
 	pad_hint.visible = hint.visible and Controls.pad_mode and not Controls.touch_mode
 	if pad_hint.visible:
 		hint.visible = false
@@ -900,41 +879,160 @@ func refresh() -> void:
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.size = Vector2(s.x - 16.0, 0)
 		var lines := maxi(1, hint.get_line_count())
-		hint.position = Vector2(8, s.y - 58 - 20.0 * (lines - 1))
+		hint.position = Vector2(8, s.y - 134 - 20.0 * (lines - 1))
 		hint.size = Vector2(s.x - 16.0, 24.0 + 20.0 * (lines - 1))
-	pad_hint.position = Vector2(8, s.y - 62)
+	pad_hint.position = Vector2(8, s.y - 138)
 	pad_hint.size = Vector2(s.x - 16, 0)
 	if Controls.touch_mode:
 		# on a phone the move hint is for the first run only, rounds 1–2
 		hint.visible = game.first_run and game.director.day <= 2 and game.director.phase != "over"
 	skillbar.visible = not Controls.touch_mode and game.cls.cls != ""
-	skillbar.position = Vector2((s.x - 4 * 132.0) / 2.0, s.y - 106)
-	skillbar.size = Vector2(4 * 132.0, 44)
+	skillbar.size = Vector2(4 * 78.0, 96)
+	skillbar.position = Vector2((s.x - skillbar.size.x) / 2.0, s.y - 100)
+	if skillbar.visible:
+		for i in 4:
+			_tips[i].position = Vector2(i * 78.0 + 39.0 - SK, 8)
+			_tips[i].size = Vector2(SK, SK) * 2.0
+			var sd: Dictionary = game.cls.skill(game.cls.skill_id(i))
+			_tips[i].tooltip_text = "%s  (%ds)\n%s" % [sd["name"], int(sd["cd"]), clean(sd["desc"])]
+	dial.visible = game.cls.cls != "" and d.phase != "over"
+	var dw := 216.0 if s.x >= 760.0 else 188.0
+	dial.size = Vector2(dw, 62)
+	dial.position = Vector2((s.x - dw) / 2.0, 6) if s.x >= 760.0 else Vector2(8, 104)
+	dial.queue_redraw()
 	skillbar.queue_redraw()
 	card.queue_redraw()
 
 
-## PC skill bar: key, skill name and a dark sweep for the cooldown; locked slots say how they open.
+## PC skill bar: four painted medallions with their key; a dark sweep and the seconds while cooling down, a flash when
+## ready again. Locked ones show a padlock and what opens them; names only while learning.
 func _draw_skills() -> void:
 	var cs: ClassSys = game.cls
-	var f := ThemeDB.fallback_font
 	for i in 4:
-		var r := Rect2(i * 132.0, 0, 124, 40)
+		var c := Vector2(i * 78.0 + 39.0, 8.0 + SK)
 		var o := cs.skill_open(i)
-		skillbar.draw_rect(r, PANEL)
-		skillbar.draw_rect(r, Color(1, 0.82, 0.48, 0.45) if o else LINE, false, 1.0)
-		var cdf := cs.cd_frac(i)
-		if cdf > 0.0:
-			skillbar.draw_rect(Rect2(r.position, Vector2(r.size.x * cdf, r.size.y)), Color(0, 0, 0, 0.55))
+		var id := cs.skill_id(i)
+		if not o:
+			UiKit.medal(skillbar, c, SK * 0.86, UiKit.skill(id), 0.0, 0.0, Color(0.32, 0.32, 0.36, 0.85))
+			UiKit.medal(skillbar, c, SK * 0.46, UiKit.tex("ic/lock"))
+			UiKit.text(skillbar, c + Vector2(0, SK + 12.0), ["", "Lv 3", Data.L3("2차", "T2", "二转"), Data.L3("3차", "T3", "三转")][i], 12, UiKit.DIM, 0.5)
+			continue
+		var rt: float = _ready_t[i]
+		var pop := maxf(0.0, 1.0 - rt / 0.35)
+		if pop > 0.0:
+			skillbar.draw_circle(c, SK * (1.05 + 0.35 * (1.0 - pop)), Color(1.0, 0.86, 0.5, 0.55 * pop))
+		UiKit.medal(skillbar, c, SK * (1.0 + 0.12 * pop), UiKit.skill(id), cs.cd_frac(i), cs.acd.get(id, 0.0))
 		var gt: Texture2D = Controls.action_glyph("skill%d" % (i + 1)) if Controls.pad_mode else null
 		if gt != null:
 			var gw := 22.0 * gt.get_width() / gt.get_height()
-			skillbar.draw_texture_rect(gt, Rect2(r.position + Vector2(3, 9), Vector2(gw, 22)), false, Color.WHITE if o else Color(1, 1, 1, 0.45))
+			skillbar.draw_texture_rect(gt, Rect2(c + Vector2(-gw / 2.0, SK - 12.0), Vector2(gw, 22)), false)
 		else:
-			skillbar.draw_string(f, r.position + Vector2(8, 26), Controls.key_name("skill%d" % (i + 1)), HORIZONTAL_ALIGNMENT_LEFT, 20, 18, Color("#ffd27a") if o else Color(DIM, 0.5))
-		var nm: String = cs.skill(cs.skill_id(i))["name"] if o else ["", "Lv 3", Data.L3("2차", "T2", "二转"), Data.L3("3차", "T3", "三转")][i]
-		var nx := 28.0 if gt == null or gt.get_width() <= gt.get_height() else 40.0
-		skillbar.draw_string(f, r.position + Vector2(nx, 25), nm, HORIZONTAL_ALIGNMENT_LEFT, 120.0 - nx, 12, INK if o else Color(DIM, 0.5))
+			UiKit.key(skillbar, c + Vector2(0, SK - 1.0), Controls.key_name("skill%d" % (i + 1)), 12, cs.cd_frac(i) <= 0.0)
+		if game.director.day <= 2:
+			UiKit.text(skillbar, c + Vector2(0, SK + 24.0), cs.skill(id)["name"], 11, UiKit.INK, 0.5)
+
+
+## The round dial: sun or moon in the middle with the time running round it, the round on the left, the seconds
+## (by day) or the monsters left (at night) on the right.
+func _draw_dial() -> void:
+	var d: RoundDirector = game.director
+	var night := d.phase == "night"
+	var w := dial.size.x
+	var c := Vector2(w / 2.0, 30.0)
+	UiKit.plate(dial, Rect2(0, 10, w, 40), 0.92)
+	var boss := d.day % 10 == 0
+	UiKit.text(dial, Vector2(42, 25), Data.L3("라운드", "ROUND", "回合"), 10, UiKit.DIM, 0.5, 3)
+	UiKit.text(dial, Vector2(42, 44), str(d.day), 21, Color("#ff8a6a") if boss else UiKit.INK, 0.5, 4, -1.0, true)
+	var frac := clampf(1.0 - d.t / maxf(1.0, d.day_len()), 0.0, 1.0)
+	var left: int = d.spawn_q.size() + game.alive_raiders()
+	if night:
+		_night_max = maxi(_night_max, left)
+		frac = float(left) / maxf(1.0, _night_max)
+		UiKit.text(dial, Vector2(w - 42, 25), Data.L3("남은 적", "FOES", "剩余"), 10, UiKit.DIM, 0.5, 3)
+		UiKit.text(dial, Vector2(w - 42, 44), str(left), 21, Color("#ff9a8a"), 0.5, 4, -1.0, true)
+	else:
+		_night_max = 1
+		var tl := ceili(d.time_left())
+		UiKit.text(dial, Vector2(w - 42, 25), Data.L3("밤까지", "NIGHT IN", "入夜"), 10, UiKit.DIM, 0.5, 3)
+		UiKit.text(dial, Vector2(w - 42, 44), "%d:%02d" % [tl / 60, tl % 60], 21, Color("#ff9a5a") if tl <= 10 else UiKit.INK, 0.5, 4, -1.0, true)
+	dial.draw_circle(c, 30.0, Color(0.03, 0.02, 0.015, 0.95))
+	dial.draw_arc(c, 27.5, -PI / 2.0, -PI / 2.0 + TAU * maxf(0.001, frac), 48, Color("#9a86ff") if night else Color("#ffb84a"), 4.0, true)
+	UiKit.medal(dial, c, 24.0, UiKit.tex("ic/night" if night else "ic/sun"))
+
+
+var _night_max := 1
+
+
+## PC: the map, its row of small medallions under it, "Call night" under the dial, the shop in reach over the skills.
+## Returns the width taken from the right edge (for the settings box).
+func _layout_pc(s: Vector2) -> float:
+	var right := s.x - 14.0
+	var mm := 132.0 if s.y >= 560.0 else 96.0
+	if not minimap.big:
+		minimap.size = Vector2(mm, mm)
+		minimap.position = Vector2(right - mm, 46)
+	var on_title := title.visible
+	more_btn.visible = false
+	var K := func(a: String) -> String: return Controls.key_name(a)
+	var y := 46.0 + mm + 10.0
+	var fold: bool = minimap.big or not minimap.visible
+	if fold and not minimap.visible:
+		y = 46.0
+	var set_ := [
+		[cls_btn, "cls", "class", ""], [bag_btn, "bag", "bag", ""],
+		[mate_btn, {"follow": "o_follow", "hold": "o_hold", "fire": "o_fire"}.get(game.days.order, "o_follow"), "orders", ""],
+		[bomb_btn, "bomb", "bomb", str(game.shops.bombs)],
+		[fast_btn, "fast2" if game.fast else "fast1", "fast", ""], [net_btn, "team", "", str(game.net.names().size()) if game.net.active() else ""],
+		[opt_btn, "gear", "settings" if Controls.pad_mode else "", ""]]
+	var gap := 6.0
+	var px := (mm - gap * 2.0) / 3.0 if mm > 120.0 else MED - 4.0
+	var per := 3 if mm > 120.0 else 2
+	var k := 0
+	for it in set_:
+		var b: Button = it[0]
+		if on_title:
+			b.visible = false
+		if not b.visible:
+			continue
+		var kt: String = K.call(it[2]) if it[2] != "" and not Controls.pad_mode else ""
+		b.set_meta("pad", Controls.action_glyph(it[2]) if Controls.pad_mode and it[2] != "" else null)
+		b.set_meta("n", it[3])
+		_medal(b, it[1], kt if kt.length() <= 5 else "", px)
+		var col := k % per
+		b.position = Vector2(right - px - (per - 1 - col) * (px + gap), y + (k / per) * (px + gap))
+		k += 1
+	y += ceilf(float(k) / per) * (px + gap)
+	_rcol = Rect2(right - mm - 8.0, 0.0, mm + 16.0, y)
+	# Call night: the one thing to press by day, under the dial, with the risky-night mask beside it
+	var ny := 72.0 if s.x >= 760.0 else 172.0
+	night_btn.text = "  " + Data.L3("밤 부르기", "Call night", "呼唤夜晚") + ("" if Controls.pad_mode else "  " + K.call("night"))
+	night_btn.icon = Controls.action_glyph("night") if Controls.pad_mode else UiKit.tex("ic/night")
+	night_btn.add_theme_constant_override("icon_max_width", 24)
+	if not night_btn.has_meta("main"):
+		night_btn.set_meta("main", true)
+		UiKit.style_button(night_btn, true, 17, 14.0, 4.0)
+	night_btn.add_theme_font_size_override("font_size", 15)
+	night_btn.add_theme_font_override("font", UiKit.head())
+	night_btn.custom_minimum_size = Vector2(0, 34)
+	night_btn.reset_size()
+	var x0 := (s.x - night_btn.size.x) / 2.0 if s.x >= 760.0 else 10.0
+	night_btn.position = Vector2(x0, ny)
+	risk_btn.set_meta("n", "×%d" % game.director.risk_mul() if game.director.risky else "")
+	_medal(risk_btn, "risk", "", 34.0)
+	risk_btn.position = Vector2(x0 + night_btn.size.x + 8.0, ny)
+	risk_btn.modulate = Color.WHITE if game.director.risky else Color(0.62, 0.62, 0.66, 0.9)
+	# the shop in reach
+	if talk_btn.visible:
+		talk_btn.icon = UiKit.tex("ic/shop")
+		talk_btn.add_theme_constant_override("icon_max_width", 26)
+		talk_btn.add_theme_font_size_override("font_size", 15)
+		if Controls.pad_mode:
+			talk_btn.icon = Controls.action_glyph("shop")
+			talk_btn.text = Shops.shop_name(game.shops.talk)[0]
+		talk_btn.custom_minimum_size = Vector2(0, 38)
+		talk_btn.reset_size()
+		talk_btn.position = Vector2((s.x - talk_btn.size.x) / 2.0, s.y - 150.0)
+	return mm + 10.0
 
 
 func _draw_card() -> void:
@@ -947,41 +1045,35 @@ func _draw_card() -> void:
 	_draw_res_edges()
 
 
-## The round card when closed: round, time or foes left, three thin bars (HP, XP, campfire), the next goal in
-## one line and the day icons. Everything else waits behind a tap.
+## The hero plate when closed: portrait with the level, HP (the pale end shows what was just lost), XP, the campfire,
+## and a row of today's icons under it. Everything else waits behind a tap.
 func _draw_card_small() -> void:
-	var d: RoundDirector = game.director
 	var p: Player = game.player
 	var c: Campfire = game.core
-	var f := ThemeDB.fallback_font
 	var w: float = card.size.x
-	card.draw_rect(Rect2(0, 0, w, card.size.y), PANEL)
-	var ph := ""
-	var bar := Color("#ffa047")
-	var frac := 1.0
-	if d.phase == "day":
-		ph = Data.L3("낮 %d초", "Day %ds", "白天 %d秒") % ceili(d.time_left())
-		frac = clampf(d.t / d.day_len(), 0.0, 1.0)
-	elif d.phase == "night":
-		ph = Data.L3("남은 적 %d", "%d foes", "剩余 %d") % (d.spawn_q.size() + game.alive_raiders())
-		bar = Color("#8a6fd8")
-	var title := Data.L3("라운드 %d", "Round %d", "第%d回合") % d.day
-	card.draw_string(f, Vector2(8, 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
-	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	card.draw_string(f, Vector2(14 + tw, 20), ph, HORIZONTAL_ALIGNMENT_LEFT, w - 30 - tw, 12, Color("#ffb27a") if d.phase == "day" else DIM)
-	_bar(Vector2(8, 26), w - 16, frac, bar)
-	var bw := (w - 24.0) / 3.0
-	_bar(Vector2(8, 35), bw, p.hp / p.pmax(), Color("#e0573f"), "hp")
-	_bar(Vector2(12 + bw, 35), bw, p.xp / Rules.xp_need(p.lvl), Color("#7fb4e0"), "xp")
-	_bar(Vector2(16 + bw * 2, 35), bw, c.hp / c.max_hp, Color("#ffa047"), "fire")
-	var goal := _goal_line()
-	if goal != "":
-		card.draw_string(f, Vector2(8, 54), goal, HORIZONTAL_ALIGNMENT_LEFT, w - 30, 11, DIM)
-	_draw_day_row(Vector2(8, 72))
+	UiKit.plate(card, Rect2(22, 6, w - 22, 58), 0.94)
+	var at := Vector2(35, 35)
+	var low := p.hp / p.pmax() < 0.3 and p.dead <= 0.0
+	if low:
+		card.draw_circle(at, 36.0, Color(1.0, 0.2, 0.12, 0.35 + 0.3 * sin(Time.get_ticks_msec() / 130.0)))
+	UiKit.medal(card, at, 32.0, UiKit.face(game.cls.cls, game.cls.tier), 0.0, 0.0, Color(0.5, 0.5, 0.55) if p.dead > 0.0 else Color(1.0, 0.75, 0.7) if low else Color.WHITE)
+	card.draw_circle(at + Vector2(22, 24), 11.0, Color("#2a1a0c"))
+	card.draw_circle(at + Vector2(22, 24), 9.5, Color("#c98a3a"))
+	UiKit.text(card, at + Vector2(22, 28.5), str(p.lvl), 13, Color.WHITE, 0.5, 3, -1.0, true)
+	var x := 76.0
+	var bw := w - x - 12.0
+	UiKit.bar(card, Rect2(x, 14, bw, 15), p.hp / p.pmax(), UiKit.HP, "%d / %d" % [ceili(p.hp), int(p.pmax())], _ghost)
+	UiKit.bar(card, Rect2(x, 34, bw, 5), p.xp / Rules.xp_need(p.lvl), UiKit.XP)
+	UiKit.medal(card, Vector2(x + 6, 52), 9.0, UiKit.tex("ic/fire"))
+	UiKit.bar(card, Rect2(x + 19, 47.5, bw - 19, 9), c.hp / c.max_hp, UiKit.FIRE, "%d" % ceili(c.hp), -1.0, 9)
+	if game.cb_on:
+		_mark(Vector2(x + bw - 6, 21), "hp")
+		_mark(Vector2(x + bw - 6, 52), "fire")
+	_draw_day_row(Vector2(30, 85))
 	# a dot: something new waits in the log
 	if _log_new:
-		card.draw_circle(Vector2(w - 8, 8), 4.0, Color("#ffb27a"))
-	card.draw_string(f, Vector2(w - 16, 72), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, DIM)
+		card.draw_circle(Vector2(w - 5, 9), 5.0, Color("#2a1408"))
+		card.draw_circle(Vector2(w - 5, 9), 3.6, Color("#ffb27a"))
 
 
 ## "Next goal" folded into one line: the promotion and where its trial stands.
@@ -1036,8 +1128,7 @@ func _draw_card_full() -> void:
 	var s := get_viewport().get_visible_rect().size
 	if game.cls.cls == "":
 		return
-	card.draw_rect(Rect2(0, 0, w, card.size.y), PANEL)
-	card.draw_rect(Rect2(0, 0, w, card.size.y), LINE, false, 1.0)
+	UiKit.plate(card, Rect2(0, 0, w, card.size.y))
 	var ch := Rules.chapter_of(d.day)
 	var title := Data.L3("라운드 %d" % d.day, "Round %d" % d.day, "第%d回合" % d.day)
 	card.draw_string(f, Vector2(10, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
@@ -1102,27 +1193,16 @@ func _layout_touch(s: Vector2) -> float:
 		minimap.size = Vector2(mm, mm)
 		minimap.position = Vector2(right - mm, y)
 	var ix := right - mm
-	mate_btn.text = Data.L3("동료", "Ally", "同伴")
-	for b in [opt_btn, fast_btn, mate_btn]:
+	for it in [[opt_btn, "gear"], [fast_btn, "fast2" if game.fast else "fast1"], [mate_btn, {"follow": "o_follow", "hold": "o_hold", "fire": "o_fire"}.get(game.days.order, "o_follow")]]:
+		var b: Button = it[0]
 		if not b.visible:
 			continue
 		ix -= TouchUI.ICON + 6.0
-		b.clip_text = true
-		b.add_theme_constant_override("h_separation", 0)
-		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-			var sb = b.get_theme_stylebox(st)
-			if sb is StyleBoxFlat and sb.content_margin_left > 2.0:
-				sb = sb.duplicate()
-				sb.content_margin_left = 2.0
-				sb.content_margin_right = 2.0
-				b.add_theme_stylebox_override(st, sb)
-		b.custom_minimum_size = Vector2(TouchUI.ICON, TouchUI.ICON)
-		b.add_theme_font_size_override("font_size", 12)
-		b.size = Vector2(TouchUI.ICON, TouchUI.ICON)
+		b.set_meta("n", "")
+		b.set_meta("pad", null)
+		_medal(b, it[1], "", TouchUI.ICON)
 		b.position = Vector2(ix, y + (mm - TouchUI.ICON) / 2.0)
 		x_min = minf(x_min, ix)
-	opt_btn.text = Data.L3("설정", "Set", "设置")
-	fast_btn.text = "2×" if game.fast else "1×"
 	# a short screen (a phone on its side): Call night goes on the same row, left of the small buttons
 	var short := s.y < 600.0
 	if short:
@@ -1130,22 +1210,26 @@ func _layout_touch(s: Vector2) -> float:
 	else:
 		y += mm + 10.0
 	if night_btn.visible:
-		night_btn.text = Data.L3("밤 부르기", "Call night", "呼唤夜晚")
+		night_btn.text = " " + Data.L3("밤 부르기", "Call night", "呼唤夜晚")
+		night_btn.icon = UiKit.tex("ic/night")
+		night_btn.add_theme_constant_override("icon_max_width", 28)
+		if not night_btn.has_meta("main"):
+			night_btn.set_meta("main", true)
+			UiKit.style_button(night_btn, true, 22, 14.0, 4.0)
 		night_btn.add_theme_font_size_override("font_size", 17)
-		night_btn.custom_minimum_size = Vector2(0, 48)
-		night_btn.size = Vector2.ZERO
+		night_btn.add_theme_font_override("font", UiKit.head())
+		night_btn.custom_minimum_size = Vector2(0, 46)
+		night_btn.reset_size()
 		var w: float = night_btn.get_combined_minimum_size().x
 		night_btn.position = Vector2(right - w, y)
 		x_min = minf(x_min, right - w)
 		if risk_btn.visible:
-			# the risky-night switch: a small moon next to it (red while on)
-			risk_btn.text = ""
-			risk_btn.icon = SpriteArt.tex("aug/h_moon")
-			risk_btn.expand_icon = true
-			risk_btn.custom_minimum_size = Vector2(TouchUI.ICON, TouchUI.ICON)
-			risk_btn.size = Vector2(TouchUI.ICON, TouchUI.ICON)
-			risk_btn.position = Vector2(right - w - 6.0 - TouchUI.ICON, y + 4.0)
-			risk_btn.tooltip_text = Data.L3("위험한 밤 ×%d", "Risky night ×%d", "危险之夜 ×%d") % game.director.risk_mul()
+			# the risky-night switch: a demon mask next to it (dull while off)
+			risk_btn.set_meta("n", "×%d" % game.director.risk_mul() if game.director.risky else "")
+			risk_btn.set_meta("pad", null)
+			_medal(risk_btn, "risk", "", TouchUI.ICON)
+			risk_btn.modulate = Color.WHITE if game.director.risky else Color(0.62, 0.62, 0.66, 0.9)
+			risk_btn.position = Vector2(right - w - 6.0 - TouchUI.ICON, y + 3.0)
 			x_min = minf(x_min, risk_btn.position.x)
 		y += 48.0 + 8.0
 	if short:
@@ -1165,11 +1249,11 @@ func _draw_res_edges() -> void:
 	var tot := 0.0
 	for it in items:
 		tot += 22.0 + f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8.0
-	card.draw_rect(Rect2(x - tot - 6.0, 0, tot + 8.0, 28), PANEL)
+	UiKit.plate(card, Rect2(x - tot - 8.0, 0, tot + 12.0, 30))
 	for it in items:
 		var tw := f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		x -= tw + 8.0
-		card.draw_string(f, Vector2(x, 20), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GOLD)
+		UiKit.text(card, Vector2(x, 20), it[1], 14, UiKit.INK, 0.0, 3)
 		x -= 22.0
 		var im := SpriteArt.tex(it[0])
 		if im != null:
@@ -1208,10 +1292,10 @@ func _draw_day_row(at: Vector2) -> void:
 	for it in items:
 		var im := SpriteArt.tex(it[0])
 		if im != null:
-			card.draw_texture_rect(im, Rect2(x, at.y - 15, 18, 18), false)
+			card.draw_texture_rect(im, Rect2(x - 1, at.y - 16, 20, 20), false)
 		x += 21.0
 		if it[1] != "":
-			card.draw_string(f, Vector2(x, at.y), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, it[2])
+			UiKit.text(card, Vector2(x, at.y - 1), it[1], 12, it[2], 0.0, 4)
 			x += f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 4.0
 		x += 8.0
 
@@ -1238,19 +1322,21 @@ func _day_arrows() -> void:
 
 
 func _bar(at: Vector2, w: float, frac: float, col: Color, kind := "") -> void:
-	card.draw_rect(Rect2(at, Vector2(w, 6)), Color(1, 1, 1, 0.1))
-	card.draw_rect(Rect2(at, Vector2(w * clampf(frac, 0.0, 1.0), 6)), col)
-	# colour-blind mode: a mark on each bar (HP a cross, XP a dot, campfire a flame) so they read without colour
+	UiKit.bar(card, Rect2(at, Vector2(w, 7)), frac, col)
 	if game.cb_on and kind != "":
-		var m := at + Vector2(w - 4.0, 3.0)
-		match kind:
-			"hp":
-				card.draw_rect(Rect2(m - Vector2(3, 1), Vector2(6, 2)), Color.WHITE)
-				card.draw_rect(Rect2(m - Vector2(1, 3), Vector2(2, 6)), Color.WHITE)
-			"xp":
-				card.draw_circle(m, 2.2, Color.WHITE)
-			"fire":
-				card.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -3.5), m + Vector2(2.5, 2.5), m + Vector2(-2.5, 2.5)]), Color.WHITE)
+		_mark(at + Vector2(w - 4.0, 3.5), kind)
+
+
+## colour-blind mode: a mark on each bar (HP a cross, XP a dot, campfire a flame) so they read without colour
+func _mark(m: Vector2, kind: String) -> void:
+	match kind:
+		"hp":
+			card.draw_rect(Rect2(m - Vector2(3, 1), Vector2(6, 2)), Color.WHITE)
+			card.draw_rect(Rect2(m - Vector2(1, 3), Vector2(2, 6)), Color.WHITE)
+		"xp":
+			card.draw_circle(m, 2.2, Color.WHITE)
+		"fire":
+			card.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -3.5), m + Vector2(2.5, 2.5), m + Vector2(-2.5, 2.5)]), Color.WHITE)
 
 
 ## By day, an arrow at the screen edge points to where tonight's wave will come from (rounds.js planEdges).
@@ -1273,6 +1359,8 @@ func _edge_marker(d: RoundDirector) -> void:
 			var tu: TouchUI = game.touch_ui
 			at.x = clampf(at.x, 34.0, s.x - 34.0)
 			at.y = clampf(at.y, 120.0, tu.skill_zone().position.y - 26.0)
+		else:
+			at.y = minf(at.y, s.y - 190.0)      # above the skills and the line of news
 		at -= card.position
 		# keep it off the round card in the top-left corner
 		if at.x < card.size.x + 30.0 and at.y < card.size.y + 24.0:
@@ -1292,7 +1380,7 @@ func _edge_marker(d: RoundDirector) -> void:
 				at.y = _rcol.end.y + 30.0 - card.position.y
 		var tip := at + Vector2.from_angle(a) * 14.0
 		card.draw_colored_polygon(PackedVector2Array([tip, at + Vector2.from_angle(a + 2.5) * 10.0, at + Vector2.from_angle(a - 2.5) * 10.0]), col)
-		var tp := at - Vector2.from_angle(a) * 26.0 - Vector2(tw / 2.0, -5)
+		var tp := at - Vector2.from_angle(a) * (16.0 + absf(cos(a)) * tw / 2.0 + absf(sin(a)) * 9.0) - Vector2(tw / 2.0, -5)
 		if at.y + card.position.y < _rcol.end.y:
 			tp.x = minf(tp.x, edge - tw)
 		card.draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))

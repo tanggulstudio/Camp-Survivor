@@ -5,7 +5,7 @@
 ## shared camp, art.js drawOthers lights them the same), campfires 4.2,
 ## torches 3.3, other solid buildings 1.25 (weak), all flickering (1 + sin(t/120)·0.04 + sin(t/73)·0.03), and
 ## warm on top like the web's additive glow. Dusk turns the world orange over the last 30 s of the day and dawn
-## pink for the first 7 s (the web's soft-light tint). Fires and torches throw embers (CPUParticles2D). Past
+## pink for the first 7 s (the web's soft-light tint). Fires and torches throw embers (CPUParticles2D).
 ## 0.4 darkness monsters' eyes glow red (orange for lords). This node draws unshaded, so eyes stay bright.
 class_name NightLights
 extends Node2D
@@ -16,6 +16,7 @@ const WARM := Color(1.0, 0.59, 0.24)    # the web's warm glow rgb(255,150,60)
 
 var game: Node
 var dark := 0.0
+var shade := Color.WHITE       # what the darkness multiplies the world by right now
 var on := true                 # false: no darkness at all (tests can switch it off)
 var _mod: CanvasModulate
 var _tex: GradientTexture2D
@@ -133,14 +134,20 @@ func step(dt: float) -> void:
 	var base: Color = tint * (rg.tint() if rg else Color.WHITE)
 	var m := Color.WHITE.lerp(rg.night_col() if rg else BLUE, dark) * base
 	_mod.color = Color(m, 1.0)
+	shade = m
 	_mod.visible = m != Color.WHITE
 	var lit := dark > 0.01
 	# a light's colour: what it takes to bring the darkened world back (s × (1 − modulate)), warmed up
 	var hole := func(s: float, warm: float) -> Color:
 		return Color((base.r - m.r) * s + WARM.r * warm * dark, (base.g - m.g) * s + WARM.g * warm * dark, (base.b - m.b) * s + WARM.b * warm * dark)
-	_put(_core, lit, game.core.position, 5.6 * T * fl, hole.call(1.0, 0.34))
+	_put(_core, lit, game.core.position, 5.6 * T * fl, hole.call(0.92, 0.30))
 	var p: Player = game.player
-	_put(_hero, lit and p.dead <= 0.0, p.position + Vector2(0, -6), 3.2 * T, hole.call(0.9, 0.12))
+	# lights do not pile up: near the campfire a torch or a hero's lantern adds only what the fire leaves dark
+	var free := func(at: Vector2) -> float:
+		var u: float = at.distance_to(game.core.position) / (5.6 * T)
+		return 1.0 - 0.92 * clampf(1.15 - u, 0.0, 1.0)
+	var hf: float = free.call(p.position)
+	_put(_hero, lit and p.dead <= 0.0, p.position + Vector2(0, -6), 3.2 * T, hole.call(0.78 * hf, 0.10 * hf))
 	# the other players carry the same light as our hero
 	var spots: Array = game.net.other_spots() if game.net.active() else []
 	while _others.size() < spots.size():
@@ -182,10 +189,10 @@ func step(dt: float) -> void:
 			_bl[i] = [_light(), _embers(1.0 if t == "fire" else 0.5) if t == "fire" or t == "torch" or t == "healfire" else null, t]
 			if _bl[i][1]:
 				_bl[i][1].position = game.world.cell_center(i) + Vector2(0, -8 if t == "torch" else -2)
-		_put(_bl[i][0], lit, game.world.cell_center(i), r * T, hole.call(s, w))
+		var bf: float = free.call(game.world.cell_center(i))
+		_put(_bl[i][0], lit, game.world.cell_center(i), r * T, hole.call(s * bf * 0.85, w * maxf(bf, 0.45)))
 		if _bl[i][1]:
 			_bl[i][1].emitting = not game.tower.active()
-	queue_redraw()
 
 
 func _put(l: PointLight2D, show: bool, at: Vector2, radius: float, col: Color) -> void:
@@ -196,24 +203,6 @@ func _put(l: PointLight2D, show: bool, at: Vector2, radius: float, col: Color) -
 	l.texture_scale = radius * 2.0 / 256.0
 	l.color = col
 	l.energy = 1.0
-
-
-## art.js: past 0.4 darkness, two red dots for every monster (lords orange), blinking now and then.
-func _draw() -> void:
-	if dark <= 0.4:
-		return
-	var now := Time.get_ticks_msec()
-	for e in game.live_enemies():
-		if e.dig:
-			continue
-		var bl := 0.2 if sin(now / 300.0 + e.position.x) > 0.96 else 1.0
-		var c := Color("#ffb03a") if e.fb != "" else Color("#ff3a2a")
-		var fx: float = cos(e.face) * e.r * 0.35
-		var ey: float = e.position.y - e.r * 0.35
-		for s2 in [-1.0, 1.0]:
-			var at := Vector2(e.position.x + fx + s2 * e.r * 0.22, ey)
-			draw_circle(at, maxf(3.0, e.r * 0.2), Color(c, dark * 0.25 * bl))
-			draw_circle(at, maxf(1.6, e.r * 0.09), Color(c, dark * 0.9 * bl))
 
 
 ## Lights on now (tests).

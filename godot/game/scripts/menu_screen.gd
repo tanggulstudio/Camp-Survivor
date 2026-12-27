@@ -6,8 +6,8 @@ extends Control
 
 signal closed
 
-const INK := Color("#f0eedf")
-const DIM := Color("#aab59d")
+const INK := Color("#f6eedc")
+const DIM := Color("#b9ad94")
 const GOLD := Color("#ffd27a")
 
 var game: Node
@@ -24,20 +24,16 @@ var _focus_id := ""
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.05, 0.04, 0.92)
+	bg.color = Color(0.02, 0.015, 0.02, 0.86)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_panel = Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.11, 0.09, 0.98)
-	sb.border_color = Color(GOLD, 0.35)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(14)
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.add_theme_stylebox_override("panel", UiKit.box(Color(0.075, 0.058, 0.045, 0.98), UiKit.BRASS, 16, 10.0, 2.0, 14))
 	add_child(_panel)
 	_em = _lbl("", 13, Color("#ff9a4a"), HORIZONTAL_ALIGNMENT_LEFT)
 	_panel.add_child(_em)
 	_title = _lbl("", 24, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_title.add_theme_font_override("font", UiKit.head())
 	_panel.add_child(_title)
 	_close = _btn("X", 18)
 	_close.pressed.connect(close)
@@ -142,6 +138,7 @@ func _box(bg: Color, border: Color, w := 2, rad := 10) -> StyleBoxFlat:
 	sb.border_color = border
 	sb.set_border_width_all(w)
 	sb.set_corner_radius_all(rad)
+	sb.anti_aliasing = true
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
 	sb.content_margin_top = 6
@@ -154,18 +151,7 @@ func _btn(t: String, px := 15, pri := false) -> Button:
 	b.text = Hud.clean(t)
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", px)
-	var base := Color("#d98a3a") if pri else Color(0.16, 0.22, 0.17)
-	var sb := _box(base, Color(GOLD, 0.4), 1, 9)
-	var hv := _box(base.lightened(0.12), GOLD, 2, 9)
-	var dis := _box(Color(0.14, 0.16, 0.14), Color(0.3, 0.32, 0.3), 1, 9)
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", hv)
-	b.add_theme_stylebox_override("pressed", hv)
-	b.add_theme_stylebox_override("focus", hv)
-	b.add_theme_stylebox_override("disabled", dis)
-	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(k, Color("#24160a") if pri else INK)
-	b.add_theme_color_override("font_disabled_color", Color(0.55, 0.57, 0.55))
+	UiKit.style_button(b, pri, 10, 12.0, 6.0)
 	b.custom_minimum_size = Vector2(0, 42)
 	return b
 

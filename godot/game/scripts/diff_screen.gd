@@ -1,5 +1,5 @@
 ## DiffScreen — "Choose a difficulty" after New game (web #ovDiff, ui.js newGame / net.js DIFF, MUTS, renderMut).
-## Easy / Normal / Hard, and the challenge rules above them: locked until round 100 has been cleared once
+## Easy / Normal / Hard, and the challenge rules above them (one line below while locked): locked until round 100 has been cleared once
 ## (defense.js META.dwin), then each can be switched on (+20 % XP each; embers ×1.5 with any rule on).
 ## Picking a difficulty sets Meta.diff and Meta.mut and goes on to the class pick.
 class_name DiffScreen
@@ -45,10 +45,7 @@ func render() -> void:
 				_rerender("mut_" + id))
 			g.add_child(b)
 		_body.add_child(g)
-	else:
-		_body.add_child(_head(Data.L3("도전 규칙 (잠김)", "Challenge rules (locked)", "挑战规则（锁定）")))
-		_body.add_child(_lbl(Data.L3("100라운드를 한 번 끝까지 막아 내면 열려요", "Unlocks after you clear all 100 rounds once", "完整守住100回合一次后解锁"), 12, DIM, HORIZONTAL_ALIGNMENT_LEFT))
-	_body.add_child(_head(Data.L3("난이도", "Difficulty", "难度")))
+		_body.add_child(_head(Data.L3("난이도", "Difficulty", "难度")))
 	for d in Meta.diffs():
 		var b := _row(d["n"], d["d"], "", d["col"], Color(d["col"], 0.6))
 		b.set_meta("fid", "diff_" + d["id"])
@@ -60,6 +57,8 @@ func render() -> void:
 			visible = false
 			chosen.emit(id))
 		_body.add_child(b)
+	if not Meta.dwin:
+		_body.add_child(_lbl(Data.L3("도전 규칙 (잠김)", "Challenge rules (locked)", "挑战规则（锁定）") + " · " + Data.L3("100라운드를 한 번 끝까지 막아 내면 열려요", "Unlocks after you clear all 100 rounds once", "完整守住100回合一次后解锁"), 12, DIM, HORIZONTAL_ALIGNMENT_LEFT))
 
 
 func _focus_first() -> void:

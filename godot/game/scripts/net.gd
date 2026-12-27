@@ -803,8 +803,13 @@ func tick(dt: float) -> void:
 # ---------- drawing the other players (art.js drawOthers): sprite, name tag and HP bar ----------
 
 func _draw() -> void:
-	if not active():
-		return
+	game.stage.begin("net")
+	if active():
+		_draw_others()
+	game.stage.end("net")
+
+
+func _draw_others() -> void:
 	var f := ThemeDB.fallback_font
 	var now := Time.get_ticks_msec()
 	for d in [ghosts, others]:
@@ -812,19 +817,30 @@ func _draw() -> void:
 			var o: Dictionary = d[id]
 			var at: Vector2 = o["rp"]
 			var dead: bool = o["dead"] == 1 or (o["dead"] is bool and o["dead"])
-			var tex := ClassArt.tex(o["cls"], o["tier"]) if o["cls"] != "" else null
 			var dir := -1.0 if cos(float(o["face"])) < 0.0 else 1.0
-			draw_set_transform(at + Vector2(0, 12), 0.0, Vector2(1, 4.0 / 12.0))
-			draw_circle(Vector2.ZERO, 12, Color(0, 0, 0, 0.3))
-			draw_set_transform(Vector2.ZERO)
 			var h := 52.0
-			if tex:
-				var w := tex.get_width() * ClassArt.SCALE
-				h = tex.get_height() * ClassArt.SCALE
-				var bob := absf(sin(now / 90.0)) * 2.2 if o["mv"] == 1 else 0.0
-				draw_set_transform(at + Vector2(0, 13.0 - bob), 0.0, Vector2(-dir, 1.0))
-				draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, Color(1, 1, 1, 0.35 if dead else 1.0))
-				draw_set_transform(Vector2.ZERO)
+			var p: Puppet = game.stage.put("net", id, ClassArt.key(o["cls"], o["tier"])) if o["cls"] != "" else null
+			if p:
+				if not (o.get("mo") is Motion):
+					o["mo"] = Motion.new()
+					o["stk"] = Strike.new()
+				var mo: Motion = o["mo"]
+				var stk: Strike = o["stk"]
+				var dt := get_process_delta_time()
+				mo.step(at, dt, dir, Rules.P_SPD)
+				stk.step(dt)
+				# the swing is not sent over: play it when a monster stands in front of him
+				if not stk.active() and not dead and game.live_enemies().any(func(e): return e.position.distance_to(at) < 96.0):
+					o["gap"] = float(o.get("gap", 0.0)) - dt
+					if o["gap"] <= 0.0:
+						o["gap"] = 0.25
+						stk.start(Strike.style_of(o["cls"]), 0.6)
+				p.pos = at + Vector2(0, 13)
+				p.size = ClassArt.size(p.rig)
+				mo.apply(p, stk, float(o["face"]))
+				p.tint = Color(1, 1, 1, 0.35 if dead else 1.0)
+				game.stage.pose(p)
+				h = p.rig.body * p.size
 			else:
 				draw_circle(at, 10.0, Color("#8ab0d0", 0.35 if dead else 1.0))
 			var y := at.y + 13.0 - minf(h, 64.0) - 6.0

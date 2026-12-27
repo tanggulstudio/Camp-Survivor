@@ -249,16 +249,18 @@ func arrows() -> Array:
 
 
 func _draw() -> void:
-	if ev.is_empty():
-		return
+	game.stage.begin("ev")
+	if not ev.is_empty():
+		_draw_ev()
+	game.stage.end("ev")
+
+
+func _draw_ev() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var f := ThemeDB.fallback_font
 	match ev["k"]:
 		"merchant":
 			var at: Vector2 = ev["pos"]
-			draw_set_transform(at + Vector2(0, 14), 0.0, Vector2(26, 6))
-			draw_circle(Vector2.ZERO, 1.0, Color(0, 0, 0, 0.28))
-			draw_set_transform(Vector2.ZERO)
 			var im: Texture2D = MERCHANT
 			var h := 62.0
 			var w := h * im.get_width() / im.get_height()
@@ -266,9 +268,8 @@ func _draw() -> void:
 			var ph: float = ev["ph"]
 			var rock := sin(ph) * 0.045 if ev["mv"] else 0.0
 			var bob := -absf(sin(ph)) * 1.6 if ev["mv"] else 0.0
-			draw_set_transform(at + Vector2(0, 16 + bob), rock, Vector2(ev["face"], 1.0))
-			draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false)
-			draw_set_transform(Vector2.ZERO)
+			var pr: Stage.Prop = game.stage.prop("ev", "m", im, at + Vector2(0, 16), w, h, 0.0, ev["face"])
+			RenderingServer.canvas_item_set_transform(pr.ci, Transform2D(rock, Vector2(ev["face"], 1.0), 0.0, Vector2(0, bob)))
 			_tag(f, at + Vector2(0, -52), L("떠돌이 상인", "Merchant", "流浪商人"), Color("#7affc0"))
 		"meteor":
 			for r in ev["rocks"]:
@@ -296,7 +297,7 @@ func _draw() -> void:
 				if c["open"]:
 					continue
 				if im != null:
-					draw_texture_rect(im, Rect2(at - Vector2(16, 24), Vector2(32, 32)), false, Color(1, 0.9, 0.8))
+					game.stage.prop("ev", str(at), im, at + Vector2(0, 8), 32.0, 32.0)
 				else:
 					draw_rect(Rect2(at - Vector2(12, 16), Vector2(24, 18)), Color("#8a5a2a"))
 				draw_string(f, at + Vector2(-4, -30), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffd27a"))

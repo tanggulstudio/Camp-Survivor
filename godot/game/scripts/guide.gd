@@ -8,7 +8,7 @@ extends Control
 
 const INK := Color("#fff6dc")
 const GOLD := Color("#ffd27a")
-const BOX := Color(0.06, 0.09, 0.07, 0.9)
+const BOX := Color(0.101, 0.075, 0.056, 0.9)
 
 var game: Node
 var step := -1            # -1 off, 0..4 the steps

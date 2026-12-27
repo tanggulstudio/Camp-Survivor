@@ -130,71 +130,22 @@ func display_name(rid := "") -> String:
 
 # ---------- pictures ----------
 
-## {ground, tree, rock} for a region, made once: the ground seamless, dark lands darker and deeper, the Abyss violet.
+## {tree, rock} for a region; dark lands tint them (Stage props), the Abyss has its own.
 static func art(rid: String) -> Dictionary:
 	if _art.has(rid):
 		return _art[rid]
-	var folder: String = FOLDER.get(base_of(rid), "")
-	# a region with its own folder (assets/region/abyss/ …) uses it as it is
-	var own := ResourceLoader.exists("res://assets/region/%s/ground.png" % rid)
-	if own:
-		folder = rid
+	var folder: String = "abyss" if rid == "abyss" else FOLDER.get(base_of(rid), "")
 	var out := {}
-	for k in ["ground", "tree", "rock"]:
+	for k in ["tree", "rock"]:
 		var path := "res://assets/region/%s/%s.png" % [folder, k]
-		var tex: Texture2D = load(path) if folder != "" and ResourceLoader.exists(path) else null
-		if tex == null:
-			out[k] = null
-			continue
-		var img := tex.get_image()
-		if img == null:
-			out[k] = tex
-			continue
-		img = img.duplicate()
-		if img.is_compressed():
-			img.decompress()
-		img.convert(Image.FORMAT_RGBA8)
-		if k == "ground":
-			img = seamless(img)
-		if is_dark(rid) and not own:
-			_darken(img, rid == "abyss")
-		out[k] = ImageTexture.create_from_image(img)
+		out[k] = load(path) if folder != "" and ResourceLoader.exists(path) else null
+	out["flora"] = []
+	for k in 4:
+		var path := "res://assets/region/%s/f%d.png" % [folder, k + 1]
+		if ResourceLoader.exists(path):
+			out["flora"].append(load(path))
 	_art[rid] = out
 	return out
-
-
-## Cross-fades the picture's edges with a copy shifted by half its size, so tiles join without a seam:
-## the middle keeps the original, the outer quarter fades into the shifted copy (whose edges meet themselves).
-static func seamless(src: Image) -> Image:
-	var w := src.get_width()
-	var h := src.get_height()
-	var out := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var band := minf(w, h) * 0.25
-	for y in h:
-		var ey := minf(y, h - 1 - y)
-		for x in w:
-			var ex := minf(x, w - 1 - x)
-			var a := clampf(minf(ex, ey) / band, 0.0, 1.0)
-			a = a * a * (3.0 - 2.0 * a)
-			var c0 := src.get_pixel(x, y)
-			var c1 := src.get_pixel((x + w / 2) % w, (y + h / 2) % h)
-			out.set_pixel(x, y, c1.lerp(c0, a))
-	return out
-
-
-## Dark lands: deeper colour (saturation ×1.35) and darker (value ×0.62); the Abyss also turns toward violet.
-static func _darken(img: Image, violet: bool) -> void:
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			if c.a <= 0.0:
-				continue
-			var hh := c.h
-			if violet:
-				# the short way round the colour wheel (orange → magenta → violet, not through green and blue)
-				var from := hh + 1.0 if hh < 0.28 else hh
-				hh = fposmod(lerpf(from, 0.78, 0.65), 1.0)
-			img.set_pixel(x, y, Color.from_hsv(hh, clampf(c.s * 1.35, 0.0, 1.0), c.v * (0.55 if violet else 0.62), c.a))
 
 
 # ---------- each frame ----------
@@ -278,12 +229,21 @@ func _draw() -> void:
 	if _ban > 0.0 and id != "" and game.director.phase != "over":
 		var u := 2.8 - _ban
 		var a := minf(1.0, u / 0.4) * minf(1.0, _ban / 0.6)
-		var font := ThemeDB.fallback_font
+		var font := UiKit.head()
 		var top := Data.L3("%d장" % (ch + 1), "Chapter %d" % (ch + 1), "第%d章" % (ch + 1))
 		var nm := display_name()
 		var y := s.y * 0.3
 		var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_CENTER, -1, 34).x
-		draw_rect(Rect2(0, y - 46.0, s.x, 74.0), Color(0, 0, 0, 0.38 * a))
+		var hw := maxf(220.0, w * 1.6)
+		for q in [[-1.0, 0.0], [1.0, 0.0]]:
+			var x0: float = s.x / 2.0
+			var x1: float = s.x / 2.0 + float(q[0]) * hw
+			var dk := Color(0.03, 0.02, 0.01, 0.66 * a)
+			var cl := Color(0.03, 0.02, 0.01, 0.0)
+			draw_polygon(PackedVector2Array([Vector2(x0, y - 48.0), Vector2(x1, y - 48.0), Vector2(x1, y + 28.0), Vector2(x0, y + 28.0)]), PackedColorArray([dk, cl, cl, dk]))
+			var gd := Color(1.0, 0.78, 0.42, 0.8 * a)
+			for yy in [y - 48.0, y + 27.0]:
+				draw_polygon(PackedVector2Array([Vector2(x0, yy), Vector2(x1, yy), Vector2(x1, yy + 1.5), Vector2(x0, yy + 1.5)]), PackedColorArray([gd, Color(gd, 0.0), Color(gd, 0.0), gd]))
 		var tw := font.get_string_size(top, HORIZONTAL_ALIGNMENT_CENTER, -1, 15).x
 		var tc := Color(1, 0.55, 0.45, a) if is_dark(id) else Color(1, 0.85, 0.55, a)
 		draw_string(font, Vector2((s.x - tw) / 2.0, y - 26.0), top, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tc)
@@ -291,25 +251,80 @@ func _draw() -> void:
 		draw_string(font, Vector2((s.x - w) / 2.0, y + 12.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 0.97, 0.88, a))
 
 
-## The region's pictures on the ground, in the world just over the flat tiles: the ground picture on open ground
-## (roads, the town, walls, the rock rim and the lords' clearings keep their tiles), then trees and rocks. Only the cells round the view
-## are drawn, again when the view moves 4 cells or the region changes.
+## The land: one shaded quad (shaders/ground.gdshader) that blends the region's ground, the roads, the town's cobbles and
+## the lords' clearings along ragged edges, and the trees and rocks, which stand on the Stage. Trees and rocks are only
+## kept for the cells round the view, renewed when the view moves 4 cells or the region changes.
 class Land extends Node2D:
 	const PAD := 6
+	const DIRT := {"forest": Color(0.92, 0.94, 0.88), "swamp": Color(0.62, 0.68, 0.60), "canyon": Color(1.22, 1.0, 0.86),
+		"volcano": Color(0.62, 0.55, 0.56), "frost": Color(1.02, 1.18, 1.42), "abyss": Color(0.62, 0.56, 0.84)}
+	const COBBLE := {"forest": Color(1, 1, 0.97), "swamp": Color(0.80, 0.90, 0.82), "canyon": Color(1.14, 1.0, 0.88),
+		"volcano": Color(0.78, 0.70, 0.70), "frost": Color(1.0, 1.10, 1.24), "abyss": Color(0.78, 0.70, 1.0)}
 	var world: WorldMap
 	var game: Node
 	var rid := ""
 	var _box := Rect2i()
+	var _mat: ShaderMaterial
+	var _fade := 1.0
 
 	func _ready() -> void:
-		texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/ground.gdshader")
+		material = _mat
+		for k in ["dirt", "cobble", "noise"]:
+			_mat.set_shader_parameter(k, load("res://assets/ground/%s.png" % k))
+		world.layer.visible = false      # the flat tiles stay only as data
+
+	## One texel a tile: what lies there.
+	func _bake_mask() -> void:
+		var n := WorldMap.N
+		var b := PackedByteArray()
+		b.resize(n * n * 4)
+		b.fill(0)
+		for y in n:
+			for x in n:
+				var i := y * n + x
+				if world.town[i] or world.layer.get_cell_atlas_coords(Vector2i(x, y)).x in [WorldMap.Tile.TOWN, WorldMap.Tile.WALL]:
+					b[i * 4 + 1] = 255
+				elif world.road[i]:
+					b[i * 4] = 255
+				elif world.clear[i]:
+					b[i * 4 + 2] = 255
+				elif world.rock[i]:
+					b[i * 4 + 3] = 255
+		_mat.set_shader_parameter("mask", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, b)))
 
 	func set_region(r: String) -> void:
+		var first := rid == ""
+		if first:
+			_bake_mask()
+		else:
+			_mat.set_shader_parameter("land2", _mat.get_shader_parameter("land"))
+			_mat.set_shader_parameter("land2_tint", _mat.get_shader_parameter("land_tint"))
 		rid = r
+		var b := "abyss" if r == "abyss" else Region.base_of(r)
+		var dk := Region.is_dark(r) and r != "abyss"
+		var k := 0.72 if dk else 1.0
+		_mat.set_shader_parameter("land", load("res://assets/ground/%s.png" % b))
+		_mat.set_shader_parameter("land_tint", Vector3(k, k, k))
+		var d: Color = DIRT[b]
+		var c: Color = COBBLE[b]
+		_mat.set_shader_parameter("dirt_tint", Vector3(d.r, d.g, d.b) * (0.8 if dk else 1.0))
+		_mat.set_shader_parameter("cobble_tint", Vector3(c.r, c.g, c.b) * (0.86 if dk else 1.0))
+		_mat.set_shader_parameter("glow", 1.0 if b == "volcano" else 2.0 if b == "abyss" else 0.0)
+		_mat.set_shader_parameter("wet", 1.0 if b == "swamp" else 0.0)
+		_fade = 1.0 if first else 0.0
 		_box = Rect2i()
-		queue_redraw()
 
-	func _process(_dt: float) -> void:
+	func _process(dt: float) -> void:
+		if rid == "":
+			return
+		if _fade < 1.0:
+			_fade = minf(1.0, _fade + dt / 2.5)
+		_mat.set_shader_parameter("fade", _fade)
+		var nc: Color = game.lights.shade if game.lights else Color.WHITE
+		_mat.set_shader_parameter("night", Vector3(nc.r, nc.g, nc.b))
+		_mat.set_shader_parameter("clouds", (1.0 - clampf(game.lights.dark / 0.76, 0.0, 1.0)) * (0.0 if game.tower.active() else 1.0))
 		var vr: Rect2 = game.view_rect
 		var T := WorldMap.T
 		var c0 := Vector2i(floori(vr.position.x / T), floori(vr.position.y / T))
@@ -318,6 +333,13 @@ class Land extends Node2D:
 			return
 		_box = Rect2i(c0 - Vector2i(PAD, PAD), c1 - c0 + Vector2i(PAD * 2, PAD * 2))
 		queue_redraw()
+		_plant()
+
+	func _draw() -> void:
+		if rid == "" or not _box.has_area():
+			return
+		var T := WorldMap.T
+		draw_rect(Rect2(_box.position * T, _box.size * T), Color.WHITE)
 
 	## open ground: the five land tiles (the lords' clearings and their paths keep their own tile)
 	func _open(x: int, y: int) -> bool:
@@ -325,28 +347,19 @@ class Land extends Node2D:
 			return false
 		return world.layer.get_cell_atlas_coords(Vector2i(x, y)).x <= WorldMap.Tile.FROST
 
-	func _draw() -> void:
-		if rid == "" or world == null or world.layer == null or not _box.has_area():
-			return
+	## Trees and rocks round the view, and the town's wall.
+	func _plant() -> void:
 		var a := Region.art(rid)
-		var g: Texture2D = a.get("ground")
 		var T := WorldMap.T
 		var x0 := maxi(0, _box.position.x)
 		var y0 := maxi(0, _box.position.y)
 		var x1 := mini(WorldMap.N, _box.end.x)
 		var y1 := mini(WorldMap.N, _box.end.y)
-		if g != null:
-			var gw := g.get_width()
-			var gh := g.get_height()
-			for y in range(y0, y1):
-				for x in range(x0, x1):
-					if _open(x, y):
-						draw_texture_rect_region(g, Rect2(x * T, y * T, T, T), Rect2((x * T) % gw, (y * T) % gh, T, T))
 		var tr: Texture2D = a.get("tree")
 		var rk: Texture2D = a.get("rock")
-		if tr == null and rk == null:
-			return
-		# trees and rocks, top to bottom so the lower ones overlap the higher
+		# trees and rocks stand on the stage, sorted with the figures
+		var st: Stage = game.stage
+		st.begin("land")
 		for y in range(y0, y1):
 			for x in range(x0, x1):
 				var h := world._h(x * 7 + 3, y * 13 + 5)
@@ -356,17 +369,37 @@ class Land extends Node2D:
 				if tex == null:
 					continue
 				var big := tex == tr
-				var hgt := (2.6 if big else 1.1) * T * (0.85 + 0.3 * world._h(y, x))
+				var hgt := (3.1 if big else 1.15) * T * (0.82 + 0.36 * world._h(y, x))
 				var wd := hgt * tex.get_width() / tex.get_height()
-				var foot := Vector2((x + 0.5) * T + (world._h(x, y * 3) - 0.5) * T * 0.5, (y + 0.85) * T)
-				draw_set_transform(foot, 0.0, Vector2(wd * 0.36, 5.0 if big else 3.5))
-				draw_circle(Vector2.ZERO, 1.0, Color(0, 0, 0, 0.28))
-				draw_set_transform(Vector2.ZERO)
-				# some face the other way: mirrored round the foot
-				var flip := world._h(x + 11, y) < 0.5
-				draw_set_transform(foot, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
-				draw_texture_rect(tex, Rect2(-wd / 2.0, -hgt, wd, hgt), false)
-				draw_set_transform(Vector2.ZERO)
+				var foot := Vector2((x + 0.5) * T + (world._h(x, y * 3) - 0.5) * T * 0.8, (y + 0.85) * T + (world._h(y * 5, x) - 0.5) * T * 0.5)
+				st.prop("land", y * WorldMap.N + x, tex, foot, wd, hgt, SWAY.get(Region.base_of(rid), 0.0) if big else 0.0, -1.0 if world._h(x + 11, y) < 0.5 else 1.0)
+		st.end("land")
+		# small plants between them, thicker in some places than in others
+		var fl: Array = a.get("flora", [])
+		st.flora_begin(_fl_rid != rid)
+		_fl_rid = rid
+		var few: bool = not game.gfx_on
+		for y in range(y0, y1):
+			for x in range(x0, x1):
+				var h := world._h(x * 11 + 1, y * 17 + 9)
+				var th := 0.05 + 0.26 * maxf(0.0, world.vnoise(x / 5.0, y / 5.0) - 0.35)
+				if h > (th * 0.4 if few else th) or not _open(x, y) or fl.is_empty():
+					continue
+				if not _open(x - 1, y) or not _open(x + 1, y) or not _open(x, y + 1) or not _open(x, y - 1):
+					continue
+				var q := world._h(x * 5 + 2, y * 3 + 7)
+				var k := 0 if q < 0.42 else 3 if q < 0.80 else 1 if q < 0.93 else 2
+				var t: Texture2D = fl[k]
+				var sc := 0.29 * (0.75 + 0.5 * world._h(y * 3, x * 7))
+				st.flora(y * WorldMap.N + x, t, Vector2((x + world._h(x, y + 40)) * T, (y + world._h(y, x + 40)) * T), t.get_width() * sc, t.get_height() * sc, -1.0 if q * 100.0 - floorf(q * 100.0) < 0.5 else 1.0,
+					k == 2 or STIFF.get(Region.base_of(rid) if rid != "abyss" else "abyss", []).has(k))
+		st.flora_end()
+
+	var _fl_rid := ""
+	## which of a land's four small things are stones or crystals (they do not bend)
+	const STIFF := {"canyon": [1, 2], "volcano": [0, 2], "frost": [1, 3], "abyss": [0, 2]}
+
+	const SWAY := {"forest": 1.0, "swamp": 0.8, "canyon": 0.35, "volcano": 0.15, "frost": 0.6}
 
 	## room for a tree or rock: open ground with no road, town or wall within 2 cells, not a clearing, not by the fire
 	func _free(x: int, y: int) -> bool:

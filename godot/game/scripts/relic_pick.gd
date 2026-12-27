@@ -5,8 +5,8 @@
 class_name RelicPick
 extends Control
 
-const INK := Color("#f0eedf")
-const DIM := Color("#aab59d")
+const INK := Color("#f6eedc")
+const DIM := Color("#b9ad94")
 const GOLD := Color("#ffd27a")
 
 var game: Node
@@ -19,7 +19,7 @@ var _bg: ColorRect
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_bg = ColorRect.new()
-	_bg.color = Color(0.03, 0.05, 0.04, 0.85)
+	_bg.color = Color(0.056, 0.042, 0.031, 0.85)
 	add_child(_bg)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 10)
@@ -70,7 +70,7 @@ func _btn(t: String, icon_id := "", w := 0.0) -> Button:
 		b.add_theme_constant_override("icon_max_width", 40)
 	for k in ["normal", "hover", "pressed", "focus"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.12, 0.17, 0.13) if k == "normal" else Color(0.2, 0.27, 0.2)
+		sb.bg_color = Color(0.190, 0.141, 0.105) if k == "normal" else Color(0.302, 0.224, 0.167)
 		sb.border_color = Color(GOLD, 0.35 if k == "normal" else 1.0)
 		sb.set_border_width_all(1 if k == "normal" else 2)
 		sb.set_corner_radius_all(9)

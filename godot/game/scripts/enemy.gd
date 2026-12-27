@@ -70,7 +70,6 @@ var tcls := ""
 var ttier := 1
 var mcd := -1.0                # days.js: next hit on a companion next to it
 var _stop_ms := 0
-var _pose := {}                # the last drawn picture, for the melt when it dies
 var strike := Strike.new()     # wind-up → swing → follow-through; the blow (_pend) lands after the wind-up
 var _pend := Callable()
 var _kb := Vector2.ZERO        # drawn push-back from the last hit (decays)
@@ -81,6 +80,14 @@ var _sph := 0.0
 var _smv := 0.0
 var _sdir := 1.0
 var _sflip := INF
+var _wind := 0.0
+var _ghp := 1.0                # the pale end of the HP bar, running after the real one
+var _seen := 0                 # ms of the last drawing, for the eased turn
+
+
+func _exit_tree() -> void:
+	if game and game.stage:
+		game.stage.drop("e", get_instance_id())
 
 
 ## engine.js makeEnemy + the Defense HP growth.
@@ -144,13 +151,14 @@ func hit(d: float) -> void:
 	var heavy := night_boss or awak or fb != "" or gatekeeper
 	_kb = (_kb + kdir * (2.0 if heavy else 6.0)).limit_length(10.0)
 	if game.on_screen(position):
-		game.fx.pop(position + Vector2(0, -12) - kdir * 4.0, "spark", 16.0, 0.14, randf() * TAU)
+		game.fx.hit(position + Vector2(randf_range(-4, 4), -r * 1.2 * sz) - kdir * r * 0.5, kdir, Color(1.0, 0.80, 0.42), heavy)
 	# the hero's own blows on a boss or lord stop the action for 2 frames (at most 4 times a second)
 	if game.phit and (night_boss or awak or fb != "") and Time.get_ticks_msec() - _stop_ms > 250:
 		_stop_ms = Time.get_ticks_msec()
 		game.hit_stop(33)
 	if game.dmg_nums:
-		game.fx.float_text(position + Vector2(0, -14), str(roundi(d)), Color("#ffe6b8"))
+		var cr: bool = game.cls.crit_now
+		game.fx.float_text(position + Vector2(0, -r * 2.6 * sz), str(roundi(d)), Color("#ffcf3a") if cr else Color("#fff4dc"), cr)
 	if hp <= 0.0:
 		_die()
 
@@ -395,7 +403,7 @@ func _wild_ai(dt: float, slow_f: float) -> void:
 
 ## Starts the attack motion; the blow itself (f) lands at the end of the wind-up (unless stunned or dead by then).
 func _blow(f: Callable) -> void:
-	var stl := "bow" if t in ["archer", "imp", "wisp", "cinder"] else "melee"
+	var stl := "bow" if t == "archer" else "magic" if t in ["imp", "wisp", "cinder"] else "slam" if SpriteArt.style(self) == "heavy" else "melee"
 	strike.start(stl, float(st.get("cd", 1)))
 	_pend = f
 
@@ -487,14 +495,17 @@ const COL := {
 func _draw() -> void:
 	var rad := r * sz
 	if t == "burrower" and dig:
-		draw_circle(Vector2(0, 2), rad * 0.9, Color(0.42, 0.29, 0.17, 0.8))   # mound of dirt
+		game.stage.hide_one("e", get_instance_id())
+		# a mound that crumbles along
+		for k in 5:
+			var q := Vector2(sin(k * 2.4) * rad * 0.7, cos(k * 1.7) * rad * 0.3 + 4.0)
+			draw_circle(q, rad * (0.55 - k * 0.06), Color(0.30 + k * 0.03, 0.20 + k * 0.02, 0.12, 0.95))
 		return
 	if (trial or duel != "") and _draw_trial():
 		return
 	var key := SpriteArt.enemy_key(self)
-	var im: Texture2D = SpriteArt.tex(key) if key != "" else null
-	if im != null:
-		_draw_sprite(im)
+	if key != "" and Puppet.rig_of(key) != null:
+		_draw_sprite(key)
 		return
 	var body := Color(COL.get(t, "#8a7a6a"))
 	if hurt_t > 0.0:
@@ -521,20 +532,25 @@ func _draw() -> void:
 
 ## trials.js: the duel opponent is your next-tier picture, darkened, with a violet glow and its own bar.
 func _draw_trial() -> bool:
-	var im := ClassArt.tex(tcls, ttier)
-	if im == null:
+	var key := ClassArt.key(tcls, ttier)
+	var p: Puppet = game.stage.put("e", get_instance_id(), key)
+	if p == null:
 		return false
 	var now := Time.get_ticks_msec()
-	var h := 72.0
-	var w := h * im.get_width() / im.get_height()
-	var pu := 0.5 + 0.5 * sin(now / 260.0)
-	_ell(Vector2(0, 12), 30, 10, Color(0.47, 0.24, 0.78, 0.18 + 0.12 * pu))
-	if absf(cos(face)) > 0.25:
-		_sdir = -1.0 if cos(face) < 0.0 else 1.0
-	draw_set_transform(Vector2(0, 12 - sin(now / 500.0)), 0.0, Vector2(-_sdir, 1))
-	draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, Color(1.6, 1.6, 1.6) if hurt_t > 0.0 else Color(0.62, 0.66, 0.78, 0.95) if duel != "" else Color(0.36, 0.28, 0.55, 0.92))
-	draw_set_transform(Vector2.ZERO)
-	var top := 12.0 - h
+	_carry()
+	p.pos = position + Vector2(0, 12)
+	p.size = ClassArt.size(p.rig, 37.0)
+	p.face = sin(_sflip * PI / 2.0)
+	p.phase = _sph
+	p.walk = _smv
+	p.lean = _smv * 0.09
+	p.wind = _wind
+	_swing(p, 1.0)
+	p.flash = clampf(hurt_t / 0.12, 0.0, 1.0) * 0.8
+	p.tint = Color(0.66, 0.72, 0.86, 0.97) if duel != "" else Color(0.45, 0.34, 0.72, 0.94)
+	p.glow = Color(0.7, 0.4, 1.0, 1.3) if duel == "" else Color(0, 0, 0, 0)
+	game.stage.pose(p, -1.0, Color(0.6, 0.3, 1.0, 0.35 + 0.15 * sin(now / 260.0)), 30.0)
+	var top := 12.0 - p.rig.body * p.size
 	draw_rect(Rect2(-21, top - 5, 42, 5), Color(0, 0, 0, 0.55))
 	draw_rect(Rect2(-20, top - 4, 40 * maxf(0.0, hp / max_hp), 3), Color("#b070ff"))
 	var f := ThemeDB.fallback_font
@@ -545,130 +561,147 @@ func _draw_trial() -> bool:
 	return true
 
 
+## Steps from the real distance moved (also for a friend's copies), an eased turn, trailing cloth.
+func _carry() -> void:
+	var now := Time.get_ticks_msec()
+	var dt := clampf((now - _seen) / 1000.0, 0.001, 0.05)
+	_seen = now
+	if _spx == Vector2.INF:
+		_spx = position
+	var dv := position - _spx
+	var dd := dv.length()
+	_spx = position
+	if dd > 60.0:
+		dd = 0.0
+		dv = Vector2.ZERO
+	var mv := dd > 0.05 and not totem
+	_smv = move_toward(_smv, 1.0 if mv else 0.0, dt * 6.0)
+	var c := signf(dv.x) if absf(dv.x) > 0.08 and not strike.active() else cos(face)
+	if absf(c) > 0.25:
+		_sdir = -1.0 if c < 0.0 else 1.0
+	if _sflip == INF:
+		_sflip = _sdir
+	_sflip = move_toward(_sflip, _sdir, dt * 2.0 / 0.2)
+	# bigger bodies take longer steps
+	_sph += dd * clampf(2.6 / maxf(10.0, r * sz), 0.06, 0.24)
+	_wind = lerpf(_wind, -minf(1.3, dd / dt / 90.0), 1.0 - exp(-7.0 * dt))
+
+
+## The attack's arms, head and twist on a puppet, the lunge in its lift.
+func _swing(p: Puppet, k: float) -> void:
+	var pz := strike.pose()
+	var fw := Vector2.from_angle(face) * float(pz["f"]) * k
+	p.lift = Vector2(fw.x + _kb.x, fw.y * 0.5 + _kb.y * 0.5 - float(pz["up"]))
+	p.sx = float(pz["sx"])
+	p.sy = float(pz["sy"])
+	p.rot = 0.0
+	p.lean += float(pz["rot"]) * 0.8
+	var l := strike.limbs(p.rig, face)
+	var sw := sin(p.phase) * p.walk
+	p.arm = float(l[0]) + sw * 0.2
+	p.off = float(l[1]) - sw * 0.24
+	p.head = float(l[2])
+	p.twist = float(l[3]) + sw * 0.12
+
+
 func _ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
 	draw_set_transform(c, 0.0, Vector2(rx, ry))
 	draw_circle(Vector2.ZERO, 1.0, col)
 	draw_set_transform(Vector2.ZERO)
 
 
-## sprites.js drawEnemy: the picture sized radius × factor, feet on the ground, a shadow that shrinks in the air,
-## a gold glow under lords and bosses, motion by style with the phase taken from the real distance moved
-## (so steps match speed, also for a friend's copies), an attack lunge, a hit recoil and a squeezed turn.
-func _draw_sprite(im: Texture2D) -> void:
+## A monster as a puppet: sized radius × factor, feet on the ground, moving by its kind (legs, gallop, hop, wings,
+## drift, a heavy tread), the attack's swing, the push of the last hit, and a ring of light under lords and bosses.
+func _draw_sprite(key: String) -> void:
 	var now := Time.get_ticks_msec()
 	var h: float = r * float(SpriteArt.H.get(t, 4.4)) * float(SpriteArt.BOSS_SCALE.get(t, 1.0)) * sz
-	var w := h * im.get_width() / im.get_height()
-	if _spx == Vector2.INF:
-		_spx = position
-	var dv := position - _spx
-	var dd := dv.length()
-	_spx = position
-	var mv := dd > 0.05 and not totem
-	_smv += ((1.0 if mv else 0.0) - _smv) * 0.15
-	_sph += dd * 0.22
-	var c := signf(dv.x) if absf(dv.x) > 0.08 else cos(face)
-	if absf(c) > 0.25:
-		_sdir = -1.0 if c < 0.0 else 1.0
-	var want := _sdir * (-1.0 if SpriteArt.LEFT.has("totem" if totem else ("thief" if thief else t)) else 1.0)
-	if _sflip == INF:
-		_sflip = want
-	_sflip += (want - _sflip) * 0.25
-	var stl := SpriteArt.style(self)
-	var ph := _sph
-	var m := _smv
-	var tt := now / 1000.0 + (get_instance_id() % 97) * 0.37
-	var lift := 0.0
-	var rot := 0.0
-	var sx := 1.0
-	var sy := 1.0
-	var lean := 0.0
-	match stl:
-		"fly":
-			lift = 7.0 + sin(tt * 3.2) * 3.0
-			var fl := sin(tt * (40.0 if t == "bee" else 18.0))
-			sx = 1.0 + fl * 0.06
-			sy = 1.0 - fl * 0.08
-			rot = sin(tt * 2.0) * 0.06
-		"float":
-			lift = 4.0 + sin(tt * 2.4) * 3.0
-			rot = sin(tt * 1.7) * 0.05
-			sx = 1.0 + sin(tt * 3.0) * 0.03
-			sy = 1.0 - sin(tt * 3.0) * 0.03
-		"hop":
-			var hp2 := fmod(ph * 0.55, 1.0)
-			var arc := sin(hp2 * PI)
-			lift = m * arc * 9.0
-			var land := m * maxf(0.0, 1.0 - hp2 * 6.0) * 0.15
-			sx = 1.0 + land - arc * m * 0.05
-			sy = 1.0 - land + arc * m * 0.07
-			if not mv:
-				var br := sin(tt * 2.2) * 0.03
-				sx += br
-				sy -= br
-		"quad":
-			var g := sin(ph)
-			lift = m * absf(g) * 3.5
-			rot = m * g * 0.06
-			lean = m * 0.08
-			sx = 1.0 + m * absf(cos(ph)) * 0.05
-			sy = 1.0 - m * absf(cos(ph)) * 0.04
-			if not mv:
-				sy += sin(tt * 2.0) * 0.02
-		"heavy":
-			var g := sin(ph * 0.6)
-			lift = m * absf(g) * 2.0
-			rot = m * g * 0.05
-			var stomp := m * maxf(0.0, 1.0 - absf(g) * 4.0) * 0.06
-			sx = 1.0 + stomp
-			sy = 1.0 - stomp
-			if not mv:
-				var br := sin(tt * 1.3) * 0.02
-				sy += br
-				sx -= br * 0.5
-		"static":
-			var pu := sin(tt * 2.5) * 0.03
-			sx = 1.0 + pu
-			sy = 1.0 + pu
-		_:
-			var g := sin(ph)
-			lift = m * absf(g) * 3.0
-			rot = m * g * 0.09
-			lean = m * 0.05
-			var ft := m * maxf(0.0, 1.0 - absf(g) * 3.0) * 0.05
-			sx = 1.0 + ft
-			sy = 1.0 - ft
-			if not mv:
-				sy += sin(tt * 2.3) * 0.025
-				rot += sin(tt * 1.1) * 0.02
-	# attack lunge and hit recoil
-	# strike.gd: wind-up, lunge, spring back; plus the push from the last hit
-	var pz := strike.pose()
-	var hurt := hurt_t > 0.0
-	var fw := Vector2.from_angle(face) * float(pz["f"])
-	var lx := fw.x + _kb.x
-	var ly := fw.y * 0.5 + _kb.y * 0.5 - float(pz["up"])
-	rot += float(pz["rot"]) * (1.0 if cos(face) >= 0.0 else -1.0)
-	sx *= float(pz["sx"])
-	sy *= float(pz["sy"])
-	if hurt:
-		rot -= 0.12 * signf(_sflip if _sflip != 0.0 else 1.0)
-		sx *= 1.06
-		sy *= 0.94
+	var st: Stage = game.stage
+	var p := st.put("e", get_instance_id(), key)
+	if p == null:
+		return
+	_carry()
 	var gy := r * 0.8 * sz
-	var ss := 1.0 - minf(0.45, lift / 30.0)
-	_ell(Vector2(lx, gy), w * 0.36 * ss, w * 0.12 * ss, Color(0, 0, 0, 0.3 * ss))
-	if fb != "" or awak or night_boss:
-		var pu2 := 0.5 + 0.5 * sin(now / 300.0)
-		_ell(Vector2(0, gy), w * 0.5, w * 0.17, Color(1.0, 200.0 / 255.0, 90.0 / 255.0, 0.12 + 0.1 * pu2))
-	var col := Color.WHITE
-	if hurt:
-		col = Color(4.0, 4.0, 4.0) if hurt_t > 0.07 else Color(2.2, 2.2, 2.2)   # a white flash, then bright
-	elif slow > 0.0:
-		col = Color(0.7, 0.9, 1.25)         # the web's cold hue shift
-	draw_set_transform(Vector2(lx, gy + ly - lift), rot + lean * _sdir, Vector2(_sflip * sx, sy))
-	draw_texture_rect(im, Rect2(-w / 2.0, -h, w, h), false, col)
-	_pose = {"tex": im, "w": w, "h": h, "gy": gy, "flip": _sflip}
-	draw_set_transform(Vector2.ZERO)
+	p.pos = position + Vector2(0, gy)
+	p.size = h / p.rig.h
+	p.face = sin(_sflip * PI / 2.0)
+	p.phase = _sph
+	p.walk = _smv
+	p.wind = _wind
+	p.lean = 0.0
+	var tt := now / 1000.0 + p.seed * 7.0
+	var m := _smv
+	_swing(p, 1.0)
+	var lift := 0.0
+	match SpriteArt.style(self):
+		"fly":
+			lift = 9.0 + sin(tt * 3.2) * 3.0
+			p.walk = 0.0
+			p.lean += m * 0.16
+			if p.rig.kind == 1:
+				p.arm = sin(tt * 15.0) * 0.9 - 0.1
+				lift += sin(tt * 15.0 + 1.2) * 1.4
+		"float":
+			lift = 6.0 + sin(tt * 2.2) * 3.0
+			p.walk = 0.0
+			p.lean += m * 0.14 + sin(tt * 1.3) * 0.03
+			p.head += sin(tt * 1.7) * 0.05
+			p.arm += sin(tt * 1.9) * 0.10
+			p.off -= sin(tt * 1.9 + 0.8) * 0.12
+		"hop":
+			var u := fposmod(_sph * 0.42, 1.0)
+			var arc := sin(u * PI)
+			var land := m * maxf(0.0, 1.0 - u * 5.0) * 0.22
+			lift = m * arc * h * 0.22
+			p.walk = 0.0
+			p.lean += m * (0.5 - u) * 0.3
+			p.sx *= 1.0 + land - arc * m * 0.07
+			p.sy *= 1.0 - land + arc * m * 0.10
+			p.head += (1.0 - m) * maxf(0.0, sin(tt * 2.6)) * 0.12
+			if p.rig.kind == 3:
+				p.arm -= 0.10 + m * arc * 0.38 + (1.0 - m) * maxf(0.0, sin(tt * 1.7)) * 0.12
+		"quad":
+			lift = m * absf(sin(_sph)) * 2.4
+			p.rot = m * sin(_sph * 2.0 + 0.6) * 0.055 * p.face
+			p.head += m * sin(_sph * 2.0) * 0.07
+			p.arm += sin(tt * (9.0 if m > 0.5 else 3.0)) * 0.16
+		"heavy":
+			var g := absf(sin(_sph))
+			var stomp := m * maxf(0.0, 1.0 - g * 4.0) * 0.05
+			p.sx *= 1.0 + stomp
+			p.sy *= 1.0 - stomp
+			p.lean += m * 0.05
+			p.rot = m * sin(_sph) * 0.03
+		"static":
+			p.walk = 0.0
+			p.sy *= 1.0 + sin(tt * 2.5) * 0.02
+		_:
+			p.lean += m * 0.10
+	p.lift.y -= lift
+	var hk := clampf(hurt_t / 0.12, 0.0, 1.0)
+	p.lean -= hk * 0.20
+	p.head -= hk * 0.22
+	p.sx *= 1.0 + 0.06 * hk
+	p.sy *= 1.0 - 0.06 * hk
+	p.flash = 0.52 if hurt_t > 0.07 else hk * 0.35
+	p.tint = Color.WHITE
+	if slow > 0.0:
+		p.tint = Color(0.66, 0.88, 1.28)
+	elif poison > 0.0:
+		p.tint = Color(0.88, 1.06, 0.78)
+	# a boss's second phase tints it (boss_ai.gd sets modulate)
+	p.tint = Color(p.tint.r * modulate.r, p.tint.g * modulate.g, p.tint.b * modulate.b, p.tint.a * modulate.a)
+	p.glow = Color(0, 0, 0, 0)
+	var ring := Color(0, 0, 0, 0)
+	var boss := fb != "" or awak or night_boss
+	if boss:
+		ring = Color(1.0, 0.42, 0.2, 0.5 + 0.2 * sin(now / 300.0)) if awak else Color(1.0, 0.72, 0.3, 0.42 + 0.16 * sin(now / 300.0))
+	if awak:
+		p.glow = Color(1.0, 0.25, 0.12, 1.3)
+	elif elite:
+		p.glow = Color(1.0, 0.72, 0.25, 1.15)
+		ring = Color(1.0, 0.7, 0.25, 0.38)
+	st.pose(p, r * sz * 1.05, ring, r * sz * (1.75 if boss else 1.5))
+	h = p.rig.body * p.size
 	var top := gy - lift - h
 	if bleed_t > 0.0:
 		draw_circle(Vector2(-6, top - 2 + fmod(now / 120.0, 6.0)), 2.2, Color("#d8404c"))
@@ -682,13 +715,13 @@ func _draw_sprite(im: Texture2D) -> void:
 		_draw_tag(-top + 2.0)
 		return
 	if shield > 0.0:
-		_ell(Vector2(0, gy - h * 0.45), w * 0.55, h * 0.6, Color(0.4, 0.7, 1.0, 0.12 + 0.1 * shield / maxf(1.0, shield_max)))
+		_ell(Vector2(0, gy - h * 0.45), h * 0.5, h * 0.62, Color(0.4, 0.7, 1.0, 0.12 + 0.1 * shield / maxf(1.0, shield_max)))
 	if elite or beh != "":
 		_draw_traits(top - 6.0)
 	if hp < max_hp:
 		var bw := 52.0 if (SpriteArt.BOSS_SCALE.has(t) or fb != "") else 22.0
-		draw_rect(Rect2(-bw / 2 - 1, top - 5, bw + 2, 5), Color(0, 0, 0, 0.55))
-		draw_rect(Rect2(-bw / 2, top - 4, bw * maxf(0.0, hp / max_hp), 3), Color("#e0573f"))
+		_ghp = maxf(hp / max_hp, _ghp - 0.02)
+		UiKit.bar(self, Rect2(-bw / 2, top - 5, bw, 4), hp / max_hp, Color("#e8503c"), "", _ghp)
 		if game.cb_on:
 			# colour-blind mode: a foe's bar is notched (a companion's stays plain)
 			for k in range(1, 4):

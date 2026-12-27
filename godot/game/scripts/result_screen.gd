@@ -9,8 +9,8 @@ extends Control
 signal again
 signal to_title
 
-const INK := Color("#f0eedf")
-const DIM := Color("#aab59d")
+const INK := Color("#f6eedc")
+const DIM := Color("#b9ad94")
 const GOLD := Color("#ffd27a")
 const BAR := [Color("#ff9a4a"), Color("#ffd27a"), Color("#7fe8aa"), Color("#6ab8ff"), Color("#c9a6ff"), Color("#ff7a8a"), Color("#c3ccd5")]
 
@@ -27,12 +27,12 @@ var data := {}
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.02, 0.88)
+	bg.color = Color(0.034, 0.025, 0.019, 0.88)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_panel = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.1, 0.08, 0.98)
+	sb.bg_color = Color(0.112, 0.083, 0.062, 0.98)
 	sb.border_color = Color(GOLD, 0.45)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(16)
@@ -75,16 +75,9 @@ func _btn(pri: bool) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", 24 if pri else 17)
 	b.custom_minimum_size = Vector2(0, 58 if pri else 58)
-	var base := Color("#d98a3a") if pri else Color(0.14, 0.19, 0.15)
-	for k in ["normal", "hover", "pressed", "focus"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color = base if k == "normal" else base.lightened(0.12)
-		s.border_color = GOLD if k != "normal" else Color(GOLD, 0.4)
-		s.set_border_width_all(1 if k == "normal" else 3)
-		s.set_corner_radius_all(12)
-		b.add_theme_stylebox_override(k, s)
-	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(k, Color("#24160a") if pri else INK)
+	UiKit.style_button(b, pri, 14, 14.0, 6.0)
+	if pri:
+		b.add_theme_font_override("font", UiKit.head())
 	return b
 
 
@@ -125,7 +118,7 @@ func open(d: Dictionary) -> void:
 			[Data.L3("레벨", "Level", "等级"), str(d.get("lvl", 1))], [Data.L3("받은 불씨", "Embers", "获得余烬"), "+%d" % int(d.get("em", 0))]]:
 		var pc := PanelContainer.new()
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.11, 0.15, 0.12)
+		sb.bg_color = Color(0.168, 0.124, 0.093)
 		sb.set_corner_radius_all(10)
 		sb.content_margin_top = 6
 		sb.content_margin_bottom = 6

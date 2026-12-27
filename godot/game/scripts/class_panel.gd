@@ -6,8 +6,8 @@
 class_name ClassPanel
 extends Control
 
-const INK := Color("#f0eedf")
-const DIM := Color("#aab59d")
+const INK := Color("#f6eedc")
+const DIM := Color("#b9ad94")
 const GOLD := Color("#ffd27a")
 
 var game: Node
@@ -30,8 +30,10 @@ func _ready() -> void:
 	add_child(bg)
 	_box = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.07, 0.97)
-	sb.border_color = Color(1, 1, 1, 0.14)
+	sb.bg_color = Color(0.101, 0.075, 0.056, 0.97)
+	sb.border_color = Color(UiKit.BRASS, 0.85)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 12
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(12)
 	sb.content_margin_left = 16
@@ -117,26 +119,7 @@ func _button(t: String, pri: bool) -> Button:
 	b.text = t
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", 13)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#7a4a1c") if pri else Color(0.12, 0.16, 0.13)
-	sb.border_color = Color(1, 1, 1, 0.2)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 7
-	var hv: StyleBoxFlat = sb.duplicate()
-	hv.border_color = Color("#ffa047")
-	hv.set_border_width_all(2)
-	var ds: StyleBoxFlat = sb.duplicate()
-	ds.bg_color = Color(0.1, 0.12, 0.1)
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", hv)
-	b.add_theme_stylebox_override("pressed", hv)
-	b.add_theme_stylebox_override("focus", hv)
-	b.add_theme_stylebox_override("disabled", ds)
-	b.add_theme_color_override("font_disabled_color", Color(DIM, 0.6))
+	UiKit.style_button(b, pri, 9, 12.0, 6.0)
 	return b
 
 
@@ -152,7 +135,8 @@ func _label(t: String, px := 13, c := INK) -> Label:
 
 
 func _h3(t: String) -> void:
-	var l := _label(t, 15, GOLD)
+	var l := _label(t, 17, GOLD)
+	l.add_theme_font_override("font", UiKit.head())
 	l.add_theme_constant_override("line_spacing", 2)
 
 
@@ -170,6 +154,36 @@ func _after() -> void:
 	_focus_body.call_deferred(maxi(0, i))
 
 
+func _face(t: Texture2D, px: float, on: bool) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.custom_minimum_size = Vector2(px, px)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.modulate = Color.WHITE if on else Color(0.22, 0.20, 0.22)
+	return r
+
+
+## One skill: its medallion, the key, the name in the heading font and what it does.
+func _sk_row(t: Texture2D, key: String, nm: String, desc: String, on: bool) -> void:
+	var r := _row()
+	r.add_theme_constant_override("separation", 10)
+	r.add_child(_face(t, 46.0, on))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	r.add_child(v)
+	for line in [[nm + ("  [" + key + "]" if not Controls.touch_mode else ""), 15, GOLD if on else Color(DIM, 0.7)], [Hud.clean(desc), 13, INK if on else Color(DIM, 0.7)]]:
+		var l := Label.new()
+		l.text = line[0]
+		l.add_theme_font_size_override("font_size", line[1])
+		l.add_theme_color_override("font_color", line[2])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(l)
+
+
 func render() -> void:
 	var cs: ClassSys = game.cls
 	var p: Player = game.player
@@ -180,29 +194,26 @@ func render() -> void:
 		c.queue_free()
 	if cs.cls == "":
 		return
-	# header
+	# header: the round portrait, the name, and the three promotions as faces (what is still ahead stays dark)
 	var hr := _row()
-	var pic := TextureRect.new()
-	pic.texture = ClassArt.tex(cs.cls, cs.tier)
-	pic.custom_minimum_size = Vector2(80, 96)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	hr.add_child(pic)
+	hr.add_child(_face(UiKit.face(cs.cls, cs.tier), 92.0, true))
 	var hv := VBoxContainer.new()
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hr.add_child(hv)
-	var chain := []
-	for t in [1, 2, 3]:
-		chain.append((cs.cname("", t) if t <= cs.tier else "?") + " " + cs.tier_tag(t))
-	for line in [[cs.cname() + " " + cs.tier_tag(), 18, cs.col()], [" → ".join(chain), 12, DIM],
-			["Lv %d · %s" % [p.lvl, cs.C().get("d", "")], 12, INK]]:
+	for line in [[cs.cname() + " " + cs.tier_tag(), 22, cs.col().lightened(0.35)], ["Lv %d · %s" % [p.lvl, cs.C().get("d", "")], 13, INK]]:
 		var l := Label.new()
 		l.text = line[0]
 		l.add_theme_font_size_override("font_size", line[1])
+		if line[1] > 20:
+			l.add_theme_font_override("font", UiKit.head())
 		l.add_theme_color_override("font_color", line[2])
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hv.add_child(l)
+	var ch := HBoxContainer.new()
+	ch.add_theme_constant_override("separation", 8)
+	hv.add_child(ch)
+	for t in [1, 2, 3]:
+		ch.add_child(_face(UiKit.face(cs.cls, t), 40.0, t <= cs.tier))
 	# actives
 	_h3(L.call("액티브 스킬", "Active skills", "主动技能") + " · Lv %d" % cs.tier)
 	var unlock := [L.call("Lv 1", "Lv 1", "Lv 1"), L.call("Lv 3에 해금", "Unlocks at Lv 3", "Lv 3 解锁"),
@@ -210,18 +221,17 @@ func render() -> void:
 	for i in 4:
 		var o := cs.skill_open(i)
 		var w := cs.skill(cs.skill_id(i))
-		_label("[%s] %s — %s" % [Controls.key_name("skill%d" % (i + 1)), w["name"], w["desc"] if o else unlock[i]], 13, INK if o else Color(DIM, 0.7))
-	_label(L.call("액티브 스킬은 전직할 때마다 피해 +30%, 재사용 대기 -10%, 소환 수 +1로 강해져요",
-		"Active skills get +30% damage, −10% cooldown and +1 summon at each promotion",
-		"每次转职，主动技能伤害+30%、冷却-10%、召唤数+1"), 11, DIM)
+		_sk_row(UiKit.skill(cs.skill_id(i)), Controls.key_name("skill%d" % (i + 1)), w["name"], w["desc"] if o else unlock[i], o)
+	_label(L.call("전직할 때마다 피해 +30%, 재사용 대기 -10%, 소환 수 +1",
+		"Each promotion: +30% damage, −10% cooldown, +1 summon",
+		"每次转职：伤害+30%、冷却-10%、召唤数+1"), 11, DIM)
 	# passives
 	_h3(L.call("패시브", "Passives", "被动") + " · Lv %d" % cs.tier)
 	var punlock := [L.call("Lv 1", "Lv 1", "Lv 1"), L.call("Lv 3에 해금", "Unlocks at Lv 3", "Lv 3 解锁"),
 		L.call("2차 전직 때 해금", "Unlocks at 2nd promotion", "第二次转职解锁"), L.call("3차 전직 때 해금", "Unlocks at 3rd promotion", "第三次转职解锁")]
 	for i in (Data.get_table("passives").get(cs.cls, []) as Array).size():
 		var o := cs.pas_open(i)
-		_label("P%d  %s%s — %s" % [i + 1, cs.pas_text(i), cs.pas_next(i) if o else "",
-			(L.call("처음부터", "From the start", "初始拥有") if i >= 4 else L.call("전직하면 더 강해져요", "Grows with each promotion", "转职后更强")) if o else punlock[i]], 13, INK if o else Color(DIM, 0.7))
+		_label(("· " if o else "- ") + cs.pas_text(i) + (cs.pas_next(i) if o else " — " + punlock[mini(i, 3)]), 13, INK if o else Color(DIM, 0.7))
 	# promotion
 	_h3(L.call("전직", "Promotion", "转职"))
 	var pn = cs.promo_need()

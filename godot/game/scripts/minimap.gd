@@ -7,11 +7,14 @@ class_name Minimap
 extends Control
 
 const V := 40                   # tiles across
-const GRASS := [Color8(54, 92, 54), Color8(44, 66, 48), Color8(106, 83, 64), Color8(58, 48, 46), Color8(200, 214, 222)]
+## the chapter's land, darker than the ground itself so the markers stand out
+const LAND := {"forest": Color8(58, 92, 48), "swamp": Color8(62, 68, 46), "canyon": Color8(126, 76, 50), "volcano": Color8(66, 48, 46),
+	"frost": Color8(128, 148, 172), "abyss": Color8(50, 40, 64)}
 
 var game: Node
 var _tex: ImageTexture
 var big := false        # tapped open: a big square in the middle of the screen; another tap closes it
+var _rid := ""
 var _idx := -1          # its place among the HUD's children while small
 
 
@@ -38,6 +41,10 @@ func set_big(on: bool) -> void:
 
 func build() -> void:
 	var w: WorldMap = game.world
+	_rid = game.region.id if game.region else ""
+	var land: Color = LAND.get("abyss" if _rid == "abyss" else Region.base_of(_rid), LAND["forest"])
+	if Region.is_dark(_rid) and _rid != "abyss":
+		land = land.darkened(0.25)
 	var N := WorldMap.N
 	var img := Image.create(N, N, false, Image.FORMAT_RGB8)
 	for i in N * N:
@@ -53,9 +60,9 @@ func build() -> void:
 		elif w.road[i]:
 			c = Color8(130, 106, 74)
 		elif w.clear[i]:
-			c = Color8(74, 110, 60)
+			c = land.lerp(Color8(130, 106, 74), 0.45)
 		else:
-			c = GRASS[w.region[i]]
+			c = land
 		img.set_pixel(i % N, i / N, c)
 	_tex = ImageTexture.create_from_image(img)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -77,7 +84,7 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	if game == null or game.director == null:
 		return
-	if _tex == null:
+	if _tex == null or (game.region and game.region.id != _rid):
 		build()
 	var px := size.x
 	var p: Player = game.player
@@ -87,6 +94,7 @@ func _draw() -> void:
 	var sy := clampf(p.position.y / T - V / 2.0, 0.0, N - V)
 	var k := px / V
 	var s := px / 120.0 * 0.9
+	draw_rect(Rect2(Vector2.ZERO, size).grow(3.0), Color(0, 0, 0, 0.35))
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#0b120e"))
 	draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), Rect2(sx, sy, V, V))
 	var P := func(at: Vector2) -> Vector2: return Vector2((at.x / T - sx) * k, (at.y / T - sy) * k)
@@ -153,4 +161,17 @@ func _draw() -> void:
 				q = hold.call(q, 4.0)
 				draw_circle(q, 2.5 if out else 3.5, Color(1.0, 0.27, 0.24, pu))
 				draw_arc(q, 2.5 if out else 3.5, 0.0, TAU, 12, Color.WHITE, 1.0)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.18), false, 1.0)
+	draw_style_box(_frame(), Rect2(Vector2.ZERO, size).grow(3.0))
+
+
+static var _fr: StyleBoxFlat
+
+static func _frame() -> StyleBoxFlat:
+	if _fr == null:
+		_fr = StyleBoxFlat.new()
+		_fr.draw_center = false
+		_fr.border_color = UiKit.BRASS
+		_fr.set_border_width_all(4)
+		_fr.set_corner_radius_all(6)
+		_fr.shadow_color = Color(0, 0, 0, 0.0)
+	return _fr

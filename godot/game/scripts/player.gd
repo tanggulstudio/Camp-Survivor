@@ -85,7 +85,7 @@ func step(dt: float, phase: String) -> void:
 			dir = -1 if cos(_st_face) < 0.0 else 1
 	elif moving or absf(cos(face)) > 0.2:
 		dir = -1 if cos(face) < 0.0 else 1
-	mo.step(position, dt, float(-dir), pspd(), game.fx if game and dead <= 0.0 else null)
+	mo.step(position, dt, float(dir), pspd(), game.fx if game and dead <= 0.0 else null)
 	queue_redraw()
 
 
@@ -162,8 +162,8 @@ func _begin_strike(e: Enemy, wc: String) -> void:
 	# turn to the target at once (no slow turn in the middle of a blow)
 	if absf(cos(face)) > 0.05:
 		dir = -1 if cos(face) < 0.0 else 1
-		mo.want = float(-dir)
-		mo.flip = float(-dir)
+		mo.want = float(dir)
+		mo.hurry = 0.3
 	cd = 99.0
 	strike.start(atk_style(), _period)
 	_aim_t = Strike.FULL * strike.sc + 0.25
@@ -386,72 +386,92 @@ func display_name() -> String:
 
 func _draw() -> void:
 	var cs: ClassSys = game.cls if game else null
-	if cs and cs.cls != "" and dead <= 0.0:
-		# promoted heroes stand on a ring of their class colour (classes.js drawPlayer)
-		if tier >= 2:
-			var a := 0.25 + 0.12 * sin(_now / 300.0)
-			draw_set_transform(Vector2(0, 11), 0.0, Vector2(16 + tier * 2, 6 + tier))
-			draw_arc(Vector2.ZERO, 1.0, 0, TAU, 32, Color(cs.col(), a), (3.0 if tier >= 3 else 2.0) / 7.0)
-			draw_set_transform(Vector2.ZERO)
-		if cs.in_form():
-			_draw_form(cs.form["k"])
-			return
-	var tex := ClassArt.tex(cls, tier)
-	if tex == null:
+	var st: Stage = game.stage if game else null
+	if st == null:
+		return
+	var key := ClassArt.key(cls, tier)
+	var form: String = cs.form["k"] if cs and cs.cls != "" and dead <= 0.0 and cs.in_form() else ""
+	if form != "":
+		key = FORM[form][0]
+	st.begin("hero")
+	var r := Puppet.rig_of(key)
+	var p: Puppet = st.put("hero", 0, key) if r != null else null
+	if p == null:
+		st.end("hero")
 		_draw_shapes()
 		_draw_buffs(cs)
 		return
-	# classes.js clsSpriteDraw: feet at the hero's position + 13, bob while walking, lean in on attack
-	var mv := moving and dead <= 0.0
-	var w := tex.get_width() * ClassArt.SCALE
-	var h := tex.get_height() * ClassArt.SCALE
-	var atk := minf(1.0, atk_t * 4.0) if atk_t > 0.0 else 0.0
-	if dead <= 0.0 and cs and cs.cls != "":
-		# Ember Altar aura colour at the feet (classes.js clsSpriteDraw)
-		var ac := Meta.aura_col(cs.col())
-		var pu := 0.75 + 0.25 * sin(_now / 380.0)
-		draw_set_transform(Vector2(0, 12), 0.0, Vector2(1, 8.0 / 22.0))
-		for k in 3:
-			draw_circle(Vector2.ZERO, 22.0 - k * 6.0, Color(ac, (0.18 + 0.12 * k) * pu))
-		draw_arc(Vector2.ZERO, 17, 0, TAU, 32, Color(ac, 0.55 * pu), 1.5)
-		draw_set_transform(Vector2.ZERO)
-	var _mv_unused := mv
-	# the shadow follows the body and shrinks while it is up in the air
-	draw_set_transform(Vector2(mo.off.x, 12), 0.0, Vector2(mo.shadow, 4.0 / 12.0 * mo.shadow))
-	draw_circle(Vector2.ZERO, 12, Color(0, 0, 0, 0.3))
-	# afterimages while dashing
-	for g in mo.trail:
-		draw_set_transform(g["p"] - position + Vector2(0, 13), mo.rot, Vector2(mo.sx, mo.sy))
-		draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, Color(0.8, 0.9, 1.3, g["a"] * 0.5))
-	# motion.gd: turn, step bounce, sway, lean, breath; an attack lunges forward, a hit rocks back
 	var hk := clampf(hurt_t / 0.2, 0.0, 1.0)
-	# strike.gd: lean back, lunge and turn toward the target, spring back
-	var pz := strike.pose()
-	var fw := Vector2.from_angle(_st_face) * float(pz["f"])
-	var lx := fw.x - dir * hk * 3.0
-	var rr := mo.rot + dir * float(pz["rot"]) - dir * hk * 0.18
-	var sy := mo.sy * float(pz["sy"])
-	var _atk_unused := atk
-	var col := Color(1, 1, 1, 1.0 - wake / 1.6 * 0.7)
+	p.pos = position + Vector2(0, 13)
+	p.size = float(FORM[form][1]) / r.h if form != "" else ClassArt.size(r)
+	mo.apply(p, strike, _st_face, hk)
+	p.flash = clampf((hurt_t - 0.1) / 0.1, 0.0, 1.0) * 0.5
+	p.gone = 0.0
+	p.tint = FORM[form][2] if form != "" else Color.WHITE
+	p.tint.a = modulate.a * (1.0 - wake / 1.6 * 0.7)
 	if dead > 0.0:
-		# falling: the body melts down and fades in half a second, then a faint ghost waits for the respawn
-		var k := minf(1.0, _dead_t / 0.5)
-		col = Color(1.0 + k, 1.0 + k * 0.6, 1.0, 1.0 - k * 0.8)
-		sy *= 1.0 - k * 0.6
-	elif hurt_t > 0.0:
-		col = Color(1.8, 1.8, 1.8, col.a)     # brightness(1.8)
-	draw_set_transform(Vector2(lx, 13.0 + fw.y * 0.5 - float(pz["up"])) + mo.off, rr, Vector2(mo.sx * float(pz["sx"]), sy))
-	draw_texture_rect(tex, Rect2(-w / 2.0, -h, w, h), false, col)
-	draw_set_transform(Vector2.ZERO)
+		# falling: knees give way, the body burns out to a faint ghost that waits for the respawn
+		var k := minf(1.0, _dead_t / 0.55)
+		p.sy *= 1.0 - k * 0.5
+		p.head = 0.5 * k
+		p.lean = -0.4 * k
+		p.gone = k * 0.55
+		p.tint = Color(0.75, 0.85, 1.1, 1.0 - k * 0.72)
+	# a ring of light under the feet: the Ember Altar aura colour, stronger with each promotion
+	var ring := Color(0, 0, 0, 0)
+	if dead <= 0.0 and cs and cs.cls != "":
+		ring = Color(Meta.aura_col(cs.col()), (0.26 + 0.12 * tier) * (0.8 + 0.2 * sin(_now / 380.0)))
+	# in the thick of it the hero's edge brightens and a small arrow floats over the head
+	if Engine.get_process_frames() % 10 == 0:
+		_near = 0
+		for e in game.enemies.get_children():
+			if e is Enemy and e.position.distance_squared_to(position) < 62.0 * 62.0:
+				_near += 1
+	_crowd = move_toward(_crowd, clampf((_near - 2) / 3.0, 0.0, 1.0) if dead <= 0.0 else 0.0, get_process_delta_time() * 3.0)
+	p.glow = Color(1.0, 0.96, 0.82, 0.5 + 0.9 * _crowd) if _crowd > 0.02 else Color(0, 0, 0, 0)
+	st.pose(p, -1.0, ring, 17.0 + tier * 3.0)
+	# afterimages while dashing
+	for i in mo.trail.size():
+		var g: Dictionary = mo.trail[i]
+		var q := st.put("hero", "t%d" % i, key)
+		q.pos = (g["p"] as Vector2) + Vector2(0, 12.5)
+		q.size = p.size
+		mo.apply(q, strike, _st_face)
+		q.tint = Color(0.55, 0.8, 1.4, g["a"] * 0.8)
+		st.pose(q)
+	st.end("hero")
+	var h := minf(r.body * p.size, 74.0)
 	# no name over my own hero (friends see it on their screens); only a worn title, small, in the name tag colour
-	if dead <= 0.0 and Meta.title != "" and game != null and not game.net.is_client():
+	if dead <= 0.0 and Meta.title != "" and not game.net.is_client():
 		var f := ThemeDB.fallback_font
-		var y := 13.0 - minf(h, 64.0) - 4.0
+		var y := 13.0 - h - 5.0
 		var tt := "「" + Achievements.name_of(Meta.title) + "」"
 		var ttw := f.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		draw_string(f, Vector2(-ttw / 2.0 + 1.0, y + 1.0), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.6))
 		draw_string(f, Vector2(-ttw / 2.0, y), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Meta.tag_col())
+	if form != "":
+		var fr := hp / maxf(1.0, pmax())
+		draw_rect(Rect2(-15, 13.0 - h - 8.0, 30, 4), Color(0, 0, 0, 0.55))
+		draw_rect(Rect2(-14, 13.0 - h - 7.0, 28 * fr, 2), Color("#8ae07a"))
+	if _crowd > 0.02:
+		var ty := 13.0 - h - 13.0 - (6.0 if form != "" else 0.0) + 2.0 * sin(_now / 170.0)
+		var tri := PackedVector2Array([Vector2(-6.5, ty - 7.0), Vector2(0, ty - 4.5), Vector2(6.5, ty - 7.0), Vector2(0, ty + 2.5)])
+		draw_colored_polygon(tri, Color(1.0, 0.86, 0.45, _crowd))
+		tri.append(tri[0])
+		draw_polyline(tri, Color(0.16, 0.08, 0.03, _crowd), 1.4, true)
 	_draw_buffs(cs)
+
+
+var _near := 0
+var _crowd := 0.0
+
+## The shifter's beasts: [picture, height, colour]
+const FORM := {
+	"wolf": ["en/wolf", 46.0, Color(0.95, 1.0, 1.1)],
+	"bear": ["en/yeti", 66.0, Color(0.72, 0.5, 0.33)],
+	"primal": ["en/lord_wolf", 78.0, Color(1.25, 0.95, 0.6)],
+	"dragon": ["en/dragon", 80.0, Color.WHITE],
+}
 
 
 func _draw_buffs(cs: ClassSys) -> void:
@@ -461,60 +481,6 @@ func _draw_buffs(cs: ClassSys) -> void:
 		draw_circle(Vector2(0, -6), 18, Color(1.0, 0.23, 0.16, 0.3))
 	if cs.buf("guard"):
 		draw_arc(Vector2(0, -6), 17, 0, TAU, 32, Color(0.62, 0.85, 1.0, 0.35), 2.0)
-
-
-## classes.js dDrawForm: wolf, bear, dragon and the primal beast, drawn from ellipses.
-func _draw_form(k: String) -> void:
-	var b := sin(_now / 90.0) * 1.5 if moving else 0.0
-	var f := -1.0 if cos(face) < 0.0 else 1.0
-	var s := 1.3 if k == "primal" else 1.0
-	var E := func(x: float, y: float, rx: float, ry: float, c: Color) -> void:
-		draw_set_transform(Vector2(x * f, y) * s, 0.0, Vector2(rx, ry) * s)
-		draw_circle(Vector2.ZERO, 1.0, c)
-		draw_set_transform(Vector2.ZERO)
-	E.call(0, 12 / s, 13 if k == "wolf" else 17, 4.5, Color(0, 0, 0, 0.3))
-	match k:
-		"bear":
-			E.call(0, b, 15, 12, Color("#6a4a2a"))
-			E.call(10, -9 + b, 8, 7, Color("#7a5a34"))
-			E.call(6, -15 + b, 3, 3, Color("#6a4a2a"))
-			E.call(13, -15 + b, 3, 3, Color("#6a4a2a"))
-			E.call(16, -8 + b, 3, 2.4, Color("#3a2a1a"))
-			E.call(12, -10 + b, 1.1, 1.1, Color("#111111"))
-			for x in [-9, -3, 4, 10]:
-				E.call(x, 10, 3, 3.5, Color("#5a3a20"))
-		"wolf":
-			E.call(-2, b, 13, 7, Color("#8a8a92"))
-			E.call(11, -7 + b, 6, 5, Color("#9a9aa4"))
-			draw_colored_polygon(PackedVector2Array([Vector2(8 * f, -11 + b), Vector2(10 * f, -17 + b), Vector2(13 * f, -11 + b)]), Color("#9a9aa4"))
-			E.call(16, -6 + b, 3, 2, Color("#5a5a62"))
-			E.call(12, -8 + b, 1, 1, Color("#ffd23a"))
-			draw_line(Vector2(-14 * f, -2 + b), Vector2(-18 * f, -14), Color("#8a8a92"), 3.0)
-			for x in [-9, -4, 4, 9]:
-				E.call(x, 8, 2, 4, Color("#7a7a82"))
-		"primal":
-			E.call(-2, -1 + b, 14, 9, Color("#a8783a"))
-			E.call(-4, -6 + b, 9, 8, Color("#c89a4a"))
-			E.call(11, -8 + b, 7, 6, Color("#b8884a"))
-			E.call(17, -7 + b, 3, 2.2, Color("#4a2a10"))
-			E.call(13, -9 + b, 1.1, 1.1, Color("#ff4a2a"))
-			for x in [-9, -4, 4, 9]:
-				E.call(x, 8, 2.4, 4, Color("#8a5a2a"))
-		"dragon":
-			var w := sin(_now / 120.0) * 0.5
-			for sd in [-1.0, 1.0]:
-				var r: float = sd * 0.2 + w * sd * 0.4
-				draw_colored_polygon(PackedVector2Array([Vector2(0, -6).rotated(r) * Vector2(f, 1), Vector2(-18, -24).rotated(r) * Vector2(f, 1),
-					Vector2(-6, -8).rotated(r) * Vector2(f, 1)]), Color("#8a2a2a"))
-			E.call(0, b, 13, 9, Color("#c0392b"))
-			E.call(12, -10 + b, 7, 5.5, Color("#d04a3a"))
-			E.call(18, -9 + b, 3, 2, Color("#7a1a1a"))
-			E.call(13, -12 + b, 1.2, 1.2, Color("#ffd23a"))
-			draw_line(Vector2(-12 * f, 2 + b), Vector2(-24 * f, -2), Color("#c0392b"), 4.0)
-	var fr := hp / maxf(1.0, pmax())
-	draw_rect(Rect2(-14, -30, 28, 3), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(-14, -30, 28 * fr, 3), Color("#8ae07a"))
-
 
 
 ## Stage 1 placeholder shapes, used when the class picture cannot be read.

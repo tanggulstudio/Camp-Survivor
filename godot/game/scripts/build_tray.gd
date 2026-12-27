@@ -5,8 +5,8 @@
 class_name BuildTray
 extends Control
 
-const INK := Color("#f0eedf")
-const DIM := Color("#aab59d")
+const INK := Color("#f6eedc")
+const DIM := Color("#b9ad94")
 const GOLD := Color("#ffd27a")
 
 var game: Node
@@ -20,8 +20,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.07, 0.92)
-	sb.border_color = Color(1, 1, 1, 0.14)
+	sb.bg_color = Color(0.101, 0.075, 0.056, 0.92)
+	sb.border_color = Color(UiKit.BRASS, 0.85)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 12
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(10)
 	sb.content_margin_left = 10
@@ -54,7 +56,7 @@ func _btn(t: String, on: bool, dim: bool) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 13)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#7a4a1c") if on else Color(0.12, 0.16, 0.13)
+	sb.bg_color = Color("#7a4a1c") if on else Color(0.179, 0.133, 0.099)
 	sb.border_color = Color("#ffa047") if on else Color(1, 1, 1, 0.2)
 	sb.set_border_width_all(2 if on else 1)
 	sb.set_corner_radius_all(8)

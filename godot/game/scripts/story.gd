@@ -56,9 +56,9 @@ const SCENES := {
 
 signal closed
 
-const INK := Color("#f0eedf")
+const INK := Color("#f6eedc")
 const GOLD := Color("#ffd27a")
-const DIM := Color("#aab59d")
+const DIM := Color("#b9ad94")
 
 var game: Node
 var id := ""
@@ -93,7 +93,7 @@ func _ready() -> void:
 	add_child(dim)
 	_box = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.09, 0.08, 0.95)
+	sb.bg_color = Color(0.101, 0.075, 0.056, 0.95)
 	sb.border_color = Color(GOLD, 0.45)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(14)
@@ -152,7 +152,7 @@ func _show() -> void:
 	var last: bool = line >= SCENES[id][1].size() - 1
 	_skip.text = Data.L3("건너뛰기", "Skip", "跳过")
 	_skip.visible = not last
-	_next.text = Data.L3("닫기", "Close", "关闭") if last else Data.L3("다음 ▸", "Next ▸", "下一句 ▸")
+	_next.text = Data.L3("닫기", "Close", "关闭") if last else Data.L3("다음 →", "Next →", "下一句 →")
 	_fit()
 	# the wrapped text knows its height only after a layout pass
 	await get_tree().process_frame

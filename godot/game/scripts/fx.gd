@@ -11,10 +11,58 @@ var _shapes: Array[Dictionary] = []
 var _parts: Array[Dictionary] = []
 
 
+var under: Node2D              # on the ground, below the figures: rings, magic circles, cracks, skill discs
+var glow: Node2D               # added light over everything: slashes, sparks, flares, tails
+
+
 func _ready() -> void:
 	var m := CanvasItemMaterial.new()
 	m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	material = m
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	under = _layer(_draw_under, false)
+	glow = _layer(_draw_glow, true)
+	add_child(glow)
+
+
+## main.gd, once the stage stands: the ground effects move under the figures.
+func ground_on(n: Node2D) -> void:
+	n.add_child(under)
+
+
+func _layer(f: Callable, add: bool) -> Node2D:
+	var n := Node2D.new()
+	var m := CanvasItemMaterial.new()
+	m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD if add else CanvasItemMaterial.BLEND_MODE_MIX
+	n.material = m
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	n.draw.connect(f)
+	return n
+
+
+static func light(n: String) -> Texture2D:
+	return SpriteArt.tex("fx/light/" + n)
+
+
+## A square light picture centred on p.
+static func lit(c: CanvasItem, n: String, p: Vector2, r: float, col: Color, a := 0.0, sq := 1.0) -> void:
+	var t := light(n)
+	if t == null:
+		return
+	c.draw_set_transform(p, a, Vector2(1.0, sq))
+	c.draw_texture_rect(t, Rect2(-r, -r, r * 2.0, r * 2.0), false, col)
+	c.draw_set_transform(Vector2.ZERO)
+
+
+## A tapering streak whose bright head is at p, pointing along a.
+static func streak(c: CanvasItem, p: Vector2, a: float, len: float, w: float, col: Color) -> void:
+	var t := light("streak")
+	if t == null:
+		return
+	c.draw_set_transform(p, a, Vector2.ONE)
+	c.draw_texture_rect(t, Rect2(-len, -w / 2.0, len, w), false, col)
+	c.draw_set_transform(Vector2.ZERO)
 
 
 ## Phones keep fewer particles (220 instead of 400); off-screen ones are not drawn.
@@ -42,10 +90,33 @@ func smoke(at: Vector2, n: int, col := Color(0.78, 0.75, 0.67)) -> void:
 			"c": col, "t": 0.0, "life": 0.5 + randf() * 0.4, "r": 5.0 + randf() * 5.0})
 
 
-func float_text(pos: Vector2, text: String, col: Color) -> void:
+## A small puff under a running foot.
+func puff(at: Vector2) -> void:
+	if _parts.size() > cap:
+		return
+	for k in 2:
+		_parts.append({"k": "s", "p": at + Vector2(randf_range(-3, 3), randf_range(-1, 1)), "v": Vector2(randf_range(-14, 14), randf_range(-16, -5)),
+			"c": Color(0.74, 0.67, 0.54, 0.8), "t": 0.0, "life": randf_range(0.28, 0.45), "r": randf_range(1.8, 3.4)})
+
+
+## Where a blow lands: a flash, a star and sparks flying on along the blow.
+func hit(at: Vector2, dir: Vector2, col: Color, big := false) -> void:
+	if _count("hit") > 26:
+		return
+	_add({"k": "hit", "p": at, "a": randf() * TAU, "c": col, "sz": 34.0 if big else 21.0, "life": 0.16 if big else 0.12})
+	for k in (7 if big else 3):
+		if _parts.size() > cap:
+			return
+		var a := dir.angle() + randf_range(-0.8, 0.8)
+		_parts.append({"k": "p", "p": at, "v": Vector2.from_angle(a) * randf_range(130.0, 300.0 if big else 230.0), "c": col, "t": 0.0, "life": randf_range(0.16, 0.34)})
+
+
+## crit: big gold figures that shoot up. Everything else drifts off a little to one side so numbers do not pile up.
+func float_text(pos: Vector2, text: String, col: Color, crit := false) -> void:
 	if _items.size() > 120:
 		_items.pop_front()
-	_items.append({"p": pos, "s": text, "c": col, "t": 0.0})
+	var num := text.trim_prefix("-").is_valid_int()
+	_items.append({"p": pos, "s": text, "c": col, "t": 0.0, "crit": crit, "num": num, "vx": randf_range(-16.0, 16.0) if num else 0.0})
 
 
 ## warn rings stay as a filled circle for their whole life (skill areas), others pop outward and fade.
@@ -137,13 +208,6 @@ func after_throw(at: Vector2, a: float, look: String) -> void:
 	_add({"k": "stuck", "p": at, "a": a, "look": look, "v": v, "stick": stick, "life": 0.45})
 
 
-## The killing blow: the body is thrown away along the hit, spinning, and fades (0.4 s).
-func fly(at: Vector2, pose: Dictionary, dir: Vector2) -> void:
-	if _count("fly") > 30:
-		return
-	_add({"k": "fly", "p": at, "pose": pose, "v": dir * 260.0 + Vector2(0, -120), "spin": randf_range(4.0, 7.0) * (1.0 if dir.x >= 0.0 else -1.0), "life": 0.4})
-
-
 ## Draws one look (picture or stand-in) centred on p, size sz, turned to a.
 func _look(look: String, p: Vector2, sz: float, a: float, col: Color) -> void:
 	var t := atk_tex(look)
@@ -165,17 +229,6 @@ func _look(look: String, p: Vector2, sz: float, a: float, col: Color) -> void:
 			draw_arc(p, sz * 0.3, a, a + 2.4, 8, Color(Color("#c8c8d0"), col.a), 4.0)
 		_:
 			draw_circle(p, sz * 0.25, Color(col, col.a * 0.8))
-
-
-## A dead monster's picture melts down and fades (0.35 s).
-func melt(at: Vector2, pose: Dictionary) -> void:
-	var n := 0
-	for f in _shapes:
-		if f["k"] == "melt":
-			n += 1
-	if n > 30:
-		return
-	_add({"k": "melt", "p": at, "pose": pose, "life": 0.35})
 
 
 ## Coins that fly from a spot into the hero (0.45 s), then are gone.
@@ -206,7 +259,9 @@ func step(dt: float) -> void:
 	var keep: Array[Dictionary] = []
 	for f in _items:
 		f["t"] += dt
-		f["p"].y -= 24.0 * dt
+		# numbers leap up and hang; words rise slowly
+		f["p"].y -= (24.0 if not f["num"] else 90.0 * maxf(0.0, 1.0 - f["t"] / 0.28) + 6.0) * dt
+		f["p"].x += float(f["vx"]) * dt * maxf(0.0, 1.0 - f["t"] / 0.5)
 		if f["t"] < LIFE:
 			keep.append(f)
 	_items = keep
@@ -226,130 +281,193 @@ func step(dt: float) -> void:
 			keep3.append(f)
 	_parts = keep3
 	queue_redraw()
+	under.queue_redraw()
+	glow.queue_redraw()
 
 
-func _draw() -> void:
+func _view() -> Rect2:
 	var g := get_parent()
-	var vr: Rect2 = g.view_rect.grow(40.0) if g != null and "view_rect" in g and g.view_rect.size != Vector2.ZERO else Rect2(-1e9, -1e9, 2e9, 2e9)
-	for f in _parts:
-		if not vr.has_point(f["p"]):
-			continue
-		var a: float = 1.0 - f["t"] / f["life"]
-		var c: Color = f["c"]
-		if f["k"] == "p":
-			draw_circle(f["p"], 4.0 + 3.0 * a, Color(c, a * 0.25))
-			draw_circle(f["p"], 1.0 + 2.2 * a, Color(c, a))
-		else:
-			draw_circle(f["p"], f["r"] * (1.6 - a * 0.6), Color(c, a * 0.45))
+	return g.view_rect.grow(40.0) if g != null and "view_rect" in g and g.view_rect.size != Vector2.ZERO else Rect2(-1e9, -1e9, 2e9, 2e9)
+
+
+## On the ground, below the figures.
+func _draw_under() -> void:
+	var u := under
 	for f in _shapes:
 		var k: float = f["t"] / f["life"]
 		match f["k"]:
 			"ring":
 				var c: Color = f["c"]
 				if f["warn"]:
-					draw_circle(f["p"], f["r"], Color(c, 0.12))
-					draw_arc(f["p"], f["r"], 0, TAU, 48, Color(c, 0.7), 2.0)
+					var bl := 0.75 + 0.25 * sin(f["t"] * 9.0)
+					u.draw_circle(f["p"], f["r"], Color(c, 0.12))
+					Fx.lit(u, "ring", f["p"], f["r"] * 1.06, Color(c, 0.85 * bl))
 				else:
-					draw_arc(f["p"], f["r"] * (0.6 + 0.4 * k), 0, TAU, 48, Color(c, 0.9 * (1.0 - k)), 4.0)
-			"l":
-				var w := 4.0 if f["big"] else 2.0
-				draw_polyline(f["pts"], Color(0.75, 0.88, 1.0, 1.0 - k), w)
-				draw_polyline(f["pts"], Color(1, 1, 1, 1.0 - k), w * 0.4)
-			"thrust":
-				var p: Vector2 = f["p"]
-				draw_line(p, p + Vector2.from_angle(f["a"]) * f["len"], Color(1, 0.96, 0.85, 0.8 * (1.0 - k)), 5.0 * (1.0 - k) + 1.0)
-			"melt":
-				var po: Dictionary = f["pose"]
-				var t: Texture2D = po["tex"]
-				var w: float = po["w"] * (1.0 + k * 0.25)
-				var h: float = po["h"] * (1.0 - k * 0.7)
-				draw_set_transform(f["p"] + Vector2(0, po["gy"]), 0.0, Vector2(po["flip"], 1.0))
-				draw_texture_rect(t, Rect2(-w / 2.0, -h, w, h), false, Color(1.6, 1.4, 1.2, (1.0 - k) * 0.85))
-				draw_set_transform(Vector2.ZERO)
-			"coin":
-				var to: Node2D = f["to"]
-				if is_instance_valid(to):
-					var e := k * k
-					var p: Vector2 = (f["p"] as Vector2).lerp(to.position + Vector2(0, -10), e) + Vector2(0, -sin(k * PI) * 18.0)
-					draw_circle(p, 3.2, Color("#ffd23a"))
-					draw_circle(p + Vector2(-1, -1), 1.3, Color("#fff2b0"))
-			"pillar":
-				var to: Node2D = f["to"]
-				if is_instance_valid(to):
-					var a := (1.0 - k) * 0.55
-					var pw := 26.0 * (1.0 - k * 0.5)
-					draw_rect(Rect2(to.position + Vector2(-pw / 2.0, -150), Vector2(pw, 160)), Color(1.0, 0.86, 0.5, a * 0.5))
-					draw_rect(Rect2(to.position + Vector2(-pw / 4.0, -150), Vector2(pw / 2.0, 160)), Color(1.0, 0.96, 0.8, a))
+					var e := 1.0 - pow(1.0 - k, 3.0)
+					var rr: float = f["r"] * (0.35 + 0.70 * e)
+					Fx.lit(u, "soft", f["p"], rr * 1.15, Color(c, 0.40 * (1.0 - k)))
+					Fx.lit(u, "ring", f["p"], rr, Color(c.lightened(0.25), 1.0 - k * k))
 			"spr":
 				var t: Texture2D = f["tex"]
 				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.35), 3.0)
 				var al := k / 0.12 if k < 0.12 else maxf(0.0, 1.0 - (k - 0.35) / 0.65)
 				var w: float = f["sz"] * (0.5 + 0.65 * e)
 				var h := w * t.get_height() / t.get_width()
-				draw_texture_rect(t, Rect2(f["p"] - Vector2(w, h) / 2.0, Vector2(w, h)), false, Color(1, 1, 1, al))
-			"slash":
-				var a0: float = f["a"] - 1.0 + k * 0.6
-				draw_arc(f["p"], f["r"], a0, a0 + 1.4, 12, Color(1, 1, 0.85, 0.9 * (1.0 - k)), 4.0)
-			"arc":
-				# the slash picture swings through about 70° while it fades; mirrored when facing left
-				var a: float = f["a"]
-				var left := cos(a) < 0.0
-				var t := atk_tex(f["look"])
-				var e := 1.0 - pow(1.0 - k, 3.0)
-				var al := 1.0 - maxf(0.0, (k - 0.4) / 0.6)
-				if t != null:
-					var w: float = f["r"] * 2.0 * (0.85 + 0.2 * e)
-					var h := w * t.get_height() / t.get_width()
-					# the pictures swing from the top down to a bright head at their lower right (= toward a target on the
-					# right). Turned to the target; mirrored for a target on the left. The sweep turns top → down.
-					var sw := -0.5 + 0.7 * e
-					if left:
-						draw_set_transform(f["p"] + Vector2.from_angle(a) * f["r"] * 0.8, a - PI - sw, Vector2(-1.0, 1.0))
-					else:
-						draw_set_transform(f["p"] + Vector2.from_angle(a) * f["r"] * 0.8, a + sw, Vector2.ONE)
-					draw_texture_rect(t, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1.3, 1.3, 1.3, al))
-					draw_set_transform(Vector2.ZERO)
-				else:
-					var c := Color("#ff5a4a") if f["look"] == "slash_red" else Color("#9fe8ff") if f["look"] == "slash_blue" else Color(1, 1, 0.9)
-					var a0: float = a - 1.6
-					draw_arc(f["p"], f["r"], a0, a0 + 3.2 * e, 16, Color(c, 0.9 * al), 6.0 * (1.0 - k) + 2.0)
-			"wave":
-				var a: float = f["a"]
-				var left := cos(a) < 0.0
-				var t := atk_tex(f["look"])
-				var e := 1.0 - pow(1.0 - k, 2.0)
-				var al := 1.0 - maxf(0.0, (k - 0.6) / 0.4)
-				var at: Vector2 = f["p"] + Vector2.from_angle(a) * f["len"] * e
-				if t != null:
-					var w: float = f["sz"]
-					var h := w * t.get_height() / t.get_width()
-					# the bright head leads: turned to the flight, mirrored when it flies left
-					if left:
-						draw_set_transform(at, a - PI, Vector2(-1.0, 1.0))
-					else:
-						draw_set_transform(at, a, Vector2.ONE)
-					draw_texture_rect(t, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1.4, 1.4, 1.4, al))
-					draw_set_transform(Vector2.ZERO)
-				else:
-					draw_arc(at, f["sz"] * 0.4, a - 1.2, a + 1.2, 16, Color(0.6, 0.85, 1.0, al), 6.0)
+				u.draw_texture_rect(t, Rect2(f["p"] - Vector2(w, h) / 2.0, Vector2(w, h)), false, Color(1, 1, 1, al))
 			"pop":
-				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.4), 3.0)
-				var al := 1.0 - maxf(0.0, (k - 0.35) / 0.65)
-				_look(f["look"], f["p"], f["sz"] * (0.6 + 0.5 * e), f["a"], Color(1, 1, 1, al))
+				if f["look"] == "ground_crack":
+					var t := atk_tex("ground_crack")
+					if t != null:
+						var e := 1.0 - pow(1.0 - minf(1.0, k / 0.25), 3.0)
+						var w: float = f["sz"] * (0.7 + 0.5 * e)
+						var h := w * t.get_height() / t.get_width()
+						u.draw_texture_rect(t, Rect2((f["p"] as Vector2) - Vector2(w / 2.0, h * 0.72), Vector2(w, h)), false, Color(1, 1, 1, 1.0 - maxf(0.0, (k - 0.5) / 0.5)))
 			"mc":
 				var to: Node2D = f["to"]
 				if is_instance_valid(to):
 					var c: Color = f["c"]
 					var al := sin(minf(1.0, k) * PI)
-					var p := to.position + Vector2(0, 12)
-					draw_set_transform(p, 0.0, Vector2(1.0, 0.4))
-					draw_circle(Vector2.ZERO, 24.0, Color(c, 0.18 * al))
-					draw_arc(Vector2.ZERO, 24.0, 0, TAU, 32, Color(c, 0.9 * al), 2.5)
-					draw_arc(Vector2.ZERO, 17.0, 0, TAU, 32, Color(c, 0.6 * al), 1.5)
-					for i in 6:
-						var ra: float = i * TAU / 6.0 + f["t"] * 4.0
-						draw_line(Vector2.from_angle(ra) * 17.0, Vector2.from_angle(ra) * 24.0, Color(c, 0.9 * al), 2.0)
+					var p := to.position + Vector2(0, 13)
+					var tm: float = f["t"]
+					var rr := 27.0 * (0.7 + 0.3 * minf(1.0, k * 3.0))
+					Fx.lit(u, "soft", p, rr * 1.7, Color(c, 0.40 * al), 0.0, 0.42)
+					Fx.lit(u, "ring", p, rr, Color(c.lightened(0.3), al), 0.0, 0.42)
+					u.draw_set_transform(p, 0.0, Vector2(1.0, 0.42))
+					u.draw_arc(Vector2.ZERO, rr * 0.68, 0, TAU, 32, Color(c, 0.8 * al), 1.4, true)
+					# a turning star of two triangles
+					for q in 2:
+						var tri := PackedVector2Array()
+						for i in 4:
+							tri.append(Vector2.from_angle(tm * 3.0 + q * PI / 3.0 + i * TAU / 3.0) * rr * 0.90)
+						u.draw_polyline(tri, Color(c.lightened(0.2), 0.85 * al), 1.5, true)
+					u.draw_set_transform(Vector2.ZERO)
+			"pillar":
+				var to: Node2D = f["to"]
+				if is_instance_valid(to):
+					Fx.lit(u, "ring", to.position + Vector2(0, 12), 20.0 + 46.0 * k, Color(1.0, 0.86, 0.5, 1.0 - k), 0.0, 0.42)
+
+
+## Added light over the figures.
+func _draw_glow() -> void:
+	var g := glow
+	var vr := _view()
+	for f in _parts:
+		if f["k"] != "p" or not vr.has_point(f["p"]):
+			continue
+		var a: float = 1.0 - f["t"] / f["life"]
+		var v: Vector2 = f["v"]
+		var c: Color = f["c"]
+		var sp := v.length()
+		if sp > 26.0:
+			Fx.streak(g, f["p"], v.angle(), 5.0 + sp * 0.075, 4.2, Color(c.lightened(0.35), a))
+		Fx.lit(g, "soft", f["p"], 2.0 + 3.0 * a, Color(c, a))
+	for f in _shapes:
+		var k: float = f["t"] / f["life"]
+		match f["k"]:
+			"l":
+				# lightning: a wide soft body, a hot core, a flare at both ends
+				var w := 11.0 if f["big"] else 7.0
+				var pts: PackedVector2Array = f["pts"]
+				g.draw_polyline(pts, Color(0.35, 0.50, 1.0, 0.35 * (1.0 - k)), w, true)
+				g.draw_polyline(pts, Color(0.65, 0.80, 1.0, 0.75 * (1.0 - k)), w * 0.45, true)
+				g.draw_polyline(pts, Color(1, 1, 1, 1.0 - k), w * 0.18, true)
+				if pts.size() > 1:
+					Fx.lit(g, "flare", pts[pts.size() - 1], 24.0 * (1.0 - k * 0.5), Color(0.75, 0.85, 1.0, 1.0 - k))
+			"thrust":
+				var a: float = f["a"]
+				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.4), 3.0)
+				var tip: Vector2 = (f["p"] as Vector2) + Vector2.from_angle(a) * f["len"] * e
+				Fx.streak(g, tip, a, f["len"] * e, 20.0 * (1.0 - k * 0.7), Color(1.0, 0.93, 0.75, 1.0 - k))
+				Fx.lit(g, "flare", tip, 16.0 * (1.0 - k), Color(1.0, 0.95, 0.8, 1.0 - k), a)
+			"slash", "arc":
+				# the blade's half-moon sweeps over from behind and down; mirrored when facing left
+				var a: float = f["a"]
+				var left := cos(a) < 0.0
+				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.55), 3.0)
+				var al := 1.0 - maxf(0.0, (k - 0.35) / 0.65)
+				var look: String = f.get("look", "slash_white")
+				var c := Color(1.0, 0.33, 0.20) if look == "slash_red" else Color(0.40, 0.75, 1.0) if look == "slash_blue" else Color(1.0, 0.86, 0.60)
+				var sw := lerpf(-2.1, 0.35, e)
+				var rr: float = f["r"] * (1.18 + 0.12 * e)
+				var t := Fx.light("arc")
+				if t == null:
+					continue
+				for q in 2:
+					var r2 := rr * (1.0 if q == 0 else 0.93)
+					g.draw_set_transform(f["p"], (a - PI - sw) if left else (a + sw), Vector2(-1.0 if left else 1.0, 0.86))
+					g.draw_texture_rect(t, Rect2(-r2, -r2, r2 * 2.0, r2 * 2.0), false, Color(c, al * 0.95) if q == 0 else Color(1, 1, 1, al * 0.80))
+				g.draw_set_transform(Vector2.ZERO)
+			"wave":
+				var a: float = f["a"]
+				var e := 1.0 - pow(1.0 - k, 2.0)
+				var al := 1.0 - maxf(0.0, (k - 0.6) / 0.4)
+				var at: Vector2 = (f["p"] as Vector2) + Vector2.from_angle(a) * f["len"] * e
+				var look: String = f["look"]
+				var c := Color(1.0, 0.33, 0.20) if look == "slash_red" else Color(0.40, 0.75, 1.0) if look == "slash_blue" else Color(1.0, 0.86, 0.60)
+				var t := Fx.light("arc")
+				if t != null:
+					for q in 3:
+						var rr: float = f["sz"] * (0.62 - q * 0.05)
+						g.draw_set_transform(at - Vector2.from_angle(a) * (rr * 0.55 + q * 7.0), a + 0.26, Vector2.ONE)
+						g.draw_texture_rect(t, Rect2(-rr, -rr, rr * 2.0, rr * 2.0), false, Color(1, 1, 1, al) if q == 0 else Color(c, al * (0.9 - q * 0.25)))
+					g.draw_set_transform(Vector2.ZERO)
+			"hit":
+				var c: Color = f["c"]
+				var sz: float = f["sz"]
+				Fx.lit(g, "soft", f["p"], sz * (0.9 + 0.5 * k), Color(c, 0.75 * (1.0 - k)))
+				Fx.lit(g, "flare", f["p"], sz * (0.7 + 0.6 * k), Color(1.0, 0.97, 0.88, 1.0 - k * k), f["a"])
+			"pop":
+				if f["look"] in ["spark", "crit_burst"]:
+					var c := Color(1.0, 0.55, 0.22) if f["look"] == "crit_burst" else Color(1.0, 0.92, 0.7)
+					Fx.lit(g, "soft", f["p"], f["sz"] * 1.0, Color(c, 0.6 * (1.0 - k)))
+					Fx.lit(g, "flare", f["p"], f["sz"] * (0.8 + 0.5 * k), Color(1.0, 0.95, 0.8, 1.0 - k), f["a"])
+			"spr":
+				Fx.lit(g, "soft", f["p"], f["sz"] * 0.62, Color(1.0, 0.95, 0.85, 0.35 * (1.0 - k)))
+			"pillar":
+				var to: Node2D = f["to"]
+				var t := Fx.light("beam")
+				if is_instance_valid(to) and t != null:
+					var pw := 58.0 * (1.0 - k * 0.55)
+					g.draw_texture_rect(t, Rect2(to.position + Vector2(-pw / 2.0, -176), Vector2(pw, 192)), false, Color(1.0, 0.84, 0.48, 1.0 - k))
+			"mc":
+				var to: Node2D = f["to"]
+				if is_instance_valid(to):
+					# the light gathers at the raised hand
+					var al := sin(minf(1.0, k) * PI)
+					Fx.lit(g, "soft", to.position + Vector2(0, -34), 24.0 * al, Color(f["c"], 0.8 * al))
+
+
+func _draw() -> void:
+	var vr := _view()
+	var sm := Fx.light("smoke")
+	for f in _parts:
+		if f["k"] == "p" or not vr.has_point(f["p"]):
+			continue
+		var a: float = 1.0 - f["t"] / f["life"]
+		var c: Color = f["c"]
+		var rr: float = f["r"] * (2.6 - a * 1.1)
+		if sm != null:
+			var q := int(absf(f["r"]) * 97.0) % 4
+			draw_texture_rect_region(sm, Rect2((f["p"] as Vector2) - Vector2(rr, rr), Vector2(rr, rr) * 2.0), Rect2(q * 128, 0, 128, 128), Color(c, c.a * a * 0.75))
+	for f in _shapes:
+		var k: float = f["t"] / f["life"]
+		match f["k"]:
+			"coin":
+				var to: Node2D = f["to"]
+				if is_instance_valid(to):
+					var e := k * k
+					var p: Vector2 = (f["p"] as Vector2).lerp(to.position + Vector2(0, -10), e) + Vector2(0, -sin(k * PI) * 18.0)
+					var t := SpriteArt.tex("i/coin")
+					var sq := absf(cos(f["t"] * 16.0)) * 0.8 + 0.2       # it turns as it flies
+					draw_set_transform(p, 0.0, Vector2(sq, 1.0))
+					draw_texture_rect(t, Rect2(-6, -6, 12, 12), false)
 					draw_set_transform(Vector2.ZERO)
+			"pop":
+				if f["look"] == "ground_crack" or f["look"] == "spark":
+					continue
+				var e := 1.0 - pow(1.0 - minf(1.0, k / 0.4), 3.0)
+				var al := 1.0 - maxf(0.0, (k - 0.35) / 0.65)
+				_look(f["look"], f["p"], f["sz"] * (0.6 + 0.5 * e), f["a"], Color(1, 1, 1, al))
 			"toss":
 				var p: Vector2 = (f["p"] as Vector2).lerp(f["to"], k) + Vector2(0, -sin(k * PI) * 10.0)
 				_look(f["look"], p, 22.0, f["t"] * 25.0, Color.WHITE)
@@ -363,24 +481,13 @@ func _draw() -> void:
 					var tt: float = f["t"]
 					var v: Vector2 = f["v"]
 					_look(f["look"], p + v * tt + Vector2(0, 300.0 * tt * tt), 20.0, tt * 18.0, Color(1, 1, 1, al))
-			"fly":
-				var po: Dictionary = f["pose"]
-				var t: Texture2D = po["tex"]
-				var tt: float = f["t"]
-				var p: Vector2 = f["p"] + f["v"] * tt + Vector2(0, 500.0 * tt * tt)
-				var w: float = po["w"] * (1.0 - k * 0.3)
-				var h: float = po["h"] * (1.0 - k * 0.3)
-				draw_set_transform(p + Vector2(0, po["gy"] - h / 2.0), f["spin"] * tt, Vector2(po["flip"], 1.0))
-				draw_texture_rect(t, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1.8, 1.8, 1.8, 1.0 - k))
-				draw_set_transform(Vector2.ZERO)
-	var font := ThemeDB.fallback_font
 	for f in _items:
-		var a := 1.0 - maxf(0.0, (f["t"] - LIFE * 0.6) / (LIFE * 0.4))
+		var tt: float = f["t"]
+		var a := 1.0 - maxf(0.0, (tt - LIFE * 0.6) / (LIFE * 0.4))
 		var s: String = f["s"]
-		# damage numbers stay small and pop: big for a blink, then settle and fade; words a little bigger
-		var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - f["t"] / 0.1)
-		var fs := roundi((10 if s.is_valid_int() else 12) * pop)
-		var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var p: Vector2 = f["p"] - Vector2(w / 2.0, 0)
-		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6 * a))
-		draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(f["c"], a))
+		# numbers pop: big for a blink, then settle and fade
+		var pop := 1.0 + (0.9 if f["crit"] else 0.55) * maxf(0.0, 1.0 - tt / 0.12)
+		var fs := 19 if f["crit"] else 12
+		draw_set_transform(f["p"], 0.0, Vector2(pop, pop))
+		UiKit.text(self, Vector2.ZERO, s, fs, Color(f["c"], a), 0.5, 5 if f["crit"] else 4, -1.0, true)
+	draw_set_transform(Vector2.ZERO)

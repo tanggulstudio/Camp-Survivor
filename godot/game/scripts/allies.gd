@@ -54,6 +54,8 @@ func step(dt: float) -> void:
 		var a := list[k]
 		a["life"] -= dt
 		a["cd"] -= dt
+		if a.get("stk") is Strike:
+			(a["stk"] as Strike).step(dt)
 		if a["kind"] == "fairy":
 			var ang := now / 600.0 + k * 3.1
 			var tp := p.position + Vector2(cos(ang) * 28.0, -14.0 + sin(ang) * 14.0)
@@ -71,6 +73,7 @@ func step(dt: float) -> void:
 			var es: Array = game.live_enemies().filter(func(e): return e.position.distance_to(a["p"]) < 1.5 * T + e.r)
 			if not es.is_empty():
 				a["cd"] = 1.2
+				_hit_pose(a, "slam", es[0].position)
 				for e in es:
 					e.hit(p.attack_power() * 1.2 * sm)
 					e.stun = maxf(e.stun, 0.5)
@@ -91,7 +94,7 @@ func step(dt: float) -> void:
 					a["cd"] = 0.85 if a.get("fam", false) else 0.7
 					var mul := 0.35 if a.get("fam", false) else 0.55
 					tg.hit(p.attack_power() * mul * sm)
-					a["face"] = (tg.position - a["p"]).angle()
+					_hit_pose(a, "melee", tg.position)
 				continue
 			tp = tg.position
 			sp = 170.0
@@ -110,58 +113,67 @@ func step(dt: float) -> void:
 	queue_redraw()
 
 
+func _hit_pose(a: Dictionary, st: String, at: Vector2) -> void:
+	a["face"] = (at - (a["p"] as Vector2)).angle()
+	var k := Strike.new()
+	k.start(st, 0.6)
+	k.el = Strike.W * k.sc * 0.5      # the bite is already landing: come in half-way through the wind-up
+	a["stk"] = k
+
+
+## What each summon looks like: [picture, height, colour]
+const LOOK := {
+	"gob": ["en/goblin", 34.0, Color(0.92, 1.08, 0.85)], "gobking": ["en/chief", 60.0, Color(1.1, 1.05, 0.8)],
+	"merc": ["mate/war_1", 46.0, Color.WHITE], "wolf": ["en/wolf", 36.0, Color(1.05, 1.02, 0.95)],
+	"shade": ["cls/shadow_2", 50.0, Color(0.62, 0.48, 0.95, 0.82)], "golem": ["en/golem", 62.0, Color(1.1, 1.0, 0.85)],
+	"spirit": ["en/snowwolf", 38.0, Color(0.55, 1.25, 1.2, 0.85)], "fam": ["en/snowwolf", 38.0, Color(1.0, 0.72, 1.4, 0.88)],
+	"fairy": ["en/wisp", 22.0, Color(1.5, 1.05, 1.35, 0.92)],
+}
+var _ids := 0
+
+
+func _look(a: Dictionary) -> String:
+	if a["kind"] == "fairy":
+		return "fairy"
+	var dk: String = a["dk"]
+	if a["kind"] == "golem" and dk != "gobking":
+		return "golem"
+	if LOOK.has(dk):
+		return dk
+	return "fam" if a.get("fam", false) else "spirit"
+
+
 func _draw() -> void:
-	var now := Time.get_ticks_msec()
+	var st: Stage = game.stage
+	var dt := get_process_delta_time()
+	st.begin("allies")
 	for a in list:
-		var at: Vector2 = a["p"] + Vector2(0, sin(now / 150.0 + a["p"].x) * 0.8)
-		var f := -1.0 if cos(a["face"]) < 0.0 else 1.0
-		if a["kind"] == "fairy":
-			draw_circle(at, 5.0, Color("#ffe8f8"))
-			draw_circle(at + Vector2(-5, -2), 3.0, Color(1, 1, 1, 0.5))
-			draw_circle(at + Vector2(5, -2), 3.0, Color(1, 1, 1, 0.5))
+		if not a.has("id"):
+			_ids += 1
+			a["id"] = _ids
+			a["mo"] = Motion.new()
+		var k := _look(a)
+		var lk: Array = LOOK[k]
+		var p := st.put("allies", a["id"], lk[0])
+		if p == null:
 			continue
-		var dk: String = a["dk"]
-		if a["kind"] == "golem" and dk != "gobking":
-			_e(at, Vector2(0, 12), 12, 4, Color(0, 0, 0, 0.3), f)
-			_e(at, Vector2(0, 0), 12, 13, Color("#8a7a60"), f)
-			_e(at, Vector2(0, -12), 8, 7, Color("#a89070"), f)
-			_e(at, Vector2(3, -13), 1.5, 1.5, Color("#ffd27a"), f)
-			continue
-		_e(at, Vector2(0, 9), 7, 2.5, Color(0, 0, 0, 0.3), f)
-		match dk:
-			"gob", "gobking":
-				var s := 1.9 if dk == "gobking" else 1.0
-				_e(at, Vector2(0, 2) * s, 5 * s, 6 * s, Color("#5a8a3a"), f)
-				_e(at, Vector2(0, -6) * s, 5.5 * s, 5 * s, Color("#7aaa4a"), f)
-				_e(at, Vector2(-2, -6) * s, 1 * s, 1.2 * s, Color("#ffff33"), f)
-				_e(at, Vector2(2, -6) * s, 1 * s, 1.2 * s, Color("#ffff33"), f)
-				if dk == "gobking":
-					draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -10) * s, at + Vector2(-5, -15) * s, at + Vector2(-2, -12) * s,
-						at + Vector2(0, -16) * s, at + Vector2(2, -12) * s, at + Vector2(5, -15) * s, at + Vector2(5, -10) * s]), Color("#ffd23a"))
-			"merc":
-				_e(at, Vector2(0, 2), 5, 6, Color("#5a6a7a"), f)
-				_e(at, Vector2(0, -6), 4.5, 4.5, Color("#f0c8a0"), f)
-				_e(at, Vector2(0, -8.5), 5, 3, Color("#8a9aa8"), f)
-				draw_line(at + Vector2(4.8 * f, -6), at + Vector2(4.8 * f, 6), Color("#c8ccd4"), 1.6)
-			"wolf":
-				_e(at, Vector2(-1, 1), 8, 4.5, Color("#8a8a92"), f)
-				_e(at, Vector2(7, -3), 4, 3.5, Color("#9a9aa4"), f)
-				_e(at, Vector2(8, -4), 0.8, 0.8, Color("#ffd23a"), f)
-			"shade":
-				var al := 0.6 + 0.2 * sin(now / 200.0)
-				_e(at, Vector2.ZERO, 6, 9, Color(Color("#2a1a3a"), al), f)
-				_e(at, Vector2(0, -9), 4.5, 4.5, Color(Color("#3a2a5a"), al), f)
-				_e(at, Vector2(-1.6, -9), 1, 1, Color("#c8a0ff"), f)
-				_e(at, Vector2(1.6, -9), 1, 1, Color("#c8a0ff"), f)
-			_:
-				# spirit wolf / familiar
-				var c := Color("#c9a6ff") if a.get("fam", false) else Color("#7fe8e0")
-				_e(at, Vector2(-1, 1), 8, 4.5, Color(c, 0.85), f)
-				_e(at, Vector2(7, -3), 4, 3.5, Color(c, 0.95), f)
-				_e(at, Vector2(8, -4), 0.8, 0.8, Color("#1a4a4a"), f)
-
-
-func _e(at: Vector2, o: Vector2, rx: float, ry: float, c: Color, f: float) -> void:
-	draw_set_transform(at + Vector2(o.x * f, o.y), 0.0, Vector2(rx, ry))
-	draw_circle(Vector2.ZERO, 1.0, c)
-	draw_set_transform(Vector2.ZERO)
+		var mo: Motion = a["mo"]
+		var stk = a.get("stk")
+		mo.step(a["p"], dt, -1.0 if cos(a["face"]) < 0.0 else 1.0, 150.0)
+		p.pos = (a["p"] as Vector2) + Vector2(0, 10)
+		p.size = float(lk[1]) / p.rig.h
+		mo.apply(p, stk as Strike, a["face"])
+		if k == "fairy":
+			p.walk = 0.0
+			p.lift.y -= 6.0 + sin(mo.t * 3.0) * 2.0
+		elif k == "shade":
+			p.walk = 0.0
+			p.lift.y -= 3.0 + sin(mo.t * 2.4) * 1.5
+		# summons with little time left fade away
+		var al := clampf(float(a["life"]) / 0.8, 0.0, 1.0) if float(a["life"]) < 1e6 else 1.0
+		p.tint = Color(lk[2], (lk[2] as Color).a * al)
+		p.gone = (1.0 - al) * 0.8
+		if k in ["spirit", "fam", "shade", "fairy"]:
+			p.glow = Color(0.5, 1.0, 1.0, 0.9) if k == "spirit" else Color(0.85, 0.6, 1.0, 0.9)
+		st.pose(p)
+	st.end("allies")

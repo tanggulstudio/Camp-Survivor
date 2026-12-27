@@ -35,8 +35,6 @@ const ICON_GAP := 6.0
 const TOP := 44.0          # their row's top (under the resources)
 const SMALL := ["shop", "class", "bag"]
 const INK := Color("#f0eedf")
-const PANEL := Color(14 / 255.0, 22 / 255.0, 16 / 255.0, 0.78)
-const EDGE := Color(1.0, 210 / 255.0, 122 / 255.0, 0.45)
 
 var _ptrs := {}            # touch index -> {p0, moved, btn}
 var _joy_id := -1
@@ -48,7 +46,10 @@ var locked: Callable       # slot -> true while the skill is not learned yet
 var blocked: Callable      # true while a menu (pick screen, class panel, big map) takes the touches
 var bombs: Callable        # how many bombs are left (the bomb button shows when > 0)
 var small_on: Callable     # true while the small buttons are offered (a class is chosen)
-var cls_tex: Callable      # the hero's class picture for the Class icon
+var face_tex: Callable     # the hero's round portrait for the Class icon
+var skill_of: Callable     # slot -> skill id (its picture)
+var _was := [false, false, false, false]
+var _ready_at := [-9999, -9999, -9999, -9999]
 
 
 func _process(_dt: float) -> void:
@@ -65,6 +66,7 @@ func _process(_dt: float) -> void:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	visible = Controls.touch_mode
 	Controls.touch_mode_changed.connect(func(on): visible = on; queue_redraw())
 	# under a CanvasLayer anchors have no parent rect to follow, so size to the screen by hand
@@ -229,58 +231,46 @@ func _reset() -> void:
 
 # ---------- drawing ----------
 
-func _round_btn(c: Vector2, r: float, on: bool, edge: Color, label: String, fs: int, cdf: float, secs: float) -> void:
-	var font := get_theme_default_font()
-	draw_circle(c, r, PANEL.lightened(0.25) if on else PANEL)
-	# cooldown: the button darkens from the top round, the seconds in the middle
-	if cdf > 0.01:
-		var pts := PackedVector2Array([c])
-		for k in 25:
-			pts.append(c + Vector2.from_angle(-PI / 2.0 + TAU * cdf * k / 24.0) * (r - 1.0))
-		draw_colored_polygon(pts, Color(0, 0, 0, 0.6))
-	draw_arc(c, r, 0.0, TAU, 40, Color(edge, 0.95) if on else edge, 2.0 if r > 30.0 else 1.5, true)
-	if cdf > 0.01 and secs > 0.0:
-		var t := "%d" % ceili(secs) if secs >= 1.0 else "%.1f" % secs
-		var ts := font.get_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		draw_string_outline(font, c + Vector2(-ts.x / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
-		draw_string(font, c + Vector2(-ts.x / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#ffe6a0"))
-	else:
-		var ls := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		draw_string(font, c + Vector2(-ls.x / 2.0, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, 0.9))
+func _round_btn(c: Vector2, r: float, on: bool, tex: Texture2D, cdf: float, secs: float) -> void:
+	var k := 0.94 if on else 1.0
+	if on:
+		draw_circle(c, r + 5.0, Color(1.0, 0.82, 0.45, 0.35))
+	UiKit.medal(self, c, r * k, tex, cdf, secs)
 
 
 func _draw() -> void:
-	var font := get_theme_default_font()
 	for i in KEYS.size():
 		if not shown(i):
 			continue
 		var cdf: float = cooldown.call(i) if cooldown.is_valid() else 0.0
 		var secs: float = cd_left.call(i) if cd_left.is_valid() else 0.0
-		_round_btn(button_center(i), button_r(i), _held.has(i), EDGE, KEYS[i], 22 if i == 0 else 17, cdf, secs)
+		var c := button_center(i)
+		var was: bool = _was[i]
+		if was and cdf <= 0.0:
+			_ready_at[i] = Time.get_ticks_msec()
+		_was[i] = cdf > 0.0
+		var pop := maxf(0.0, 1.0 - (Time.get_ticks_msec() - int(_ready_at[i])) / 350.0)
+		if pop > 0.0:
+			draw_circle(c, button_r(i) * (1.1 + 0.4 * (1.0 - pop)), Color(1.0, 0.86, 0.5, 0.55 * pop))
+		_round_btn(c, button_r(i) * (1.0 + 0.1 * pop), _held.has(i), UiKit.skill(skill_of.call(i)) if skill_of.is_valid() else null, cdf, secs)
 	if has_bomb():
-		_round_btn(bomb_center(), SBTN / 2.0, _held.has(4), Color("#ff9a5a"), "X %d" % int(bombs.call()), 14, 0.0, 0.0)
+		_round_btn(bomb_center(), SBTN / 2.0, _held.has(4), UiKit.tex("ic/bomb"), 0.0, 0.0)
+		UiKit.text(self, bomb_center() + Vector2(SBTN / 2.0 - 2.0, -SBTN / 2.0 + 12.0), "%d" % int(bombs.call()), 15, UiKit.GOLD, 1.0, 5)
 	if has_small():
-		var tex := [SpriteArt.tex("b/store"), cls_tex.call() if cls_tex.is_valid() else null, SpriteArt.tex("i/chest")]
-		var names := [Data.L3("상점", "Shop", "商店"), Data.L3("직업", "Class", "职业"), Data.L3("가방", "Bag", "背包")]
+		var tex := [UiKit.tex("ic/shop"), face_tex.call() if face_tex.is_valid() else UiKit.tex("ic/cls"), UiKit.tex("ic/bag")]
 		for k in SMALL.size():
 			var r := small_rect(k)
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = PANEL.lightened(0.25) if _held.has(5 + k) else PANEL
-			sb.border_color = EDGE
-			sb.set_border_width_all(1)
-			sb.set_corner_radius_all(8)
-			draw_style_box(sb, r)
-			var t: Texture2D = tex[k]
-			if t != null:
-				var a := r.grow(-5.0)
-				var sc := minf(a.size.x / t.get_width(), a.size.y / t.get_height())
-				var sz := Vector2(t.get_width(), t.get_height()) * sc
-				draw_texture_rect(t, Rect2(a.get_center() - sz / 2.0, sz), false)
-			else:
-				var ts := font.get_string_size(names[k], HORIZONTAL_ALIGNMENT_CENTER, -1, 12)
-				draw_string(font, r.get_center() + Vector2(-ts.x / 2.0, 4.0), names[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+			_round_btn(r.get_center(), ICON / 2.0, _held.has(5 + k), tex[k], 0.0, 0.0)
 	# the joystick only while a finger steers
 	if _joy_id >= 0:
-		draw_circle(_joy_base, JOY_R, Color(0, 0, 0, 0.22))
-		draw_arc(_joy_base, JOY_R, 0.0, TAU, 48, Color(INK, 0.65), 2.5, true)
-		draw_circle(_joy_base + Controls.touch_vec * JOY_R, KNOB_R, Color(INK, 0.75))
+		draw_circle(_joy_base, JOY_R, Color(0.03, 0.02, 0.01, 0.30))
+		draw_arc(_joy_base, JOY_R, 0.0, TAU, 48, Color(0.03, 0.02, 0.01, 0.6), 5.0, true)
+		draw_arc(_joy_base, JOY_R, 0.0, TAU, 48, Color(UiKit.BRASS, 0.9), 2.5, true)
+		var v := Controls.touch_vec
+		if v.length() > 0.2:
+			draw_arc(_joy_base, JOY_R, v.angle() - 0.45, v.angle() + 0.45, 16, Color("#ffe0a0"), 5.0, true)
+		var k := _joy_base + v * JOY_R
+		draw_circle(k + Vector2(0, 2), KNOB_R + 1.0, Color(0, 0, 0, 0.4))
+		draw_circle(k, KNOB_R, Color("#8a6434"))
+		draw_circle(k + Vector2(-1, -2), KNOB_R - 3.5, Color("#c79a5a"))
+		draw_circle(k + Vector2(-3, -5), KNOB_R * 0.42, Color(1, 0.95, 0.8, 0.45))

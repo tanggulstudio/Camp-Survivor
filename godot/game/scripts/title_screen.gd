@@ -21,7 +21,8 @@ const SITE := "https://tanggulstudio.github.io/Camp-Survivor/"
 var game: Node
 var backdrop: TitleBackdrop
 var _panel: Control              # the logo, the buttons and the small lines (scaled down together on small screens)
-var _h1: Label                   # logo: CAMP SURVIVOR
+var _logo: TextureRect           # the painted logo (assets/ui/logo_<lang>.png)
+var _h1: Label                   # logo words, when the picture is missing
 var _pg: Label                   # logo: DEFENSE / 디펜스
 var _p: Label                    # one line under the logo
 var _hooks: Label                # best record
@@ -36,11 +37,16 @@ var _first_open := true
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop = TitleBackdrop.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	_panel = Control.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
+	_logo = TextureRect.new()
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_logo)
 	_h1 = _lbl(72, GOLD)
 	_h1.add_theme_constant_override("outline_size", 14)
 	_h1.add_theme_color_override("font_outline_color", Color(0.18, 0.06, 0.02, 0.9))
@@ -117,41 +123,30 @@ func _lbl(px: int, c: Color) -> Label:
 
 
 func _sb(bg: Color, border: Color, w: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(w)
-	s.set_corner_radius_all(10)
-	s.content_margin_left = 12
-	s.content_margin_right = 12
-	return s
+	return UiKit.box(bg, border, 14, 14.0, w)
 
 
 func _big(pri: bool) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", 17)
-	b.custom_minimum_size = Vector2(0, 44)
-	var base := Color("#d98a3a") if pri else Color(0.1, 0.13, 0.11, 0.88)
-	b.add_theme_stylebox_override("normal", _sb(base, Color(GOLD, 0.4), 1))
-	for k in ["hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(k, _sb(base.lightened(0.12), GOLD, 2))
-	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(k, Color("#24160a") if pri else INK)
+	b.add_theme_font_override("font", UiKit.head())
+	b.add_theme_font_size_override("font_size", 21 if pri else 17)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.add_theme_constant_override("icon_max_width", 34)
+	b.add_theme_constant_override("h_separation", 10)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(0, 46)
+	UiKit.style_button(b, pri, 12, 14.0, 5.0)
 	return b
 
 
 func _small() -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_font_size_override("font_size", 13)
 	b.custom_minimum_size = Vector2(0, 34)
-	var base := Color(0.08, 0.1, 0.09, 0.8)
-	b.add_theme_stylebox_override("normal", _sb(base, Color(GOLD, 0.25), 1))
-	for k in ["hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(k, _sb(base.lightened(0.15), GOLD, 2))
-	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(k, DIM if k == "font_color" else INK)
+	UiKit.style_button(b, false, 9, 12.0, 4.0)
+	b.add_theme_color_override("font_color", UiKit.DIM)
 	return b
 
 
@@ -177,7 +172,7 @@ func open() -> void:
 		(_btn["cont"] if (_btn["cont"] as Button).visible else _btn["new"]).grab_focus.call_deferred()
 
 
-## "v0.8.0 · build 12 · abc1234": the build number goes up with every web export (tools/export_web.py writes
+## "v0.9.0 · build 12 · abc1234": the build number goes up with every web export (tools/export_web.py writes
 ## data/build.json), so a player can tell at a glance whether the page is the newest one.
 static func version_text() -> String:
 	var t := "v" + str(ProjectSettings.get_setting("application/config/version", ""))
@@ -209,6 +204,11 @@ func _focused() -> bool:
 
 
 func refresh() -> void:
+	_logo.texture = UiKit.tex("logo_" + Data.lang)
+	_h1.visible = _logo.texture == null
+	_pg.visible = _h1.visible
+	for it in [["new", "night"], ["cont", "sun"], ["daily", "star"], ["altar", "altar"], ["codex", "book"], ["set", "gear"]]:
+		(_btn[it[0]] as Button).icon = UiKit.tex("ic/" + it[1])
 	_h1.text = Data.L3("캠프 서바이버", "CAMP SURVIVOR", "营地幸存者")
 	_pg.text = Data.L3("디 펜 스", "D E F E N S E", "防 御")
 	_p.text = Data.L3("화톳불을 지키며 100라운드를 버티세요", "Guard the campfire through 100 rounds", "守护篝火，坚持100回合")
@@ -368,13 +368,13 @@ func _fit() -> void:
 		var cx := maxf(16.0, W * 0.06)
 		_col.position = Vector2(cx, cy)
 		_row.position = Vector2(cx, cy + colh + 10.0)
-		backdrop.fire_at = Vector2(0.58, clampf((top * k + s.y) / 2.0 / s.y + 0.12, 0.55, 0.82))
+		backdrop.fire_at = Vector2(0.60, 0.72)
 	else:
 		var bw := minf(cw + 40.0, W - 24.0)
 		_col.size.x = bw
 		_row.size.x = bw
 		var y0 := maxf(0.0, (H - need) / 2.0)
-		for l in [_h1, _pg, _p, _hooks]:
+		for l in [_logo, _h1, _pg, _p, _hooks]:
 			l.position.y += y0
 		_col.position = Vector2((W - bw) / 2.0, y0 + logo_h + fire_h)
 		_row.position = Vector2((W - bw) / 2.0, y0 + logo_h + fire_h + colh + 10.0)
@@ -384,11 +384,18 @@ func _fit() -> void:
 ## The logo lines across the width W; returns their height.
 func _lay_logo(W: float) -> float:
 	var y := 14.0
+	if _logo.texture != null:
+		var ls := _logo.texture.get_size()
+		var w := minf(W * 0.94, 660.0 if W >= 640.0 else 470.0)
+		_logo.size = Vector2(w, w * ls.y / ls.x)
+		_logo.position = Vector2((W - w) / 2.0, 6.0)
+		y = _logo.size.y - 4.0
 	for l in [_h1, _pg, _p, _hooks]:
+		if not l.visible:
+			continue
 		l.position = Vector2(0, y)
 		l.size = Vector2(W, 0)
 		l.reset_size()
 		l.size.x = W
-		if l.visible:
-			y += l.get_combined_minimum_size().y + (-14.0 if l == _h1 else 2.0)
+		y += l.get_combined_minimum_size().y + (-14.0 if l == _h1 else 2.0)
 	return y

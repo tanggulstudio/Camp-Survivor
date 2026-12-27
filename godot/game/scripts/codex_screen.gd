@@ -10,8 +10,8 @@ extends Control
 
 signal closed
 
-const INK := Color("#f0eedf")
-const DIM := Color("#aab59d")
+const INK := Color("#f6eedc")
+const DIM := Color("#b9ad94")
 const GOLD := Color("#ffd27a")
 
 var game: Node
@@ -39,12 +39,12 @@ var _focus_after := ""
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.05, 0.04, 0.9)
+	bg.color = Color(0.056, 0.042, 0.031, 0.9)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_panel = Panel.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.11, 0.09, 0.98)
+	sb.bg_color = Color(0.123, 0.091, 0.068, 0.98)
 	sb.border_color = Color(GOLD, 0.35)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(14)
@@ -143,19 +143,7 @@ func _btn(t: String, px := 15, pri := false) -> Button:
 	b.text = t
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", px)
-	var base := Color("#d98a3a") if pri else Color(0.16, 0.22, 0.17)
-	var sb := _box(base, Color(GOLD, 0.4), 1, 9)
-	var hv := _box(base.lightened(0.12), GOLD, 2, 9)
-	var dis := _box(Color(0.14, 0.16, 0.14), Color(0.3, 0.32, 0.3), 1, 9)
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", hv)
-	b.add_theme_stylebox_override("pressed", hv)
-	b.add_theme_stylebox_override("focus", hv)
-	b.add_theme_stylebox_override("disabled", dis)
-	b.add_theme_color_override("font_color", Color("#24160a") if pri else INK)
-	b.add_theme_color_override("font_hover_color", Color("#24160a") if pri else INK)
-	b.add_theme_color_override("font_focus_color", Color("#24160a") if pri else INK)
-	b.add_theme_color_override("font_disabled_color", Color(0.55, 0.57, 0.55))
+	UiKit.style_button(b, pri, 10, 12.0, 6.0)
 	b.custom_minimum_size = Vector2(0, 42)
 	return b
 
@@ -166,7 +154,7 @@ func _card(a: Dictionary, btn := false, sel := false) -> Control:
 	var col: Color = Meta.RCOL[r]
 	var own := Meta.ok(a)
 	var c: Control
-	var bg := Color(0.11, 0.14, 0.12, 0.96) if not sel else Color(0.3, 0.24, 0.12, 0.98)
+	var bg := Color(0.157, 0.116, 0.087, 0.96) if not sel else Color(0.3, 0.24, 0.12, 0.98)
 	if btn:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_ALL
@@ -358,7 +346,7 @@ func _render_relics() -> void:
 		var seen: bool = Meta.rel.has(id)
 		var p := PanelContainer.new()
 		var col := Color(Relics.R[id]["col"])
-		p.add_theme_stylebox_override("panel", _box(Color(0.11, 0.14, 0.12, 0.96), col if seen else Color(INK, 0.2), 2))
+		p.add_theme_stylebox_override("panel", _box(Color(0.157, 0.116, 0.087, 0.96), col if seen else Color(INK, 0.2), 2))
 		p.custom_minimum_size = Vector2(170, 132)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 3)
@@ -390,7 +378,7 @@ func _render_mon() -> void:
 				continue
 			var seen: bool = Meta.mon.has(k)
 			var p := PanelContainer.new()
-			p.add_theme_stylebox_override("panel", _box(Color(0.11, 0.14, 0.12, 0.96), Color(GOLD, 0.5) if seen else Color(INK, 0.15), 2))
+			p.add_theme_stylebox_override("panel", _box(Color(0.157, 0.116, 0.087, 0.96), Color(GOLD, 0.5) if seen else Color(INK, 0.15), 2))
 			p.custom_minimum_size = Vector2(170, 150)
 			var v := VBoxContainer.new()
 			v.add_theme_constant_override("separation", 3)
@@ -450,7 +438,7 @@ func _render_hist() -> void:
 		if h.get("daily", false):
 			line += Data.L3(" · 오늘의 도전", " · Today's Challenge", " · 今日挑战")
 		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", _box(Color(0.1, 0.14, 0.11), Color(GOLD if h.get("w", false) else DIM, 0.4), 1, 8))
+		box.add_theme_stylebox_override("panel", _box(Color(0.157, 0.116, 0.087), Color(GOLD if h.get("w", false) else DIM, 0.4), 1, 8))
 		var v := VBoxContainer.new()
 		v.add_child(_lbl(line, 14, INK, HORIZONTAL_ALIGNMENT_LEFT))
 		v.add_child(_lbl(sub, 12, DIM, HORIZONTAL_ALIGNMENT_LEFT))

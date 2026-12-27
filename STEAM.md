@@ -175,3 +175,6 @@ ACH_D50 눈꽃빛 오라, ACH_D100 태양빛 오라, ACH_LORDALL 은빛 이름�
 - Godot판 공격 효과 16개(`godot/game/assets/fx/attack/`: 베기 궤적·던지는 무기·투사체·타격 불꽃): Google Gemini 이미지 생성으로 만들고, 흰 배경을 지우고 잘라 넣음 (2026-12-04).
 - Godot판 게임패드 버튼 그림 16개(`godot/game/assets/ui/pad/`: A·B·X·Y·LB·RB·LT·RT·스틱·D-패드·View·Menu): 직접 만든 스크립트 `godot/game/tools/make_pad_glyphs.py`(Pillow로 도형과 글자를 그림)로 만듦, 외부 그림 없음 (2026-12-04).
 - Godot판 지역 그림 15장(`godot/game/assets/region/<지역>/ground·tree·rock.png`, 숲·늪·협곡·화산·설원·심연): Google Gemini 이미지 생성으로 만들고, 바닥은 가장자리를 잘라 이음새 없는 타일로 다듬고, 나무·돌은 흰 배경을 지워 넣음 (2026-12-04).
+- Godot판 그림 키우기(직업·몬스터·동료 9장·마을 건물·화톳불·떠돌이 상인·지역 나무와 돌): 위의 원본 그림을 Real-ESRGAN(`realesrgan-x4plus-anime`, BSD-3)으로 크게 키우고 다듬음. 움직이도록 몸통·무기 팔·다른 팔로 나누고 빈 곳을 메운 그림이 `godot/game/assets/rig/`·`data/rigs.bin` (2026-12-27, `godot/game/tools/art/`).
+- Godot판 바닥 무늬(`assets/ground/`), 풀·꽃·돌멩이(`assets/region/<지역>/f1–f4.png`), 스킬·메뉴 아이콘(`assets/ui/skill/`·`assets/ui/ic/`), 얼굴 그림(`assets/ui/face/`, 직업 그림에서 자름), 제목 로고(`assets/ui/logo_*.png`), 빛 효과(`assets/fx/light/`): 직접 만든 Python 스크립트(`godot/game/tools/art/`)로 그림, 외부 그림 없음. 로고 글꼴은 Black Han Sans·Lilita One·ZCOOL QingKe HuangYou(SIL OFL) (2026-12-27).
+- Godot판 배경음악 6곡(`godot/game/assets/music/`): Claude가 쓴 코드(`godot/game/tools/music/compose.py`)로 작곡, 악기 소리는 MS Basic 사운드폰트(MuseScore, MIT — `tools/music/LICENSE_MS_Basic.txt`). AI 음악 생성 도구는 쓰지 않음 (2026-12-27).

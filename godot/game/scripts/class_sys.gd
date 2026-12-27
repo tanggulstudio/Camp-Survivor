@@ -49,6 +49,7 @@ var tier := 1
 var wt := 0                   # index in the weapon line
 var wid := ""                 # current class weapon id
 var enh := {}                 # weapon id -> upgrade level
+var crit_now := false         # this very blow is a crit (big gold number)
 var sure_crit := false        # assassin shroud: the next hit crits
 var bf := {}                  # buff -> seconds left
 var form := {}                # {k, t} while transformed
@@ -325,10 +326,11 @@ func on_hit(e: Enemy, dm: float) -> void:
 	sure_crit = false
 	if (sure or cr > 0.0) and not e.dead and (sure or randf() * 100.0 < cr):
 		stt["crit"] += 1
+		crit_now = true
 		e.hit(dm)
+		crit_now = false
 		# a crit freezes the action for a blink (2–3 frames)
 		game.hit_stop(40)
-		game.fx.float_text(e.position + Vector2(0, -26), L("치명!", "CRIT!", "暴击！"), Color("#ff6a4a"))
 		# a bigger burst, a small shake and a heavier sound
 		game.fx.pop(e.position + Vector2(0, -12), "crit_burst", 50.0, 0.3, randf() * TAU)
 		game.fx.burst(e.position + Vector2(0, -10), Color("#ffc86a"), 8)

@@ -4,7 +4,7 @@ Web builds cannot use the player's system fonts, so Korean and Chinese text need
 This keeps only the characters the game actually uses (data/*.json, scripts, scenes) at weight 400.
 Re-run after adding new text:
 
-    python tools/subset_fonts.py <NotoSansKR[wght].ttf> <NotoSansSC[wght].ttf>
+    python tools/subset_fonts.py <NotoSansKR[wght].ttf> <NotoSansSC[wght].ttf> <BlackHanSans-Regular.ttf>
 
 Needs: pip install fonttools
 """
@@ -54,6 +54,9 @@ def main() -> None:
     # Chinese-only glyphs go in the fallback font
     cjk = {c for c in chars if 0x2E80 <= ord(c) <= 0x9FFF or 0xFF00 <= ord(c) <= 0xFFEF or 0x3000 <= ord(c) <= 0x303F}
     make(sc_src, "NotoSansSC-Game.ttf", cjk | {chr(c) for c in range(0x20, 0x7F)})
+    # the heading font (Black Han Sans, SIL OFL): Korean, Latin and digits; Chinese falls back to Noto
+    if len(sys.argv) > 3:
+        make(sys.argv[3], "BlackHanSans-Game.ttf", {c for c in chars if ord(c) < 0x2E80 or 0xAC00 <= ord(c) <= 0xD7A3})
 
 
 if __name__ == "__main__":

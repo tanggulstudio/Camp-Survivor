@@ -13,3 +13,7 @@ godot/game/android/
 *.apk
 *.aab
 *.idsig
+
+# Scratch space of the picture scripts
+godot/game/tools/art/work/
+__pycache__/

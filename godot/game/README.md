@@ -30,19 +30,27 @@
 - 함께하기 경고 맞추기: 정예 특성 아이콘·보호막 막대(스냅샷), 보스·영주의 공격 경고(원·부채꼴·돌진 줄·폭발 고리, `Net.tel`), 바닥 경고(독 웅덩이·저주 원·죽을 때 폭발·불 뿜기·돌진 조준, `Net.hazard`)가 친구 화면에도 같은 시간 동안 보임. 맞았는지는 호스트가 정하고, 친구도 피해와 느려짐을 받음. 시험: 호스트 `-- --host --class=warrior --net-warn-test`, 친구 `-- --join=127.0.0.1 --slot=A --class=priest --net-warn-test`
 - 직업 추가 패시브(P5~, 처음부터 열림): 암살자 회피 15%·처치 후 1초 은신(`Player.hide_t`, 적은 `unseen()`으로 무시)과 다음 공격 치명타 확정, 음유시인 음표 2번 튕김·연주(공격 범위 안의 나와 동료 초당 최대 체력 1% 회복). 시험: `-- --perks-test --class=assassin` / `--class=bard`
 - 3D 시험 장면(본 게임과 따로): `-- --3d-test`, 웹은 `godot-web/?3dtest`. `scenes/test3d/test3d.tscn`·`scripts/test3d/`·`shaders/toon.gdshader`·`outline.gdshader`. 숲 바닥, 나무·돌은 2D 그림을 세움(빌보드), 55° 직교 카메라, 툰 셰이딩+외곽선. 전사는 WASD 이동·가까운 고블린 자동 공격(휘두름 45% 지점에 피해, slash_white 효과), 고블린 5마리(맞기·쓰러지기, 쓰러지면 다시 나옴). `assets/3d_test/warrior.glb`·`goblin.glb`가 있으면 그 모델과 동작(이름에 idle·run·attack·hit·die가 든 것)을 쓰고, 없으면 임시 모형. Esc/B로 게임으로. 시험: `-- --3d-test --3d-auto --frames=300 --shot=out.png [--bench]`
+- 화면 그리기(2026-12-27 대격변):
+  - `scripts/stage.gd`(Stage): 땅 위에 서는 모든 것(영웅·동료·몬스터·나무·돌·건물·불)을 발 위치 순서로 그림. 낮에는 해 그림자, 밤에는 화톳불에서 뻗는 그림자와 가장자리 빛
+  - `scripts/puppet.gd` + `shaders/puppet.gdshader`: 그림 한 장을 몸통·무기 팔·다른 팔로 나눈 작은 그물. 다리·팔·머리·옷자락은 그래픽 카드가 움직임. 캐릭터마다 재질 하나(인스턴스 유니폼은 폰·브라우저에서 64~256개가 한계라 쓰지 않음)
+  - `scripts/motion.gd`(걷기·방향 바꾸기·맞기)와 `scripts/strike.gd`(공격 동작)가 관절 각도를 정함. 새 캐릭터는 `tools/art/README.md`
+  - `scripts/region.gd` `Land` + `shaders/ground.gdshader`: 땅 전체를 한 장으로(바닥·흙길·돌길·구름 그림자·빛나는 용암), 풀과 꽃
+  - `scripts/ui_kit.gd`(UiKit): 가죽+놋쇠 모양 판·버튼·막대·메달, 제목 글꼴
+  - 연출 사진: `--fixed-fps 60 -- --film=<폴더> --class=warrior --film-day=32 --film-night --film-foes=imp,magma,flame --film-mates [--film-screen=panel|pick|aug|shop|codex…]`
+  - 화면 없이 빨리 시험: `--fixed-fps 60 -- --nodraw …`(그림 저장 `--shotdir`와는 같이 못 씀)
 - 시험 키: F1 시험용 고블린 5마리
 - 설정 시험: `-- --class=warrior --opts-test` (F2 세 번·F11·Alt+Enter를 진짜 키로 누르고 창 제목·창 모드·저장 내용을 출력), `-- --class=warrior --wipe-test --shotdir=<폴더>` (내 데이터 삭제를 두 번 눌러 남은 파일 수를 출력), `-- --class=warrior --steam-test` (Steam 로그인 상태에서 클라우드·업적·로비 확인)
 - 내보내기 (`export_presets.cfg`):
   - Windows: `godot --headless --path godot/game --export-release "Windows" ../build/windows/CampSurvivorDefense.exe` → exe 하나(데이터 포함) + Steam DLL 2개. 아이콘·버전 정보는 exe 안에. `godot/build/`는 git에 넣지 않아요
-  - 웹: `python tools/export_web.py` — 빌드 번호(`data/build.json`)를 1 올리고 `--export-release "Web" ../../godot-web/index.html`(Steam 폴더 제외)로 내보낸 뒤, `index.js?v=빌드`와 index.pck·index.wasm 주소에 `?v=빌드`를 붙여요(새로고침만 해도 최신판). 타이틀 아래에 `v0.8.0 · build N · 커밋`이 보여요
+  - 웹: `python tools/export_web.py` — 빌드 번호(`data/build.json`)를 1 올리고 `--export-release "Web" ../../godot-web/index.html`(Steam 폴더 제외)로 내보낸 뒤, `index.js?v=빌드`와 index.pck·index.wasm 주소에 `?v=빌드`를 붙여요(새로고침만 해도 최신판). 타이틀 아래에 `v0.9.0 · build N · 커밋`이 보여요
   - 안드로이드: `--export-debug "Android" ../build/android/CampSurvivorDefense.apk` — 가로 고정(뒤집기 허용), 몰입 모드, arm64, 적응형 아이콘, 패키지 `com.campsurvivor.defense`(임시). JDK 17·Android SDK가 필요해요(아래 "안드로이드 준비")
   - 아이콘: `python tools/make_icon.py` (데스크톱판 `desktop/icon.png`에서 .png·.ico·적응형 아이콘을 만듦)
 - 폰 화면 시험: `-- --touch --ui-scale=1.3 --shot=<png>`를 `--resolution 1170x540`(긴 폰), `--resolution 1188x484 --fold=1088x906`(접힌 바깥 화면 → 펼침) 등으로
 - 안드로이드 준비: JDK 17은 `%LOCALAPPDATA%\Android\jdk\`, SDK 도구는 `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\`에 받아 두었어요. `sdkmanager --sdk_root=%LOCALAPPDATA%\Android\Sdk --licenses`로 약관에 직접 동의한 뒤 `sdkmanager --sdk_root=... "platform-tools" "build-tools;35.0.1" "platforms;android-35"`, Godot 편집기 설정 → 내보내기 → Android에 Java SDK 경로를 넣어요
 - 데이터: `data/`는 `../data/`의 복사본이에요. 웹판에서 다시 뽑으면 `cp ../data/*.json data/`로 맞춰요
-- 직업 그림: `assets/cls/`는 웹판 `defense/img/cls/`의 복사본이에요
-- 몬스터·영주·보스·도둑·토템(`assets/en/`), 마을 건물·화톳불(`assets/b/`), 상점 아이콘(`assets/i/`)은 웹판 `defense/img/en·b·i`의 복사본. 그리는 규칙과 움직임은 웹 `defense/js/sprites.js`와 같음(`scripts/sprite_art.gd`, `enemy.gd` `_draw_sprite`). 점검: `--zoo --shot=<png>`
-- 글꼴: 새 글자를 넣었으면 `python tools/subset_fonts.py <NotoSansKR.ttf> <NotoSansSC.ttf>`로 다시 줄여요
+- 직업 그림: `assets/cls/`는 웹판 그림을 키우고 다듬은 것이에요(2026-12-27). 화면에서 움직이는 몸은 `assets/rig/`
+- 몬스터·영주·보스·도둑·토템(`assets/en/`), 마을 건물·화톳불(`assets/b/`), 상점 아이콘(`assets/i/`)은 웹판 그림을 키우고 다듬은 것. 점검: `--zoo --shot=<png>`
+- 글꼴: 새 글자를 넣었으면 `python tools/subset_fonts.py <NotoSansKR.ttf> <NotoSansSC.ttf> <BlackHanSans-Regular.ttf>`(셋째는 제목 글꼴)로 다시 줄여요
 - 점검: `godot --headless --path godot/game -s res://tests/smoke.gd` (맵 노이즈가 웹판과 같은지, 벽 충돌)
 - 스크린샷: `godot --path godot/game -- --shot=out.png [--frames=150] [--lang=en] [--class=archer] [--pick] [--panel]`
 - 자동 플레이: `godot --path godot/game -- --rounds=3 --shotdir=<폴더> [--class=engineer --tier=3 --lvl=20] [--econ] [--hunt=3] [--core-hp=5] [--s5=10] [--build] [--fx-test]`

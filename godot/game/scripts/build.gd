@@ -607,16 +607,28 @@ func front_cell() -> int:
 	return game.world.cell_of(p.position + Vector2.from_angle(p.face) * WorldMap.T * 1.1)
 
 
+## pictures for what stands in the camp: [picture, height]
+const ART := {"torch": ["b/torch", 46.0], "fire": ["b/core", 30.0], "healfire": ["b/brazier", 44.0], "scarecrow": ["b/scarecrow", 46.0],
+	"wall": ["b/palisade", 38.0], "swall": ["b/stonewall", 38.0], "iwall": ["b/stonewall2", 38.0], "door": ["b/gate", 42.0],
+	"spike": ["b/spikes", 28.0], "repairer": ["b/workshop", 44.0]}
+
+
 func _draw() -> void:
 	var w: WorldMap = game.world
 	var T := float(WorldMap.T)
+	game.stage.begin("bld")
 	for i in bld:
 		var b: Dictionary = bld[i]
 		var c := w.cell_center(i)
 		var col := Color(COL[b["t"]])
 		if b["hurt"] > 0.0:
 			col = col.lerp(Color.WHITE, 0.6)
-		match b["t"]:
+		var ar: Array = ART.get(b["t"], [])
+		var im: Texture2D = SpriteArt.tex(ar[0]) if not ar.is_empty() else null
+		if im != null:
+			var h: float = ar[1]
+			game.stage.prop("bld", i, im, c + Vector2(0, T * 0.45), h * im.get_width() / im.get_height(), h)
+		match b["t"] if im == null else "":
 			"wall", "swall", "iwall":
 				draw_rect(Rect2(c - Vector2(T, T) / 2.0, Vector2(T, T)), col)
 				draw_rect(Rect2(c - Vector2(T, T) / 2.0, Vector2(T, T)), col.darkened(0.4), false, 2.0)
@@ -648,6 +660,7 @@ func _draw() -> void:
 			var fr: float = clampf(b["hp"] / b["max"], 0.0, 1.0)
 			draw_rect(Rect2(c + Vector2(-T / 2 + 3, T / 2 - 5), Vector2(T - 6, 3)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(c + Vector2(-T / 2 + 3, T / 2 - 5), Vector2((T - 6) * fr, 3)), Color("#7fe87a"))
+	game.stage.end("bld")
 	# the ghost for the chosen tool
 	if open and tool == "move" and mv_from >= 0 and bld.has(mv_from):
 		var mc := w.cell_center(mv_from)

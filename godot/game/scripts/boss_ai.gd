@@ -205,7 +205,8 @@ func _draw() -> void:
 				var fill := PackedVector2Array([at])
 				for k in 13:
 					fill.append(at + Vector2.from_angle(x["a"] + deg_to_rad(-35 + k * 70.0 / 12.0)) * x["r"] * f)
-				draw_colored_polygon(fill, Color(1.0, 0.3, 0.2, 0.22))
+				if f > 0.03:
+					draw_colored_polygon(fill, Color(1.0, 0.3, 0.2, 0.22))
 			"charge":
 				var dir := Vector2.from_angle(x["a"])
 				var n: Vector2 = dir.orthogonal() * float(x["r"])
@@ -213,7 +214,8 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([at + n, end + n, end - n, at - n]), c)
 				draw_polyline(PackedVector2Array([at + n, end + n, end - n, at - n, at + n]), edge, 2.0)
 				var mid: Vector2 = at + dir * x["len"] * f
-				draw_colored_polygon(PackedVector2Array([at + n, mid + n, mid - n, at - n]), Color(1.0, 0.3, 0.2, 0.22))
+				if f > 0.03:
+					draw_colored_polygon(PackedVector2Array([at + n, mid + n, mid - n, at - n]), Color(1.0, 0.3, 0.2, 0.22))
 
 
 ## A friend's game: a warning the host sent ([k, x, y, a, r, len, secs, monster id]); only drawn, the host
